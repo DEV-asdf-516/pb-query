@@ -1,0 +1,9 @@
+.agent-work/
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.tmp/
+.claude/
+.codex/
+feature-live

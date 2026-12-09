@@ -1,0 +1,27 @@
+{
+  "name": "pb-query-monorepo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "tests/*"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:unit": "npm run test:unit --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "test:package": "npm run test:package --workspaces --if-present",
+    "test:integration": "npm run test:integration --workspaces --if-present",
+    "test": "npm run typecheck && npm run test:unit && npm run build && npm run test:package && npm run test:integration",
+    "lint": "eslint . --max-warnings 0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.4",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

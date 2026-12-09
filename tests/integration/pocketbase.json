@@ -1,0 +1,21 @@
+{
+  "version": "0.40.6",
+  "platforms": {
+    "darwin_arm64": {
+      "zip": "pocketbase_0.40.6_darwin_arm64.zip",
+      "sha256": "7f2f7544e9ee5994ab69f84b22a4ab9a3bcfed58c1dad7206d05ebeb753f968b"
+    },
+    "darwin_amd64": {
+      "zip": "pocketbase_0.40.6_darwin_amd64.zip",
+      "sha256": "970464cfdb8faf0ad57e0b6b806fd85e81f99cb78000a1c9f78cdcb1b36d4b7a"
+    },
+    "linux_amd64": {
+      "zip": "pocketbase_0.40.6_linux_amd64.zip",
+      "sha256": "0e1f609158ed945f809f8a02ae012aa0427129c66ebb63c1aee76f2c0309373f"
+    },
+    "linux_arm64": {
+      "zip": "pocketbase_0.40.6_linux_arm64.zip",
+      "sha256": "d22c66ceb67ca92b7d767f36d826e848a276bcfa3c197ead20bf87c42208984f"
+    }
+  }
+}

@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest";
+import { InvalidIdentifierError, PbQueryError, alias, and, not, or } from "../src/index.js";
+import { select, selectDistinct } from "../src/sql.js";
+import { DAILY_TOTALS, MEMBERS, POSTS } from "./schema-fixture.js";
+
+describe("SQL select compiler", () => {
+  it("compiles the goal example with dbx quoting and {:pN} params", () => {
+    const query = select(MEMBERS.id.as("userId"), MEMBERS.nickname.as("name"), POSTS.title)
+      .from(MEMBERS)
+      .leftJoin(POSTS)
+      .on(POSTS.author.eq(MEMBERS.id))
+      .where(MEMBERS.nickname.ne("").and(MEMBERS.level.gte(18)))
+      .orderBy(MEMBERS.nickname.desc(), MEMBERS.id.asc())
+      .limit(20);
+    expect(query.compile()).toEqual({
+      sql:
+        "SELECT [[members.id]] AS [[userId]], [[members.nickname]] AS [[name]], [[posts.title]] AS [[title]] " +
+        "FROM {{members}} LEFT JOIN {{posts}} ON [[posts.author]] = [[members.id]] " +
+        "WHERE [[members.nickname]] <> {:p0} AND [[members.level]] >= {:p1} " +
+        "ORDER BY [[members.nickname]] DESC, [[members.id]] ASC LIMIT 20",
+      params: { p0: "", p1: 18 },
+    });
+  });
+
+  it("parenthesizes nested and/or and renders NOT explicitly", () => {
+    const condition = or(and(POSTS.score.gt(1), POSTS.score.lt(5)), not(or(POSTS.published.eq(true), POSTS.title.eq("x"))));
+    expect(select(POSTS.id).from(POSTS).where(condition).compile()).toEqual({
+      sql:
+        "SELECT [[posts.id]] AS [[id]] FROM {{posts}} WHERE ([[posts.score]] > {:p0} AND [[posts.score]] < {:p1}) " +
+        "OR NOT ([[posts.published]] = {:p2} OR [[posts.title]] = {:p3})",
+      params: { p0: 1, p1: 5, p2: true, p3: "x" },
+    });
+    expect(select(POSTS.id).from(POSTS).where(and(POSTS.score.gt(1), or(POSTS.score.lt(0), POSTS.score.gt(9)))).compile().sql).toBe(
+      "SELECT [[posts.id]] AS [[id]] FROM {{posts}} WHERE [[posts.score]] > {:p0} AND ([[posts.score]] < {:p1} OR [[posts.score]] > {:p2})",
+    );
+  });
+
+  it("binds quotes and special characters and escapes LIKE wildcards", () => {
+    const tricky = `it's "q" ]] {{x}} {:p9} 50%_off \\`;
+    const compiled = select(POSTS.id).from(POSTS).where(POSTS.title.eq(tricky).or(POSTS.title.contains("50%_"))).compile();
+    expect(compiled.sql).toBe(
+      "SELECT [[posts.id]] AS [[id]] FROM {{posts}} WHERE [[posts.title]] = {:p0} OR [[posts.title]] LIKE {:p1} ESCAPE '\\'",
+    );
+    expect(compiled.params).toEqual({ p0: tricky, p1: "%50\\%\\_%" });
+    expect(select(POSTS.id).from(POSTS).where(POSTS.title.startsWith("a").and(POSTS.title.endsWith("z"))).compile().params).toEqual({
+      p0: "a%",
+      p1: "%z",
+    });
+  });
+
+  it("renders NULL checks, empty conditions and empty IN", () => {
+    const base = select(POSTS.id).from(POSTS);
+    expect(base.where(POSTS.publish_at.isNull().or(POSTS.score.isNotNull())).compile().sql).toBe(
+      "SELECT [[posts.id]] AS [[id]] FROM {{posts}} WHERE [[posts.publish_at]] IS NULL OR [[posts.score]] IS NOT NULL",
+    );
+    expect(base.where(and(undefined)).compile()).toEqual({ sql: "SELECT [[posts.id]] AS [[id]] FROM {{posts}}", params: {} });
+    expect(base.where(POSTS.id.in([])).compile().sql).toBe("SELECT [[posts.id]] AS [[id]] FROM {{posts}} WHERE 1 = 0");
+    expect(base.where(POSTS.id.notIn([])).compile().sql).toBe("SELECT [[posts.id]] AS [[id]] FROM {{posts}}");
+    expect(base.where(POSTS.id.in(["a", "b"])).where(POSTS.status.notIn(["draft"])).compile()).toEqual({
+      sql: "SELECT [[posts.id]] AS [[id]] FROM {{posts}} WHERE [[posts.id]] IN ({:p0}, {:p1}) AND [[posts.status]] NOT IN ({:p2})",
+      params: { p0: "a", p1: "b", p2: "draft" },
+    });
+  });
+
+  it("quotes aliased tables, inner joins, distinct and offset", () => {
+    const author = alias(MEMBERS, "author");
+    const editor = alias(MEMBERS, "editor");
+    const compiled = selectDistinct(POSTS.title, author.nickname.as("authorName"), editor.nickname.as("editorName"))
+      .from(POSTS)
+      .innerJoin(author)
+      .on(POSTS.author.eq(author.id))
+      .leftJoin(editor)
+      .on(editor.nickname.eq("bob"))
+      .offset(5)
+      .compile();
+    expect(compiled).toEqual({
+      sql:
+        "SELECT DISTINCT [[posts.title]] AS [[title]], [[author.nickname]] AS [[authorName]], [[editor.nickname]] AS [[editorName]] " +
+        "FROM {{posts}} INNER JOIN {{members}} [[author]] ON [[posts.author]] = [[author.id]] " +
+        "LEFT JOIN {{members}} [[editor]] ON [[editor.nickname]] = {:p0} LIMIT -1 OFFSET 5",
+      params: { p0: "bob" },
+    });
+    expect(select(DAILY_TOTALS.day).from(DAILY_TOTALS).limit(0).offset(2).compile().sql).toBe(
+      "SELECT [[daily_totals.day]] AS [[day]] FROM {{daily_totals}} LIMIT 0 OFFSET 2",
+    );
+  });
+
+  it("numbers params without collisions across ON and WHERE", () => {
+    const compiled = select(MEMBERS.id, POSTS.title.as("postTitle"))
+      .from(MEMBERS)
+      .leftJoin(POSTS)
+      .on(POSTS.author.eq(MEMBERS.id).and(POSTS.score.gt(1)))
+      .where(MEMBERS.nickname.eq("ann").or(MEMBERS.level.in([1, 2])))
+      .compile();
+    expect(compiled.sql).toContain("ON [[posts.author]] = [[members.id]] AND [[posts.score]] > {:p0}");
+    expect(compiled.sql).toContain("WHERE [[members.nickname]] = {:p1} OR [[members.level]] IN ({:p2}, {:p3})");
+    expect(compiled.params).toEqual({ p0: 1, p1: "ann", p2: 1, p3: 2 });
+  });
+
+  it("reuses conditions and queries without changing them and compiles deterministically", () => {
+    const published = POSTS.published.eq(true);
+    const first = select(POSTS.id).from(POSTS).where(published);
+    const second = select(POSTS.title).from(POSTS).where(POSTS.score.gt(3)).where(published);
+    const extended = first.where(POSTS.title.contains("x")).orderBy(POSTS.id.asc()).limit(3);
+    const before = first.compile();
+    const interleaved = Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? second : extended).compile());
+    expect(first.compile()).toEqual(before);
+    expect(before).toEqual({ sql: "SELECT [[posts.id]] AS [[id]] FROM {{posts}} WHERE [[posts.published]] = {:p0}", params: { p0: true } });
+    expect(new Set(interleaved.filter((_, i) => i % 2 === 0).map((c) => JSON.stringify(c))).size).toBe(1);
+    expect(new Set(interleaved.filter((_, i) => i % 2 === 1).map((c) => JSON.stringify(c))).size).toBe(1);
+    expect(second.compile().params).toEqual({ p0: 3, p1: true });
+    expect(extended.compile()).toEqual({
+      sql: "SELECT [[posts.id]] AS [[id]] FROM {{posts}} WHERE [[posts.published]] = {:p0} AND [[posts.title]] LIKE {:p1} ESCAPE '\\' ORDER BY [[posts.id]] ASC LIMIT 3",
+      params: { p0: true, p1: "%x%" },
+    });
+    expect(Object.isFrozen(first)).toBe(true);
+    expect(Object.isFrozen(first.node)).toBe(true);
+  });
+
+  it("rejects invalid identifiers, duplicate output keys, repeated aliases and bad limits at build time", () => {
+    expect(() => POSTS.title.as("bad alias")).toThrow(InvalidIdentifierError);
+    expect(() => alias(POSTS, "p]]; DROP")).toThrow(InvalidIdentifierError);
+    expect(() => (select as (...items: unknown[]) => unknown)(MEMBERS.id, POSTS.id)).toThrow(PbQueryError);
+    expect(() => (select as (...items: unknown[]) => unknown)()).toThrow(PbQueryError);
+    expect(() => (selectDistinct as (...items: unknown[]) => unknown)()).toThrow(PbQueryError);
+    expect(() => select(POSTS.id).from(POSTS).innerJoin(POSTS as never)).toThrow(PbQueryError);
+    expect(() => select(POSTS.id).from(POSTS).limit(-1)).toThrow(PbQueryError);
+    expect(() => select(POSTS.id).from(POSTS).offset(1.5)).toThrow(PbQueryError);
+  });
+
+  it("refuses Record-only condition nodes", () => {
+    expect(() => select(POSTS.id).from(POSTS).where(POSTS.cover.isEmpty() as never).compile()).toThrow(PbQueryError);
+  });
+});

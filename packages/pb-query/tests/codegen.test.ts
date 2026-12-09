@@ -1,0 +1,200 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import ts from "typescript";
+import { afterAll, describe, expect, it, vi } from "vitest";
+import { main } from "../src/cli.js";
+import { checkSchemaModule, generateSchemaModule } from "../src/codegen.js";
+
+type Json = Record<string, unknown>;
+type Collection = Json & { name: string; id: string; fields: Json[] };
+
+const fixturePath = fileURLToPath(new URL("./fixtures/pb_schema.json", import.meta.url));
+const expected = readFileSync(new URL("./fixtures/pb_schema.generated.txt", import.meta.url), "utf8");
+const srcIndex = fileURLToPath(new URL("../src/index.ts", import.meta.url));
+const tempDirs: string[] = [];
+
+function fixture(): Collection[] {
+  return JSON.parse(readFileSync(fixturePath, "utf8")) as Collection[];
+}
+
+function find(schema: Collection[], name: string): Collection {
+  return schema.find((c) => c.name === name) as Collection;
+}
+
+function tempDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), "pb-query-codegen-"));
+  tempDirs.push(dir);
+  return dir;
+}
+
+afterAll(() => tempDirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+
+async function runCli(args: string[]): Promise<{ code: number; stderr: string }> {
+  const chunks: string[] = [];
+  const spy = vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+    chunks.push(String(chunk));
+    return true;
+  });
+  try {
+    return { code: await main(args), stderr: chunks.join("") };
+  } finally {
+    spy.mockRestore();
+  }
+}
+
+function typecheck(files: Record<string, string>): string[] {
+  const dir = tempDir();
+  const paths = Object.entries(files).map(([name, content]) => {
+    writeFileSync(join(dir, name), content);
+    return join(dir, name);
+  });
+  const program = ts.createProgram(paths, {
+    strict: true,
+    noEmit: true,
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    exactOptionalPropertyTypes: true,
+    noUncheckedIndexedAccess: true,
+    skipLibCheck: true,
+    types: [],
+    paths: { "pb-query": [srcIndex] },
+  });
+  return ts
+    .getPreEmitDiagnostics(program)
+    .map((d) => `${d.file ? `${d.file.fileName.slice(dir.length + 1)}:${d.file.getLineAndCharacterOfPosition(d.start ?? 0).line + 1}` : ""} ${ts.flattenDiagnosticMessageText(d.messageText, "\n")}`);
+}
+
+describe("generateSchemaModule", () => {
+  it("generates the expected module from the PocketBase 0.40.6 export, byte-identical on rerun", () => {
+    const first = generateSchemaModule(fixture());
+    const second = generateSchemaModule(fixture());
+    expect(first).toEqual({ ok: true, code: expected });
+    expect(second).toEqual(first);
+    expect(expected).not.toContain("PostStatsCreate");
+    expect(expected).not.toContain("PostStatsUpdate");
+    expect(expected).toMatch(/export type MembersCreate = \{[^}]*"tokenKey"\?: string;/);
+  });
+
+  it("sorts collections by name independently of input order", () => {
+    const reversed = fixture().reverse();
+    expect(generateSchemaModule(reversed)).toEqual({ ok: true, code: expected });
+  });
+
+  it("emits a module that typechecks against pb-query with the expected types", () => {
+    const consumer = `
+import { MEMBERS, POSTS, type MembersRecord, type PostsCreate, type PostsExpand, type PostsRecord, type PostsUpdate } from "./schema.js";
+POSTS.title.eq("x");
+POSTS.tags.any().eq("news");
+POSTS.author.eq(MEMBERS.id);
+// @ts-expect-error number field takes numbers
+POSTS.score.eq("1");
+// @ts-expect-error value outside the select values
+POSTS.status.eq("archived");
+export const create: PostsCreate = { title: "t", tags: ["news", "misc"], editors: ["a"] };
+// @ts-expect-error required title is missing
+export const missing: PostsCreate = {};
+export const update: PostsUpdate = { score: 1 };
+// @ts-expect-error autodate is not writable
+export const autodate: PostsUpdate = { created: "" };
+export const expand: PostsExpand = { author: {} as MembersRecord, editors: [] };
+export const editors: PostsRecord["editors"] = ["a"];
+export const tags: PostsRecord["tags"] = ["guide"];
+export const member: MembersRecord = { id: "", nickname: "", level: 0, avatar: "", created: "", updated: "", emailVisibility: false, verified: false };
+// @ts-expect-error password is absent from read types
+member.password;
+`;
+    expect(typecheck({ "schema.ts": expected, "consumer.ts": consumer })).toEqual([]);
+  });
+
+  it("emits circular relations that typecheck and evaluate regardless of order", () => {
+    const schema = fixture();
+    const members = find(schema, "members");
+    members.fields.push({ name: "pinned", type: "relation", collectionId: find(schema, "posts").id, maxSelect: 1, required: false, hidden: false });
+    const result = generateSchemaModule(schema);
+    expect(result.ok).toBe(true);
+    const code = (result as { code: string }).code;
+    expect(code).toContain('"pinned": pbq.f.relation<PostsRecord, "posts">("posts")');
+    const consumer = `
+import { MEMBERS, POSTS, type MembersExpand } from "./schema.js";
+MEMBERS.pinned.eq(POSTS.id);
+export const e: MembersExpand = { pinned: { title: "" } as never };
+`;
+    expect(typecheck({ "schema.ts": code, "consumer.ts": consumer })).toEqual([]);
+  });
+
+  it("checkSchemaModule passes for current output and fails after a field is added or removed", () => {
+    expect(checkSchemaModule(fixture(), expected)).toEqual({ ok: true, diagnostics: [] });
+    const added = fixture();
+    find(added, "posts").fields.push({ name: "subtitle", type: "text", required: false, hidden: false });
+    expect(checkSchemaModule(added, expected).ok).toBe(false);
+    const removed = fixture();
+    find(removed, "posts").fields.pop();
+    expect(checkSchemaModule(removed, expected).ok).toBe(false);
+  });
+});
+
+describe("pb-query CLI", () => {
+  it("generates, checks and reports stale output without writing", async () => {
+    const dir = tempDir();
+    const out = join(dir, "generated", "schema.ts");
+    expect(await runCli(["generate", "--schema", fixturePath, "--out", out])).toEqual({ code: 0, stderr: "" });
+    expect(readFileSync(out, "utf8")).toBe(expected);
+    expect(await runCli(["check", "--schema", fixturePath, "--out", out])).toEqual({ code: 0, stderr: "" });
+
+    const edited = fixture();
+    find(edited, "posts").fields.push({ name: "subtitle", type: "text", required: false, hidden: false });
+    const editedPath = join(dir, "edited.json");
+    writeFileSync(editedPath, JSON.stringify(edited));
+    const stale = await runCli(["check", "--schema", editedPath, "--out", out]);
+    expect(stale.code).toBe(1);
+    expect(stale.stderr).toContain("stale");
+    expect(readFileSync(out, "utf8")).toBe(expected);
+  });
+
+  const posts = (mutate: (schema: Collection[]) => void): Collection[] => {
+    const schema = fixture();
+    mutate(schema);
+    return schema;
+  };
+
+  it.each([
+    ["unknown field type", posts((s) => find(s, "posts").fields.push({ name: "embedding", type: "vector", required: false, hidden: false })), undefined, "posts.embedding: unsupported field type"],
+    ["missing relation target", posts((s) => Object.assign(find(s, "posts").fields.find((f) => f.name === "team") as Json, { collectionId: "pbc_missing" })), undefined, "posts.team: relation target collection pbc_missing not found"],
+    ["colliding export names", posts((s) => s.push({ ...find(s, "teams"), id: "pbc_other", name: "Teams" })), undefined, "teams: export name TEAMS collides with collection Teams"],
+    ["reserved word via rename", fixture(), { posts: "delete" }, "posts: export name delete is a reserved word"],
+    ["__proto__ field", posts((s) => find(s, "posts").fields.push({ name: "__proto__", type: "text", required: false, hidden: false })), undefined, "posts.__proto__: field name __proto__ is not supported"],
+    ["malformed field option", posts((s) => find(s, "posts").fields.push({ name: "flag", type: "bool", required: "yes", hidden: false })), undefined, "posts.flag: unsupported option shape"],
+    ["non-array input", { collections: [] }, undefined, "<schema>: malformed input"],
+  ] as const)("rejects %s with a diagnostic and writes nothing", async (_, schema, rename, message) => {
+    const dir = tempDir();
+    const schemaPath = join(dir, "schema.json");
+    const out = join(dir, "schema.ts");
+    writeFileSync(schemaPath, JSON.stringify(schema));
+    const args = ["generate", "--schema", schemaPath, "--out", out];
+    if (rename) {
+      writeFileSync(join(dir, "rename.json"), JSON.stringify(rename));
+      args.push("--rename", join(dir, "rename.json"));
+    }
+    const result = await runCli(args);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain(message);
+    expect(existsSync(out)).toBe(false);
+  });
+
+  it("resolves an export name collision with a rename map", async () => {
+    const dir = tempDir();
+    const schemaPath = join(dir, "schema.json");
+    const renamePath = join(dir, "rename.json");
+    const out = join(dir, "schema.ts");
+    writeFileSync(schemaPath, JSON.stringify(posts((s) => s.push({ ...find(s, "teams"), id: "pbc_other", name: "Teams" }))));
+    writeFileSync(renamePath, JSON.stringify({ Teams: "LEGACY_TEAMS" }));
+    expect(await runCli(["generate", "--schema", schemaPath, "--out", out, "--rename", renamePath])).toEqual({ code: 0, stderr: "" });
+    const code = readFileSync(out, "utf8");
+    expect(code).toContain('export const LEGACY_TEAMS: pbq.RecordCollection<"Teams", "base"');
+    expect(code).toContain('export const TEAMS: pbq.RecordCollection<"teams", "base"');
+    expect(typecheck({ "schema.ts": code })).toEqual([]);
+  });
+});

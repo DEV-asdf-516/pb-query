@@ -1,0 +1,236 @@
+import { NoRowsError, PbQueryError, TooManyRowsError } from "../../ast/errors.js";
+import type { FieldNode } from "../../ast/nodes.js";
+import type { ExpandNode } from "../../ast/record.js";
+import { compileRecordQuery } from "../../compiler/record.js";
+import type { RecordCondition } from "../../dsl/conditions.js";
+import type { Sort } from "../../dsl/field.js";
+import {
+  recordQuery,
+  type AliasOf,
+  type AnyField,
+  type ExpandOf,
+  type ExpandOptions,
+  type ExpandRelation,
+  type RecordQuery,
+  type Within,
+} from "../../dsl/record.js";
+import type { CreateOf, ReadOf, UpdateOf, WritableCollection } from "../../dsl/record-write.js";
+import type { AnyRecordCollection } from "../../schema/tables.js";
+import { META } from "../../schema/tables.js";
+import type { JsvmDb } from "./dbx.js";
+
+export interface JsvmField {
+  getName(): string;
+  type(): string;
+  getHidden(): boolean;
+  isMultiple?(): boolean;
+}
+
+export interface JsvmFieldsList {
+  readonly length: number;
+  readonly [index: number]: JsvmField;
+  getByName(name: string): JsvmField | null | undefined;
+}
+
+export interface JsvmRecord {
+  collection(): { readonly id: string; readonly name: string; readonly fields: JsvmFieldsList };
+  get(name: string): unknown;
+  getString(name: string): string;
+  getFloat(name: string): number;
+  getBool(name: string): boolean;
+  getStringSlice(name: string): ArrayLike<string>;
+  expandedOne(name: string): JsvmRecord | null | undefined;
+  expandedAll(name: string): ArrayLike<JsvmRecord>;
+}
+
+export interface JsvmApp {
+  findRecordsByFilter(
+    collection: string,
+    filter: string,
+    sort: string,
+    limit: number,
+    offset: number,
+    params: Record<string, unknown>,
+  ): ArrayLike<JsvmRecord>;
+  expandRecords(records: ArrayLike<JsvmRecord>, expands: string[], fetchFunc: null): unknown;
+  findRecordById(collection: string, id: string): JsvmWritableRecord;
+  findCollectionByNameOrId(nameOrId: string): unknown;
+  save(record: JsvmWritableRecord): void;
+  delete(record: JsvmWritableRecord): void;
+  db(): JsvmDb;
+}
+
+export interface JsvmWritableRecord extends JsvmRecord {
+  set(name: string, value: unknown): void;
+}
+
+declare const Record: new (collection: unknown) => JsvmWritableRecord;
+
+function recordConstructor(): new (collection: unknown) => JsvmWritableRecord {
+  if (typeof Record === "undefined") throw new PbQueryError("Record writes need the PocketBase JSVM global Record");
+  return Record;
+}
+
+/** JSVM payloads leave out file fields: uploads need native file objects, which plain values cannot carry. */
+export type JsvmCreateOf<C> = CreateOf<C, "file">;
+export type JsvmUpdateOf<C> = UpdateOf<C, "file">;
+
+export interface JsvmListResult<T> {
+  page: number;
+  perPage: number;
+  totalItems: number;
+  totalPages: number;
+  items: T[];
+}
+
+type Item<C extends AnyRecordCollection, S extends readonly unknown[] | undefined, E> = NonNullable<RecordQuery<C, S, E>["item"]>;
+
+export interface SyncRecordQuery<C extends AnyRecordCollection, S extends readonly unknown[] | undefined, E> {
+  readonly query: RecordQuery<C, S, E>;
+  where(condition: RecordCondition<AliasOf<C>>): SyncRecordQuery<C, S, E>;
+  expand<const F extends AnyField, const X extends readonly AnyField[] | undefined = undefined>(
+    relation: ExpandRelation<C, F>,
+    options?: ExpandOptions<F, X>,
+  ): SyncRecordQuery<C, S, E & ExpandOf<F, X>>;
+  orderBy(...sorts: Sort<AliasOf<C>>[]): SyncRecordQuery<C, S, E>;
+  fetchPage(page: number, perPage: number): JsvmListResult<Item<C, S, E>>;
+  fetchAll(): Item<C, S, E>[];
+  fetchFirst(): Item<C, S, E> | null;
+  fetchOne(): Item<C, S, E>;
+}
+
+export interface SyncRecords {
+  select<const S extends readonly AnyField[]>(
+    ...fields: S
+  ): { from<C extends AnyRecordCollection>(collection: C & Within<S[number], AliasOf<C>>): SyncRecordQuery<C, S, unknown> };
+  from<C extends AnyRecordCollection>(collection: C): SyncRecordQuery<C, undefined, unknown>;
+  create<C extends WritableCollection>(collection: C, data: JsvmCreateOf<C>): ReadOf<C>;
+  update<C extends WritableCollection>(collection: C, id: string, data: JsvmUpdateOf<C>): ReadOf<C>;
+  delete<C extends WritableCollection>(collection: C, id: string): void;
+}
+
+type Plain = Record<string, unknown>;
+
+export function toArray<T>(list: ArrayLike<T>): T[] {
+  const out: T[] = [];
+  for (let i = 0; i < list.length; i++) out.push(list[i] as T);
+  return out;
+}
+
+function readValue(record: JsvmRecord, name: string, kind: string, multi: boolean): unknown {
+  if (multi) return toArray(record.getStringSlice(name));
+  switch (kind) {
+    case "number":
+      return record.getFloat(name);
+    case "bool":
+      return record.getBool(name);
+    case "json": {
+      const raw = record.getString(name);
+      return raw === "" ? null : JSON.parse(raw);
+    }
+    case "geoPoint": {
+      const point = record.get(name) as { lon: number; lat: number };
+      return { lon: point.lon, lat: point.lat };
+    }
+    default:
+      return record.getString(name);
+  }
+}
+
+function selectedObject(record: JsvmRecord, fields: readonly FieldNode[]): Plain {
+  const out: Plain = {};
+  for (const field of fields) out[field.name] = readValue(record, field.name, field.spec.kind, field.spec.multi);
+  return out;
+}
+
+function fullObject(record: JsvmRecord): Plain {
+  const collection = record.collection();
+  const out: Plain = { collectionId: collection.id, collectionName: collection.name };
+  for (const field of toArray(collection.fields)) {
+    if (field.getHidden()) continue;
+    const name = field.getName();
+    out[name] = readValue(record, name, field.type(), field.isMultiple?.() === true);
+  }
+  return out;
+}
+
+function attachExpand(target: Plain, record: JsvmRecord, segments: readonly string[], select: readonly FieldNode[]): void {
+  const [segment, ...rest] = segments as [string, ...string[]];
+  const multi = record.collection().fields.getByName(segment)?.isMultiple?.() === true;
+  const natives = multi ? toArray(record.expandedAll(segment)) : [record.expandedOne(segment)].filter((r): r is JsvmRecord => r != null);
+  if (natives.length === 0) return;
+  const expand = (target.expand ??= {}) as Plain;
+  const existing = expand[segment];
+  const previous = (multi ? (existing as Plain[] | undefined) : existing === undefined ? undefined : [existing as Plain]) ?? [];
+  const children = natives.map((native, i) => {
+    const base = select.length === 0 ? fullObject(native) : rest.length === 0 ? selectedObject(native, select) : {};
+    const child: Plain = { ...base, ...previous[i] };
+    if (rest.length > 0) attachExpand(child, native, rest, select);
+    return child;
+  });
+  expand[segment] = multi ? children : children[0];
+}
+
+function toPlain(record: JsvmRecord, select: readonly FieldNode[], expands: readonly ExpandNode[]): Plain {
+  const out = select.length === 0 ? fullObject(record) : selectedObject(record, select);
+  if (expands.length > 0) out.expand = {};
+  for (const e of expands) attachExpand(out, record, e.path, e.select);
+  return out;
+}
+
+type AnyQuery = RecordQuery<AnyRecordCollection, readonly unknown[] | undefined, unknown>;
+
+function wrap(app: JsvmApp, query: AnyQuery): SyncRecordQuery<AnyRecordCollection, undefined, unknown> {
+  const run = (limit: number, offset: number): Plain[] => {
+    const { collection, filter, params, sort, expand } = compileRecordQuery(query);
+    const records = app.findRecordsByFilter(collection, filter, sort, limit, offset, params);
+    if (expand !== "") app.expandRecords(records, expand.split(","), null);
+    return toArray(records).map((record) => toPlain(record, query.node.select, query.node.expand));
+  };
+  return Object.freeze({
+    query,
+    where: (condition: RecordCondition) => wrap(app, query.where(condition)),
+    expand: (relation: never, options?: never) => wrap(app, query.expand(relation, options) as AnyQuery),
+    orderBy: (...sorts: Sort[]) => wrap(app, query.orderBy(...(sorts as Sort<never>[]))),
+    fetchPage: (page: number, perPage: number) => ({
+      page,
+      perPage,
+      totalItems: -1,
+      totalPages: -1,
+      items: run(perPage, (page - 1) * perPage),
+    }),
+    fetchAll: () => run(0, 0),
+    fetchFirst: () => run(1, 0)[0] ?? null,
+    fetchOne: () => {
+      const items = run(2, 0);
+      if (items.length === 0) throw new NoRowsError(`fetchOne(): no ${query.node.collection} record matched`);
+      if (items.length > 1) throw new TooManyRowsError(`fetchOne(): more than one ${query.node.collection} record matched`);
+      return items[0];
+    },
+  }) as unknown as SyncRecordQuery<AnyRecordCollection, undefined, unknown>;
+}
+
+function saved(app: JsvmApp, record: JsvmWritableRecord, data: Record<string, unknown>): Plain {
+  for (const [key, value] of Object.entries(data)) record.set(key, value);
+  app.save(record);
+  return fullObject(record);
+}
+
+export function createRecords(app: JsvmApp): SyncRecords {
+  const start = recordQuery();
+  return Object.freeze({
+    select: (...fields: AnyField[]) =>
+      Object.freeze({ from: (collection: AnyRecordCollection) => wrap(app, start.select(...fields).from(collection as never) as AnyQuery) }),
+    from: (collection: AnyRecordCollection) => wrap(app, start.from(collection) as AnyQuery),
+    create: (collection: WritableCollection, data: Record<string, unknown>) => {
+      const NativeRecord = recordConstructor();
+      const record = new NativeRecord(app.findCollectionByNameOrId(collection[META].name));
+      return saved(app, record, data);
+    },
+    update: (collection: WritableCollection, id: string, data: Record<string, unknown>) =>
+      saved(app, app.findRecordById(collection[META].name, id), data),
+    delete: (collection: WritableCollection, id: string) => {
+      app.delete(app.findRecordById(collection[META].name, id));
+    },
+  }) as unknown as SyncRecords;
+}

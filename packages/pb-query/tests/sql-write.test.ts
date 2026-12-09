@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import { PbQueryError, UnsafeWriteError, alias, and, collection, f } from "../src/index.js";
+import { createDbx, type JsvmApp } from "../src/jsvm.js";
+import { DAILY_TOTALS, MEMBERS, POSTS } from "./schema-fixture.js";
+
+function stub() {
+  const calls: unknown[][] = [];
+  const query = {
+    bind: (params: unknown) => {
+      calls.push(["bind", params]);
+      return query;
+    },
+    execute: () => {
+      calls.push(["execute"]);
+    },
+  };
+  const app = {
+    db: () => ({
+      newQuery: (sql: string) => {
+        calls.push(["newQuery", sql]);
+        return query;
+      },
+    }),
+  } as unknown as JsvmApp;
+  return { db: createDbx(app, { exp: () => ({}) }), calls };
+}
+
+describe("SQL writes", () => {
+  it("compiles INSERT with bound values for one or many rows and executes through newQuery", () => {
+    const { db, calls } = stub();
+    expect(db.insertInto(POSTS).values({ title: "it's", score: 2, published: true, tags: '["news"]' }).compile()).toEqual({
+      sql: "INSERT INTO {{posts}} ([[title]], [[score]], [[published]], [[tags]]) VALUES ({:p0}, {:p1}, {:p2}, {:p3})",
+      params: { p0: "it's", p1: 2, p2: true, p3: '["news"]' },
+    });
+    db.insertInto(DAILY_TOTALS)
+      .values([
+        { day: "2026-01-01", total: 1 },
+        { day: "2026-01-02", total: 2 },
+      ])
+      .execute();
+    expect(calls).toEqual([
+      ["newQuery", "INSERT INTO {{daily_totals}} ([[day]], [[total]]) VALUES ({:p0}, {:p1}), ({:p2}, {:p3})"],
+      ["bind", { p0: "2026-01-01", p1: 1, p2: "2026-01-02", p3: 2 }],
+      ["execute"],
+    ]);
+  });
+
+  it("compiles UPDATE and DELETE with SET values bound before the condition", () => {
+    const { db } = stub();
+    expect(db.update(POSTS).set({ score: 3 }).set({ title: "t" }).where(POSTS.id.eq("p1")).where(POSTS.score.lt(9)).compile()).toEqual({
+      sql: "UPDATE {{posts}} SET [[score]] = {:p0}, [[title]] = {:p1} WHERE [[posts.id]] = {:p2} AND [[posts.score]] < {:p3}",
+      params: { p0: 3, p1: "t", p2: "p1", p3: 9 },
+    });
+    const p = alias(POSTS, "p");
+    expect(db.deleteFrom(p).where(p.published.eq(false)).compile()).toEqual({
+      sql: "DELETE FROM {{posts}} AS [[p]] WHERE [[p.published]] = {:p0}",
+      params: { p0: false },
+    });
+    expect(db.deleteFrom(POSTS).where(POSTS.id.in([])).compile().sql).toBe("DELETE FROM {{posts}} WHERE 1 = 0");
+  });
+
+  it("refuses condition-less UPDATE and DELETE before producing SQL unless allRows() is called", () => {
+    const { db, calls } = stub();
+    expect(() => db.deleteFrom(POSTS).execute()).toThrow(UnsafeWriteError);
+    expect(() => db.update(POSTS).set({ score: 1 }).where(and(undefined)).execute()).toThrow(UnsafeWriteError);
+    expect(() => db.update(POSTS).set({ score: 1 }).where(POSTS.id.notIn([])).compile()).toThrow(UnsafeWriteError);
+    expect(calls).toEqual([]);
+    expect(db.deleteFrom(POSTS).allRows().compile()).toEqual({ sql: "DELETE FROM {{posts}}", params: {} });
+    expect(db.update(POSTS).set({ score: 0 }).allRows().compile().sql).toBe("UPDATE {{posts}} SET [[score]] = {:p0}");
+  });
+
+  it("refuses auth collections and system tables unless allowProtectedTable() is called", () => {
+    const { db, calls } = stub();
+    const SUPERUSERS = collection("_superusers", "base", { id: f.text(), email: f.email() });
+    expect(() => db.update(MEMBERS).set({ nickname: "x" }).where(MEMBERS.id.eq("m1")).execute()).toThrow(UnsafeWriteError);
+    expect(() => db.insertInto(MEMBERS).values({ nickname: "x" }).execute()).toThrow(UnsafeWriteError);
+    expect(() => db.deleteFrom(SUPERUSERS).where(SUPERUSERS.id.eq("s")).compile()).toThrow(UnsafeWriteError);
+    expect(() => db.deleteFrom(MEMBERS).allowProtectedTable().compile()).toThrow(UnsafeWriteError);
+    expect(calls).toEqual([]);
+    expect(db.update(MEMBERS).set({ nickname: "x" }).where(MEMBERS.id.eq("m1")).allowProtectedTable().compile().sql).toBe(
+      "UPDATE {{members}} SET [[nickname]] = {:p0} WHERE [[members.id]] = {:p1}",
+    );
+    expect(db.insertInto(MEMBERS).values({ nickname: "x" }).allowProtectedTable().compile().sql).toBe(
+      "INSERT INTO {{members}} ([[nickname]]) VALUES ({:p0})",
+    );
+  });
+
+  it("rejects undefined values, unknown columns and mismatched rows at build time", () => {
+    const { db } = stub();
+    // @ts-expect-error undefined is a type error as well as a runtime error
+    expect(() => db.insertInto(POSTS).values({ title: undefined })).toThrow(PbQueryError);
+    // @ts-expect-error undefined is a type error as well as a runtime error
+    expect(() => db.update(POSTS).set({ score: undefined })).toThrow(PbQueryError);
+    expect(() => db.insertInto(POSTS).values({ ["title); DROP TABLE posts; --"]: "x" } as never)).toThrow(PbQueryError);
+    expect(() => db.insertInto(POSTS).values([{ title: "a" }, { score: 1 }])).toThrow(PbQueryError);
+    expect(() => db.insertInto(POSTS).values([])).toThrow(PbQueryError);
+    expect(() => db.insertInto(POSTS).values({} as never)).toThrow(PbQueryError);
+    expect(() => db.insertInto(POSTS).values([{ title: "a" }, {}] as never)).toThrow(PbQueryError);
+    expect(() => db.update(POSTS).set({} as never)).toThrow(PbQueryError);
+    expect(() => db.update(POSTS).set({ score: 1 }).set({} as never)).toThrow(PbQueryError);
+  });
+
+  it("propagates native execution errors unchanged", () => {
+    const failure = new Error("constraint failed");
+    const app = {
+      db: () => ({
+        newQuery: () => ({
+          bind: () => ({
+            execute: () => {
+              throw failure;
+            },
+          }),
+        }),
+      }),
+    } as unknown as JsvmApp;
+    expect(() => createDbx(app, { exp: () => ({}) }).insertInto(POSTS).values({ title: "t" }).execute()).toThrow(failure);
+  });
+});

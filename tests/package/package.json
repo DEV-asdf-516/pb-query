@@ -1,0 +1,8 @@
+{
+  "name": "pb-query-package-check",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:package": "node check.mjs"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "name": "pb-query",
+  "version": "0.0.0",
+  "description": "Schema-driven type-safe query DSL for the PocketBase Record API and server SQLite/dbx.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./filter": {
+      "types": "./dist/filter.d.ts",
+      "import": "./dist/filter.js"
+    },
+    "./sql": {
+      "types": "./dist/sql.d.ts",
+      "import": "./dist/sql.js"
+    },
+    "./sdk": {
+      "types": "./dist/sdk.d.ts",
+      "import": "./dist/sdk.js"
+    },
+    "./jsvm": {
+      "types": "./dist/jsvm.d.ts",
+      "import": "./dist/jsvm.js"
+    },
+    "./codegen": {
+      "types": "./dist/codegen.d.ts",
+      "import": "./dist/codegen.js"
+    }
+  },
+  "bin": {
+    "pb-query": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:unit": "tsc --noEmit -p tsconfig.json && vitest run",
+    "build": "tsc -p tsconfig.build.json"
+  }
+}
