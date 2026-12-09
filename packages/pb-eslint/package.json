@@ -1,8 +1,17 @@
 {
   "name": "pb-eslint",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "ESLint rules for PocketBase runtime constraints and query safety.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DEV-asdf-516/pb-query.git",
+    "directory": "packages/pb-eslint"
+  },
+  "homepage": "https://github.com/DEV-asdf-516/pb-query/tree/main/packages/pb-eslint#readme",
+  "bugs": {
+    "url": "https://github.com/DEV-asdf-516/pb-query/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -25,6 +34,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test:unit": "tsc --noEmit -p tsconfig.json && vitest run",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "prepublishOnly": "rm -rf dist && npm run build"
   }
 }

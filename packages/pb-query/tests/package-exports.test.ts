@@ -20,7 +20,7 @@ describe("pb-query package manifest", () => {
   });
 
   it("declares the pb-query bin and no runtime dependencies", () => {
-    expect(manifest.bin).toEqual({ "pb-query": "./dist/cli.js" });
+    expect(manifest.bin).toEqual({ "pb-query": "dist/cli.js" });
     expect(manifest.dependencies).toEqual({});
   });
 });
