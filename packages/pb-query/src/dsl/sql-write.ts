@@ -4,7 +4,7 @@ import { insertValuesNode, outputKey, setValue, sqlWriteNode, writeTableRef, typ
 import type { DefInfo } from "../schema/fields.js";
 import { META, type AnyTable } from "../schema/tables.js";
 import { and, type Condition, type SqlCondition } from "./conditions.js";
-import { scalarOf, type FieldInfoOf } from "./field.js";
+import { listLength, scalarOf, type FieldInfoOf } from "./field.js";
 import type { AliasOf } from "./record.js";
 import { operandNode, type AnyExpr, type SetOperandOk, type StoredValue } from "./sql-expr.js";
 import type { CompiledSql, SelectOf } from "./sql.js";
@@ -89,13 +89,14 @@ function setValues(table: AnyTable, values: InputRow): SetValue[] {
 
 /** One pass over the rows into a flat cell list; unknown columns and bad values of any row are reported before shape errors. */
 function insertValues(table: AnyTable, rows: readonly InputRow[]): InsertValuesNode {
-  if (rows.length === 0) throw new PbQueryError("insertInto().values() needs at least one row");
+  const count = listLength(rows);
+  if (count === 0) throw new PbQueryError("insertInto().values() needs at least one row");
   const columns = Object.keys(rows[0] as InputRow);
   for (let c = 0; c < columns.length; c++) assertColumn(table, columns[c] as string);
   const cells: Scalar[] = [];
   let emptyRow = false;
   let sameColumns = true;
-  for (let r = 0; r < rows.length; r++) {
+  for (let r = 0; r < count; r++) {
     const row = rows[r] as InputRow;
     const keys = r === 0 ? columns : Object.keys(row);
     if (keys.length === 0) emptyRow = true;

@@ -156,6 +156,15 @@ export function hasExactJsonForm(value: number): boolean {
   return Number.isFinite(value) && (!Number.isInteger(value) || Number.isSafeInteger(value));
 }
 
+/** Read once by every caller: a length of -1 or NaN would read as an empty list, and an empty NOT IN matches every row. */
+export function listLength(list: readonly unknown[]): number {
+  const length: unknown = list.length;
+  if (typeof length !== "number" || !Number.isInteger(length) || length < 0 || length > 0xffffffff) {
+    throw new PbQueryError(`${String(length)} is not an array length`);
+  }
+  return length;
+}
+
 export function valueNode(value: unknown): ValueNode {
   return Object.freeze({ kind: "value", value: scalarOf(value) });
 }
@@ -209,10 +218,13 @@ const inList = (negated: boolean) =>
     if (!Array.isArray(values)) {
       return build(inQueryNode(negated, this.node, (values as { readonly node: SqlQueryNode }).node) as unknown as ConditionNode);
     }
-    if (negated && values.length === 0) return EMPTY_CONDITION;
-    const scalars = values.slice() as Scalar[];
-    for (let i = 0; i < scalars.length; i++) {
-      if (typeof scalars[i] !== "string") scalars[i] = scalarOf(scalars[i]);
+    const count = listLength(values);
+    if (negated && count === 0) return EMPTY_CONDITION;
+    // Copied by index, not by values.slice(): an overridden slice() could empty a checked notIn() list, which matches every row.
+    const scalars: Scalar[] = [];
+    for (let i = 0; i < count; i++) {
+      const value: unknown = values[i];
+      scalars.push(typeof value === "string" ? value : scalarOf(value));
     }
     return build(inNode(negated, this.node, Object.freeze(scalars)));
   };
@@ -222,17 +234,19 @@ const inList = (negated: boolean) =>
  */
 const inJsonList = (negated: boolean) =>
   function (this: Bound, values: readonly unknown[]) {
-    if (values.length === 0) return negated ? EMPTY_CONDITION : build(inNode(false, this.node, Object.freeze([])));
+    const count = listLength(values);
+    if (count === 0) return negated ? EMPTY_CONDITION : build(inNode(false, this.node, Object.freeze([])));
     const type = this.node.spec.sqlType === "NUMERIC" ? "number" : "string";
-    const scalars = values.slice() as Scalar[];
-    for (let i = 0; i < scalars.length; i++) {
-      if (type === "string" && typeof scalars[i] === "string") continue;
-      const scalar = scalarOf(scalars[i]);
+    // Built here, not by values.slice(): an Array subclass would return its own kind, with its own toJSON().
+    const scalars: Scalar[] = [];
+    for (let i = 0; i < count; i++) {
+      const value = values[i];
+      const scalar = typeof value === "string" ? value : scalarOf(value);
       if (typeof scalar !== type) throw new PbQueryError(`${this.node.name} JSON list value ${i} must be a ${type}, got ${typeof scalar}`);
       if (type === "number" && !hasExactJsonForm(scalar as number)) {
         throw new PbQueryError(`${this.node.name} JSON list value ${i} (${String(scalar)}) has no exact JSON form; use in()/notIn()`);
       }
-      scalars[i] = scalar;
+      scalars.push(scalar);
     }
     return build(inJsonNode(negated, this.node, JSON.stringify(scalars)) as unknown as ConditionNode);
   };

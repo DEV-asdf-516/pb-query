@@ -358,7 +358,7 @@ authorization and policy decisions stay in your application.
   single `select` field accepts only its declared values, in the types and at runtime. A `"text"` column is a plain
   `string`, so inserting it into a `select` field is a type error; declare it by the field. A non-finite number and an
   integer beyond `Number.MAX_SAFE_INTEGER` throw `PbQueryError`: SQLite would store another integer than the bound value
-  (`values()` binds it). Each declared value is read once and serialized as checked: a row's `toJSON()` is not called and
+  (`values()` binds it). Each declared value is read once and serialized as checked: no `toJSON()` of a row or of the array is called and
   undeclared properties are not sent. Use `jsonRows` for bulk
   inserts (`insertInto(T).select(select(src.a.as("a"), ...).from(src))`) and per-key updates
   (`set({ etag: fn.coalesce(scalar(select(src.etag.as("etag")).from(src).where(src.id.eq(T.id))), T.etag) })`), each

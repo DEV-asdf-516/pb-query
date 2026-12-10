@@ -3,7 +3,7 @@ import type { FieldNode } from "../ast/nodes.js";
 import { jsonRowsRef, rawNode, type JsonRowsRef, type RawScanType } from "../ast/sql.js";
 import type { DefInfo, FieldSpec } from "../schema/fields.js";
 import { assertIdentifier } from "../schema/identifiers.js";
-import { hasExactJsonForm, isField, type FieldInfoOf } from "./field.js";
+import { hasExactJsonForm, isField, listLength, type FieldInfoOf } from "./field.js";
 import { expr, type ExprInfo, type SqlExpr, type StoredValue } from "./sql-expr.js";
 
 /** Declared kind of a jsonRows column; the "?" forms also accept null. */
@@ -69,14 +69,17 @@ function checkValue(column: Column, value: unknown, row: number): void {
 /**
  * Rows as one bound JSON parameter, read through json_each and json_extract: bulk inserts and per-key updates run as one
  * statement with one binding. Values must match the declared column kinds or fields. Each declared value is read once and
- * the checked value is what gets serialized, so a row's toJSON() or getter cannot replace it; other properties are dropped.
+ * the checked value is what gets serialized, so toJSON() or a getter cannot replace it; other properties are dropped.
  */
 export function jsonRows<const A extends string, const C extends JsonColumns>(alias: A, rows: readonly JsonRowOf<C>[], columns: C): JsonRowsSource<A, C> {
   assertIdentifier(alias, "alias");
   const declared = Object.entries(columns).map(([name, column]) => columnOf(name, column));
   if (declared.length === 0) throw new PbQueryError("jsonRows() needs at least one column");
   // Without a prototype, "__proto__" is an ordinary column and no inherited toJSON() applies.
-  const checked = rows.map(() => Object.create(null) as Record<string, unknown>);
+  // The list is built here, not by rows.map(): an Array subclass would return its own kind, with its own toJSON().
+  const checked: Record<string, unknown>[] = [];
+  const count = listLength(rows);
+  for (let r = 0; r < count; r++) checked.push(Object.create(null) as Record<string, unknown>);
   for (const column of declared) {
     const { name } = column;
     const unrestricted = column.allowed === undefined && column.kind !== "number" ? TYPEOF[column.kind] : undefined;

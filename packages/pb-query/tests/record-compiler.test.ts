@@ -43,6 +43,21 @@ describe("compileFilter", () => {
   it("renders empty conditions, empty IN and IN lists", () => {
     expect(compileFilter(and(undefined))).toEqual({ expression: "", params: {} });
     expect(compileFilter(POSTS.title.notIn([]))).toEqual({ expression: "", params: {} });
+    class WithSlice extends Array<string> {
+      override slice(): never[] {
+        return [];
+      }
+    }
+    class WithMap extends Array<string> {
+      override map(): never[] {
+        return [];
+      }
+    }
+    for (const titles of [new WithSlice("a", "b"), new WithMap("a", "b")]) {
+      expect(compileFilter(POSTS.title.in(titles))).toEqual(compileFilter(POSTS.title.in(["a", "b"])));
+      expect(compileFilter(POSTS.title.notIn(titles))).toEqual(compileFilter(POSTS.title.notIn(["a", "b"])));
+      expect(compileFilter(POSTS.title.notIn(titles)).params).toEqual({ p0: "a", p1: "b" });
+    }
     expect(compileFilter(POSTS.title.in([])).expression).toBe("1 = 0");
     expect(compileFilter(not(POSTS.title.in([]))).expression).toBe("1 = 1");
     expect(compileFilter(and(POSTS.score.gt(0), POSTS.title.in(["a", "b"])))).toEqual({

@@ -91,6 +91,25 @@ describe("jsonRows bulk writes", () => {
     expect(select(scalar(select(POSTS.id).from(POSTS)).as("id")).from(proto).compile().params).toEqual({ p0: '[{"__proto__":"x"}]' });
   });
 
+  it("serializes the checked rows of an Array subclass, whatever its toJSON() or map() is", () => {
+    type Row = { readonly status: "live" | "draft" };
+    class WithToJson extends Array<Row> {
+      toJSON() {
+        return [{ status: "gone" }];
+      }
+    }
+    class WithMap extends Array<Row> {
+      override map(): never[] {
+        return [];
+      }
+    }
+    for (const rows of [new WithToJson(), new WithMap()]) {
+      rows.push({ status: "live" }, { status: "draft" });
+      const src = jsonRows("src", rows, { status: POSTS.status });
+      expect(select(src.status.as("status")).from(src).compile().params).toEqual({ p0: '[{"status":"live"},{"status":"draft"}]' });
+    }
+  });
+
   it("rejects mismatched row values, bad identifiers, unknown insert keys and keeps the write guards", () => {
     expect(() => jsonRows("src", [{ n: "1" as never }], { n: "number" })).toThrow(PbQueryError);
     expect(() => jsonRows("src", [{ n: null as never }], { n: "number" })).toThrow(PbQueryError);

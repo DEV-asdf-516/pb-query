@@ -24,7 +24,7 @@
 - `jsonRows` columns can be declared by table fields (`{ kind: ITEMS.kind }`), which take the field's stored type,
   NULL-ability and `select` values and check them at runtime, so a JSON source fits a `select` column without a cast.
   Integers beyond `Number.MAX_SAFE_INTEGER` are rejected, because SQLite reads another integer from their JSON digits, and
-  the checked values are what is serialized, whatever a row's `toJSON()` or getters return later.
+  the checked values are what is serialized, whatever a `toJSON()` of a row or of the array, or a getter, returns later.
 - `field.inJson(values)` / `field.notInJson(values)`: SQL-only `in()`/`notIn()` with the list in one JSON binding.
 - Derived tables with `select(...).as(name)`, and `crossJoin(T).on(...)` (D2, D3).
 - `keyset()` with two or more sorts adds the first sort's outer bound, so SQLite can search an index on it (D4).

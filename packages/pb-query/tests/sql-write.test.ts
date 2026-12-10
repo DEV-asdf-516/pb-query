@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PbQueryError, UnsafeWriteError, alias, and, collection, f } from "../src/index.js";
 import { createDbx, type JsvmApp } from "../src/jsvm.js";
+import { jsonRows } from "../src/sql.js";
 import { DAILY_TOTALS, MEMBERS, POSTS } from "./schema-fixture.js";
 
 function stub() {
@@ -158,5 +159,58 @@ describe("SQL writes", () => {
     expect(insert.compile()).toEqual(before);
     expect(before.params).toEqual({ p0: "a", p1: 1, p2: "b", p3: 2 });
     expect(Object.isFrozen(insert)).toBe(true);
+  });
+
+  it("keeps the condition of a write whose in()/notIn() list overrides slice() or map()", () => {
+    const { db } = stub();
+    class WithSlice extends Array<string> {
+      override slice(): never[] {
+        return [];
+      }
+    }
+    class WithMap extends Array<string> {
+      override map(): never[] {
+        return [];
+      }
+    }
+    for (const List of [WithSlice, WithMap]) {
+      const ids = new List("a", "b");
+      expect(db.deleteFrom(POSTS).where(POSTS.id.notIn(ids)).compile()).toEqual(db.deleteFrom(POSTS).where(POSTS.id.notIn(["a", "b"])).compile());
+      expect(db.update(POSTS).set({ score: 1 }).where(POSTS.id.in(ids)).compile()).toEqual(
+        db.update(POSTS).set({ score: 1 }).where(POSTS.id.in(["a", "b"])).compile(),
+      );
+      expect(() => db.deleteFrom(POSTS).where(POSTS.id.notIn(new List())).compile()).toThrow(UnsafeWriteError);
+    }
+  });
+
+  it("reads the length of an in()/notIn() list once, so a list that then shrinks cannot match every row", () => {
+    const { db } = stub();
+    const shrinking = () => {
+      let reads = 0;
+      return new Proxy(["a", "b"], { get: (target, key, self) => (key === "length" ? (reads++ === 0 ? 2 : 0) : (Reflect.get(target, key, self) as unknown)) });
+    };
+    expect(db.deleteFrom(POSTS).where(POSTS.id.notIn(shrinking())).compile().params).toEqual({ p0: "a", p1: "b" });
+    const sparse = ["a"];
+    sparse.length = 2;
+    expect(() => POSTS.id.notIn(sparse)).toThrow(PbQueryError);
+  });
+
+  it("rejects a list whose length is not an array length instead of reading it as empty", () => {
+    const { db } = stub();
+    const withLength = <V>(target: V[], length: unknown): V[] =>
+      new Proxy(target, { get: (list, key, self) => (key === "length" ? length : (Reflect.get(list, key, self) as unknown)) });
+    for (const length of [-1, Number.NaN, 0.5, "0", undefined, 2 ** 32, Number.POSITIVE_INFINITY]) {
+      const ids = withLength(["a", "b"], length);
+      const builds = [
+        () => POSTS.id.in(ids),
+        () => POSTS.id.notIn(ids),
+        () => POSTS.id.inJson(ids),
+        () => POSTS.id.notInJson(ids),
+        () => jsonRows("src", withLength([{ id: "a" }], length), { id: "text" }),
+        () => db.insertInto(POSTS).values(withLength([{ title: "a" }], length) as never),
+      ];
+      for (const build of builds) expect(build, String(length)).toThrow("is not an array length");
+    }
+    expect(() => db.deleteFrom(POSTS).where(POSTS.id.notIn(withLength(["a"], 0))).compile()).toThrow(UnsafeWriteError);
   });
 });

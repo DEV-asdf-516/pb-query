@@ -102,7 +102,7 @@ describe("R1-R3: jsonRows bulk writes and the binding limit on PocketBase 0.40.6
     ]);
   });
 
-  it("stores the integers values() stores or refuses them, and stores the checked value of a row with toJSON()", async () => {
+  it("stores the integers values() stores or refuses them, and stores the checked values of rows and arrays with toJSON()", async () => {
     const refused = expect.stringContaining("row 0 column n (127801656723022460) has no exact JSON form");
     const safe = [{ n: "9007199254740991", kind: "" }];
     expect(await route("exact-json")).toEqual({
@@ -113,6 +113,8 @@ describe("R1-R3: jsonRows bulk writes and the binding limit on PocketBase 0.40.6
       },
       safe: [safe, safe, safe],
       overriding: [{ n: "0", kind: "a" }],
+      overridingRows: [{ n: "0", kind: "a" }],
+      overridingLabels: [["u-1", "u-2", "u-3", "u-4"], ["u-5"]],
     });
   });
 
@@ -126,6 +128,7 @@ describe("R1-R3: jsonRows bulk writes and the binding limit on PocketBase 0.40.6
       empty: [[], ["u-1", "u-2", "u-3", "u-4", "u-5"]],
       records: ["u-2", "u-4"],
       afterDelete: ["u-1", "u-3", "u-5"],
+      afterGuardedDelete: ["u-2", "u-4"],
     });
     expect(result.plan[0]).toMatch(/^SEARCH bulk_items USING INDEX .*\(id=\?\)$/);
   });

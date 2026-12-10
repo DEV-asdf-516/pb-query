@@ -79,6 +79,25 @@ describe("SQL select compiler", () => {
     expect(reused.compile().params).toEqual({ p0: '["a"]' });
   });
 
+  it("serializes the checked values of an Array subclass in inJson()/notInJson()", () => {
+    class WithToJson extends Array<string> {
+      toJSON() {
+        return [null];
+      }
+    }
+    class WithSlice extends Array<string> {
+      override slice(): never[] {
+        return [];
+      }
+    }
+    for (const ids of [new WithToJson(), new WithSlice()]) {
+      ids.push("a", "b");
+      for (const condition of [POSTS.id.inJson(ids), POSTS.id.notInJson(ids)]) {
+        expect(select(POSTS.id).from(POSTS).where(condition).compile().params).toEqual({ p0: '["a","b"]' });
+      }
+    }
+  });
+
   it("rejects inJson() values that would silently match nothing or make NOT IN unknown", () => {
     const list = (field: { inJson(values: never[]): unknown; notInJson(values: never[]): unknown }, value: unknown) => [
       () => field.inJson([value as never]),

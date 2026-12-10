@@ -156,7 +156,28 @@ export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown 
           }
         };
         const overriding = { label: "x-1", kind: "a" as const, toJSON: () => ({ label: "x-1", kind: "outside" }) };
+        class OverridingRows extends Array<{ label: string; kind: "a" | "b" }> {
+          toJSON() {
+            return [{ label: "x-1", kind: "outside" }];
+          }
+        }
+        class OverridingLabels extends Array<string> {
+          toJSON() {
+            return [null];
+          }
+        }
+        const overridingRows = new OverridingRows();
+        overridingRows.push({ label: "x-1", kind: "a" });
+        const overridingLabels = new OverridingLabels();
+        overridingLabels.push("u-1", "u-2", "u-3", "u-4");
         return {
+          overridingRows: stored((tx) => {
+            const src = jsonRows("src", overridingRows, { label: "text", kind: BULK.kind });
+            createDbx(tx, dbx).insertInto(BULK).select(select(src.label.as("label"), src.kind.as("kind")).from(src)).execute();
+          }),
+          overridingLabels: [BULK.label.inJson(overridingLabels), BULK.label.notInJson(overridingLabels)].map((condition) =>
+            createDbx(app, dbx).select(BULK.label).from(BULK).where(BULK.label.startsWith("u-")).where(condition).orderBy(BULK.label.asc()).fetch().map((row) => row.label),
+          ),
           unsafe: { values: byValues(unsafe), handJson: byHandJson(unsafe), jsonRows: [byJsonRows(unsafe, "number"), byJsonRows(unsafe, "number?"), byJsonRows(unsafe, BULK.sort_key)] },
           safe: [byValues(Number.MAX_SAFE_INTEGER), byJsonRows(Number.MAX_SAFE_INTEGER, "number"), byJsonRows(Number.MAX_SAFE_INTEGER, BULK.sort_key)],
           overriding: stored((tx) => {
@@ -169,6 +190,12 @@ export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown 
         const db = createDbx(app, dbx);
         const labels = ["u-2", "u-4", "missing", "'); DROP TABLE bulk_items; --"];
         const keys = [1, 2.5, 5];
+        class EmptySliced extends Array<string> {
+          override slice(): never[] {
+            return [];
+          }
+        }
+        const emptySliced = new EmptySliced("u-2", "u-4");
         const read = (condition: ReturnType<typeof BULK.label.inJson>) =>
           db.select(BULK.label).from(BULK).where(BULK.label.startsWith("u-")).where(condition).orderBy(BULK.label.asc()).fetch().map((row) => row.label);
         const ids = db.select(BULK.id).from(BULK).where(BULK.label.in(labels)).fetch().map((row) => row.id);
@@ -183,6 +210,9 @@ export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown 
           records: Array.from({ length: records.length }, (_, i) => (records[i] as unknown as { getString(name: string): string }).getString("label")),
           afterDelete: (
             rolledBack(app, "u-", (tx) => createDbx(tx, dbx).deleteFrom(BULK).where(BULK.label.inJson(labels)).execute()) as { label: string }[]
+          ).map((row) => row.label),
+          afterGuardedDelete: (
+            rolledBack(app, "u-", (tx) => createDbx(tx, dbx).deleteFrom(BULK).where(BULK.label.notIn(emptySliced)).execute()) as { label: string }[]
           ).map((row) => row.label),
           plan: plan(app, byId.query.compile().sql, byId.query.compile().params),
         };
