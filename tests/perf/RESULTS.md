@@ -1353,11 +1353,40 @@ With fewer collections p50 does not move and the p95 overhead of every fixture f
 most of the individual p95 overhead. pb-query meets it more often than the hand-written query because it allocates more per
 operation. This is a diagnosis, not a recommended server setting: a higher `GOGC` uses more memory.
 
-### jsonRows serializes the checked values (after compact-values)
+## exact-json-rows (after compact-values)
 
-`jsonRows` now copies each checked value into a new row before `JSON.stringify`, instead of serializing the caller's rows. The
-figures above were taken before that change. A short check on a busy machine (small scale, 5 paired trials, `vanilla-plain` about
-40 % slower than in a calm run, so no results file is kept) gave these median paired p50 changes: `json-rows-insert-7`
-+0.057 ms, `json-rows-insert` +0.005 ms. `json-rows-insert-7` was 0.160 / 0.162 ms over `vanilla-plain` before, so whether it
-still meets the 0.200 ms budget is not established; a calm full run has to decide it. The copy stays either way: without it a
-row's `toJSON()` can replace a checked value.
+`jsonRows` now copies each checked value into a new row before `JSON.stringify`, instead of serializing the caller's rows; without
+the copy a row's `toJSON()` can replace a checked value. `results/exact-json-rows.json`: 10 paired trials per scale, timing
+protocol 2. `before` is the source without the copy and the 2^53 check; `worktree` has both. Overhead is over `vanilla-plain`.
+
+| fixture | p50 change small / large (ms) | p50 overhead before, small / large | p50 overhead after, small / large | p95 overhead after, small / large | individual p95 overhead after, small / large |
+| --- | --- | --- | --- | --- | --- |
+| `json-rows-insert-7` | +0.021 / +0.023 | 0.205 / 0.215 | 0.231 / 0.242 | 0.262 / 0.280 | 0.538 / 0.613 |
+| `json-rows-insert` | +0.017 / +0.018 | 0.172 / 0.179 | 0.188 / 0.197 | 0.215 / 0.225 | 0.366 / 0.458 |
+| `json-rows-update` | +0.004 / +0.018 (within noise) | 0.158 / 0.164 | 0.161 / 0.172 | 0.212 / 0.234 | 0.430 / 0.472 |
+| `bulk-insert-bind` (control) | -0.000 / +0.002 (within noise) | 0.109 / 0.106 | 0.106 / 0.106 | 0.124 / 0.121 | 0.317 / 0.217 |
+
+- The copy costs about 0.02 ms for 20 rows (4 to 5 %). It stays: it is what makes the runtime check hold.
+- **`json-rows-insert-7` misses the 0.200 ms p50 budget in this run.** The run had other load (one-minute average about 6), and
+  `before`, at 0.160 / 0.162 ms in `compact-values`, is over the budget here too. So the copy alone is not shown to cause the
+  miss, and a pass is not shown either. The other `jsonRows` fixtures meet the p50 budget.
+
+## plain-array (after exact-json-rows)
+
+`in()`, `notIn()`, `inJson()`, `notInJson()` and `jsonRows` copy the caller's array by index into a plain array instead of calling
+its `slice()` or `map()`. An overridden `slice()` could empty a checked `notIn()` list, so that a DELETE compiled to
+`WHERE 1 = 1`. `results/plain-array.json`: 5 paired trials per scale, timing protocol 2, on a machine with other load (one-minute
+average 6 to 7). `before` is the source before the change. Figures are p50, small / large, in ms.
+
+| fixture | change | overhead over `vanilla-plain` before | after |
+| --- | --- | --- | --- |
+| `in-20` | +0.001 / +0.006 (within noise) | 0.117 / 0.124 | 0.118 / 0.125 |
+| `in-100` | +0.018 / +0.016 | 0.179 / 0.178 | 0.197 / 0.188 |
+| `views-100` | +0.029 / +0.071 (trials differ in sign) | 0.357 / 0.365 | 0.385 / 0.405 |
+| `views-100-json` | +0.026 / +0.028 | 0.373 / 0.396 | 0.398 / 0.424 |
+| `json-rows-insert-7` | +0.008 / +0.009 (within noise) | 0.258 / 0.259 | 0.264 / 0.257 |
+
+- Copying 100 values by index costs about 0.02 ms. It stays: it keeps the missing-condition guard of writes sound.
+- `in-20` and `in-100` meet the 0.200 ms p50 budget, `in-100` narrowly. `views-100`, `views-100-json` and `json-rows-insert-7` miss
+  it, before and after the change.
+- The check that a list length is a valid array length (one check per list) was added after this run and is not measured.

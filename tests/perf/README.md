@@ -92,6 +92,6 @@ binding); the spec compares the rows both leave in the table.
 `results/` holds `baseline-0.1.0.json` (0.1.0, working tree and vanilla before the D1 fix), then `post-d1.json`, the PERF
 candidate runs under `results/candidates/` and `final.json` (0.1.0, working tree and vanilla with every fixture); these use timing protocol 1. `final-v2.json` is the current
 final run (timing protocol 2: 0.1.0, post-D1, working tree and vanilla in the same trials). `bulk-attribution`, `bulk-confirm`,
-`views-attribution` (and `-2`, `-3`), `views-loop`, `fixed-cost` and `perf4-recheck` hold the A/B runs behind its decisions, and `compact-values` the change after it. `RESULTS.md` summarises them. The spec rejects a results file that lacks the environment, at least 5 trials of at
+`views-attribution` (and `-2`, `-3`), `views-loop`, `fixed-cost` and `perf4-recheck` hold the A/B runs behind its decisions, and `compact-values`, `exact-json-rows` and `plain-array` the changes after it. `RESULTS.md` summarises them. The spec rejects a results file that lacks the environment, at least 5 trials of at
 least 200 warm samples per ok cell, stage costs, plans, or a PK statement count of 1, and checks that the baseline and
 post-D1 runs were recorded before every later file.
