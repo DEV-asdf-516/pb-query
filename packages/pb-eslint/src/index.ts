@@ -54,32 +54,36 @@ export interface PbEslintPlugin {
   configs: {
     recommended: FlatConfig[];
     strict: FlatConfig[];
-    jsvm(files: string[]): FlatConfig[];
-    migrations(files: string[]): FlatConfig[];
+    jsvm(files: string[], options?: { sourceType?: "script" | "module" }): FlatConfig[];
+    migrations(files: string[], options?: { sourceType?: "script" | "module" }): FlatConfig[];
   };
 }
 
 const enable = (names: readonly string[]): NonNullable<FlatConfig["rules"]> => Object.fromEntries(names.map((name) => [`pb/${name}`, "error" as const]));
 
 const plugin: PbEslintPlugin = {
-  meta: { name: "pb-eslint", version: "0.0.0" },
+  meta: { name: "pb-eslint", version: "0.1.0" },
   rules,
   configs: {
     recommended: [],
     strict: [],
-    jsvm: (files) => [
+    jsvm: (files, options) => [
       {
         name: "pb/jsvm",
         files,
         plugins: { pb: plugin as unknown as TSESLint.FlatConfig.Plugin },
-        languageOptions: { globals: Object.fromEntries(JSVM_GLOBALS.map((name) => [name, "readonly" as const])) },
+        languageOptions: {
+          sourceType: options?.sourceType ?? "script",
+          globals: Object.fromEntries(JSVM_GLOBALS.map((name) => [name, "readonly" as const])),
+        },
         rules: enable(JSVM),
       },
     ],
-    migrations: (files) => [
+    migrations: (files, options) => [
       {
         name: "pb/migrations",
         files,
+        languageOptions: { sourceType: options?.sourceType ?? "script" },
         plugins: { pb: plugin as unknown as TSESLint.FlatConfig.Plugin },
         rules: enable(["migration-isolation"]),
       },

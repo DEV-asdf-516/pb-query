@@ -1,0 +1,82 @@
+/** Fixture catalogue in run order. The JSVM bundles implement them; a bundle without a fixture reports it unsupported. */
+export interface FixtureInfo {
+  id: string;
+  kind: "read" | "write" | "record" | "consumer" | "stage" | "floor";
+  description: string;
+  /** "next": needs an API added after 0.1.0, so 0.1.0 reports it unsupported. */
+  since?: "next";
+  /** Results contain nullable scans, so a pb-query build without the D1 fix returns native values and is marked differing. */
+  nullable?: boolean;
+}
+
+export const FIXTURES: readonly FixtureInfo[] = [
+  { id: "noop", kind: "floor", description: "Empty operation: timer and loop floor of the in-VM protocol" },
+  { id: "pk", kind: "read", description: "Primary-key lookup, fixed parameter, 4 columns, fetchFirst" },
+  { id: "pk-vary", kind: "read", description: "Primary-key lookup with a different id every operation" },
+  { id: "shape-vary", kind: "read", description: "Four alternating query shapes (projection and condition change every operation)" },
+  { id: "in-1", kind: "read", description: "id IN with 1 id" },
+  { id: "in-2", kind: "read", description: "id IN with 2 ids" },
+  { id: "in-20", kind: "read", description: "id IN with 20 ids" },
+  { id: "in-100", kind: "read", description: "id IN with 100 ids" },
+  { id: "rows-1-narrow", kind: "read", description: "1 row, 2 columns (primary-key range)" },
+  { id: "rows-10-narrow", kind: "read", description: "10 rows, 2 columns" },
+  { id: "rows-100-narrow", kind: "read", description: "100 rows, 2 columns" },
+  { id: "rows-1-wide", kind: "read", description: "1 row, 19 columns" },
+  { id: "rows-10-wide", kind: "read", description: "10 rows, 19 columns" },
+  { id: "rows-100-wide", kind: "read", description: "100 rows, 19 columns" },
+  { id: "nullable", kind: "read", nullable: true, description: "Nullable json column, 10 rows with and without values" },
+  { id: "left-join", kind: "read", nullable: true, description: "LEFT JOIN with matched and unmatched rows" },
+  { id: "aggregate", kind: "read", nullable: true, description: "GROUP BY with count, sum and max" },
+  { id: "raw-condition", kind: "read", description: "Raw sql`` GLOB condition, 20 rows" },
+  { id: "keyset", kind: "read", description: "Keyset page over (score DESC, id ASC), 20 rows" },
+  { id: "keyset-bounded", kind: "read", since: "next", description: "keyset() page with the outer bound on the first sort (DES-013), 20 rows" },
+  { id: "derived-count", kind: "read", since: "next", description: "COUNT over a derived table (grouped events of 20 items) with an outer condition" },
+  { id: "cross-join", kind: "read", since: "next", description: "crossJoin ... on() of items and owners for 20 ids" },
+  { id: "partial-index", kind: "read", description: "Read served by a partial index; raw sql`` payload IS NOT NULL condition without parameters" },
+  { id: "insert", kind: "write", description: "Single-row SQL INSERT" },
+  { id: "update", kind: "write", description: "Single-row SQL UPDATE by id" },
+  { id: "delete", kind: "write", description: "Single-row SQL DELETE by id" },
+  { id: "bulk-insert-json", kind: "write", description: "One INSERT of 20 rows carrying JSON values" },
+  { id: "bulk-insert-bind", kind: "write", description: "Equal-work control: INSERT of 20 rows x 7 columns, the same SQL shape and 140 bindings on both sides" },
+  { id: "json-rows-insert-7", kind: "write", since: "next", description: "Equal-work control: the same 20 rows x 7 columns through jsonRows (one binding)" },
+  { id: "json-rows-insert", kind: "write", since: "next", description: "INSERT ... SELECT of 20 rows from jsonRows (one binding)" },
+  { id: "json-rows-update", kind: "write", since: "next", description: "Per-key UPDATE of 20 items from jsonRows (COALESCE scalar subquery)" },
+  { id: "transaction", kind: "write", description: "runInTransaction with one INSERT and one UPDATE" },
+  { id: "record-create", kind: "record", description: "Record API create (validation and hooks run)" },
+  { id: "record-update", kind: "record", description: "Record API update by id (find then save)" },
+  { id: "record-save", kind: "record", since: "next", description: "Record API save of an already loaded model" },
+  { id: "record-sql-read", kind: "record", since: "next", description: "createRecordSql: 10 native Records by id, ordered" },
+  { id: "dbx-exp", kind: "record", since: "next", description: "Native recordQuery with a dbxExp condition, 10 native Records" },
+  { id: "detail", kind: "consumer", description: "Detail read: one item joined with its owner" },
+  { id: "views-2", kind: "consumer", description: "Views: item rows and grouped view counts for 2 ids (2 queries)" },
+  { id: "views-100", kind: "consumer", description: "Views: item rows and grouped view counts for 100 ids (2 queries)" },
+  { id: "views-100-json", kind: "consumer", since: "next", description: "views-100 with inJson(): each id list is one JSON binding (2 queries)" },
+  { id: "verify", kind: "consumer", description: "Verify: unused token lookup then owner lookup (2 queries)" },
+  { id: "asset-patch", kind: "consumer", description: "PATCH: read the row then UPDATE it (2 statements)" },
+  { id: "claim", kind: "consumer", description: "Claim: conditional UPDATE then read back (2 statements)" },
+  { id: "schema-declare", kind: "stage", description: "Declare one 20-field collection (PERF5 target; pb-query only)" },
+  { id: "adapter-dbx", kind: "stage", description: "createDbx only" },
+  { id: "adapter-records", kind: "stage", description: "createRecords only" },
+  { id: "pk~chain", kind: "stage", description: "pk: createDbx and DSL chain, no compile" },
+  { id: "pk~compile", kind: "stage", description: "pk: chain and compile" },
+  { id: "pk~prebuilt", kind: "stage", description: "pk: fetchFirst on a chain built outside the timed batch" },
+  { id: "rows-100-wide~chain", kind: "stage", description: "rows-100-wide: createDbx and DSL chain" },
+  { id: "rows-100-wide~compile", kind: "stage", description: "rows-100-wide: chain and compile" },
+  { id: "rows-100-wide~prebuilt", kind: "stage", description: "rows-100-wide: fetch on a prebuilt chain" },
+  { id: "views-100~chain", kind: "stage", description: "views-100: createDbx and both chains" },
+  { id: "views-100~compile", kind: "stage", description: "views-100: both chains and compiles" },
+  { id: "views-100~prebuilt", kind: "stage", description: "views-100: both fetches on prebuilt chains" },
+  { id: "views-100~ids", kind: "stage", description: "views-100: building the 100 ids only (input, not pb-query)" },
+  { id: "views-100~in", kind: "stage", description: "views-100: ids and the two 100-value IN conditions" },
+  { id: "bulk-insert-bind~rows", kind: "stage", description: "bulk-insert-bind: building the 20 input rows only (input, not pb-query)" },
+  { id: "bulk-insert-bind~chain", kind: "stage", description: "bulk-insert-bind: rows, createDbx and values()" },
+  { id: "bulk-insert-bind~compile", kind: "stage", description: "bulk-insert-bind: values() and compile" },
+  { id: "insert~chain", kind: "stage", description: "insert: createDbx and insert builder" },
+  { id: "insert~compile", kind: "stage", description: "insert: builder and compile" },
+  { id: "insert~prebuilt", kind: "stage", description: "insert: execute a prebuilt insert" },
+];
+
+/** Representative fixtures that have ~chain, ~compile and ~prebuilt stage cells. */
+export const STAGED = ["pk", "rows-100-wide", "views-100", "insert"] as const;
+
+export const FIXTURE_IDS = FIXTURES.map((fixture) => fixture.id);

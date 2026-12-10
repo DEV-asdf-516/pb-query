@@ -28,8 +28,18 @@ function globToRegExp(glob: string): RegExp {
   return new RegExp(`^${source}$`);
 }
 
+const PB_QUERY_READS = new Set(["fetch", "fetchFirst", "fetchOne", "fetchAll", "fetchPage", "getOne"]);
+const PB_QUERY_RECORD_WRITES = new Set(["create", "update", "delete"]);
+
+/** pb-query adapter terminals that run a query or a write; building a query executes nothing. */
+function isPbQueryDbAccess(call: Extract<ApiCall, { kind: "pbQuery" }>): boolean {
+  if (PB_QUERY_READS.has(call.method)) return true;
+  return call.adapter === "dbx" ? call.method === "execute" : PB_QUERY_RECORD_WRITES.has(call.method);
+}
+
 /** App calls that touch the database (dbx chains start at app.db()); the JS SDK talks to the Record API, not the database. */
 function isDbAccess(call: ApiCall): boolean {
+  if (call.kind === "pbQuery") return isPbQueryDbAccess(call);
   if (call.kind !== "app") return false;
   return (
     call.method === "db" ||

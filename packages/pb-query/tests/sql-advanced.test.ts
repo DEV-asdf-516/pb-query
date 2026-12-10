@@ -111,8 +111,8 @@ describe("advanced SQL compilation", () => {
     const condition = keyset([POSTS.score.desc(), POSTS.id.asc()], { score: 5, id: "abc" });
     expect(select(POSTS.id).from(POSTS).where(condition).compile()).toEqual({
       sql:
-        "SELECT [[posts.id]] AS [[id]] FROM {{posts}} WHERE [[posts.score]] < {:p0} OR ([[posts.score]] = {:p1} AND [[posts.id]] > {:p2})",
-      params: { p0: 5, p1: 5, p2: "abc" },
+        "SELECT [[posts.id]] AS [[id]] FROM {{posts}} WHERE [[posts.score]] <= {:p0} AND ([[posts.score]] < {:p1} OR ([[posts.score]] = {:p2} AND [[posts.id]] > {:p3}))",
+      params: { p0: 5, p1: 5, p2: 5, p3: "abc" },
     });
     expect(() => keyset([POSTS.score.desc()], {} as { score: number })).toThrow(PbQueryError);
     expect(() => keyset([count().desc()], {})).toThrow(PbQueryError);

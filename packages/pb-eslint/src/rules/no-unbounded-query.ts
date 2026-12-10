@@ -51,7 +51,7 @@ function referenceLimits(context: RuleContext, identifier: TSESTree.Identifier, 
 }
 
 /** Methods of the builder chain behind `node`, followed through const bindings, and the limit() calls on its links and on the bindings that hold the select builder (dbx builders mutate in place). */
-function chainOf(context: RuleContext, node: TSESTree.Node): { methods: string[]; limits: TSESTree.CallExpression[] } {
+function chainOf(context: RuleContext, node: TSESTree.Node, followReferences = true): { methods: string[]; limits: TSESTree.CallExpression[] } {
   const methods: string[] = [];
   const limits = new Set<TSESTree.CallExpression>();
   const bindings: { identifier: TSESTree.Identifier; methodsAbove: number }[] = [];
@@ -73,7 +73,7 @@ function chainOf(context: RuleContext, node: TSESTree.Node): { methods: string[]
   }
   const creator = Math.max(methods.lastIndexOf("select"), methods.lastIndexOf("recordQuery"));
   for (const { identifier, methodsAbove } of bindings) {
-    if (methodsAbove > creator) continue;
+    if (!followReferences || methodsAbove > creator) continue;
     for (const limit of referenceLimits(context, identifier)) limits.add(limit);
   }
   return { methods, limits: [...limits] };
@@ -105,6 +105,8 @@ export default createRule({
       fullListWithoutFilter: "getFullList() without a filter loads every record of the collection. Add a filter or page with getList().",
       zeroLimit: "findRecordsByFilter() with a limit of 0 or less returns every matching record. Pass a positive limit.",
       selectWithoutLimit: "This dbx select reads every matching row with {{method}}() and no positive limit(). Add limit() or page the query.",
+      pbQuerySelectWithoutLimit:
+        "This pb-query select reads every matching row with fetch() and no limit(). Add limit(), or use fetchFirst()/fetchOne().",
     },
   },
   defaultOptions: [],
@@ -122,6 +124,13 @@ export default createRule({
           const unlimited =
             (limit?.type === AST_NODE_TYPES.Literal && limit.value === 0) || (limit?.type === AST_NODE_TYPES.UnaryExpression && limit.operator === "-");
           if (unlimited) context.report({ node: limit, messageId: "zeroLimit" });
+          return;
+        }
+        if (call.kind === "pbQuery" && call.adapter === "dbx" && call.method === "fetch") {
+          // pb-query builders are immutable: only limit() calls on the chain itself bound it.
+          const chain = chainOf(context, (unwrap(node.callee) as TSESTree.MemberExpression).object, false);
+          const selects = chain.methods.includes("select") || chain.methods.includes("selectDistinct");
+          if (selects && !chain.limits.some(isBoundingLimit)) context.report({ node, messageId: "pbQuerySelectWithoutLimit" });
           return;
         }
         if (call.kind === "db" && (call.method === "all" || call.method === "rows")) {

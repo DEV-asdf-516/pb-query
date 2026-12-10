@@ -11,7 +11,18 @@ const pocketBaseJsvmGlobals = {
 
 export default tseslint.config(
   {
-    ignores: ["**/node_modules/", "**/dist/", "**/coverage/", ".agent-work/", ".claude/", ".codex/", "packages/pb-eslint/tests/fixtures/"],
+    ignores: [
+      "**/node_modules/",
+      "**/dist/",
+      "**/coverage/",
+      ".agent-work/",
+      ".claude/",
+      ".codex/",
+      "packages/pb-eslint/tests/fixtures/",
+      "tests/perf/.build/",
+      "tests/perf/.variants/",
+      "tests/perf/.snapshots/",
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -22,5 +33,12 @@ export default tseslint.config(
   {
     files: ["tests/integration/pb_migrations/**/*.js", "tests/integration/pb_hooks/**/*.js"],
     languageOptions: { sourceType: "script", globals: pocketBaseJsvmGlobals },
+  },
+  {
+    files: ["tests/perf/pb_migrations/**/*.js", "tests/perf/pb_hooks/**/*.js"],
+    languageOptions: {
+      sourceType: "script",
+      globals: { ...pocketBaseJsvmGlobals, $os: "readonly", $dbx: "readonly", $apis: "readonly", __hooks: "readonly", require: "readonly" },
+    },
   },
 );

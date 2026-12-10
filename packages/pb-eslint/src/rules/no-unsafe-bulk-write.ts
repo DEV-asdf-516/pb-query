@@ -75,7 +75,7 @@ export default createRule({
     schema: [],
     messages: {
       emptyCondition: "This {{method}} has an empty condition and affects every row of the table.",
-      dynamicCondition: "This {{method}} condition is built from non-constant SQL text, so which rows it affects cannot be checked. Use a constant $dbx.exp with bound params or $dbx.hashExp.",
+      dynamicCondition: "This {{method}} condition is built from non-constant SQL text, so which rows it affects cannot be checked. Use a constant $dbx.exp text with bound {:params} or a pb-query update/delete builder.",
       missingWhere: "This raw {{method}} statement has no WHERE clause and affects every row of the table.",
     },
   },

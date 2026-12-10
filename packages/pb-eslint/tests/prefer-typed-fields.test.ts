@@ -17,6 +17,9 @@ jsvmTester.run("prefer-typed-fields", asRule(rule), {
     // Field names, filters and SQL functions are not collection names.
     '$app.findRecordsByFilter(POSTS, "title = {:t}", "-created", 10, 0, { t });',
     '$app.db().select("lower(title) AS t").from(POSTS).all(rows);',
+    // Migrations cannot import schema objects, so names inside migrate() up and down callbacks stay literal.
+    'migrate((app) => { app.save(app.findCollectionByNameOrId("posts")); }, (app) => { app.delete(app.findCollectionByNameOrId("posts")); });',
+    'migrate(function (app) { [1, 2].forEach(() => app.db().select("id").from("posts").all(rows)); });',
   ],
   invalid: [
     { code: `${sdk} pb.collection("posts").getList(1, 20);`, errors: [{ messageId: "literalName", data: { name: "posts" } }] },
@@ -31,6 +34,13 @@ jsvmTester.run("prefer-typed-fields", asRule(rule), {
       code: '$app.db().select("p.id").from(POSTS, "teams t").join("LEFT JOIN", "members m", $dbx.exp("m.id = p.author")).all(rows);',
       errors: [{ messageId: "literalName", data: { name: "teams t" } }, { messageId: "literalName", data: { name: "members m" } }],
     },
+    {
+      code: 'const posts = $app.findCollectionByNameOrId("posts"); migrate((app) => app.save(posts));',
+      errors: [{ messageId: "literalName", data: { name: "posts" } }],
+    },
+    // Only functions passed directly to the global migrate() are exempt.
+    { code: 'migrate(wrap(() => $app.findRecordById("posts", id)));', errors: [{ messageId: "literalName" }] },
+    { code: 'function migrate(fn) { fn(); } migrate(() => $app.findRecordById("posts", id));', errors: [{ messageId: "literalName" }] },
     {
       code: `${sdk} pb.collection("users"); pb.collection("posts");`,
       options: [{ allow: ["users"] }],

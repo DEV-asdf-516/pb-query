@@ -11,6 +11,8 @@ const docsDir = fileURLToPath(new URL("../docs/rules/", import.meta.url));
 describe("pb-eslint plugin", () => {
   it("exposes meta, the rules and the configs", () => {
     expect(plugin.meta.name).toBe("pb-eslint");
+    const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
+    expect(plugin.meta.version).toBe(packageJson.version);
     const recommended = ["no-filter-in-sql", "no-global-app-in-transaction", "no-unsafe-query-interpolation"];
     const jsvmOnly = ["no-hook-outer-scope", "no-node-in-jsvm"];
     const optionFreeOptIn = [
@@ -25,11 +27,23 @@ describe("pb-eslint plugin", () => {
     expect(Object.keys(plugin.configs.strict[0]?.rules ?? {}).sort()).toEqual([...recommended, ...optionFreeOptIn].map((name) => `pb/${name}`).sort());
     const [jsvm] = plugin.configs.jsvm(["pb_hooks/**/*.js"]);
     expect(jsvm?.files).toEqual(["pb_hooks/**/*.js"]);
-    expect(jsvm?.languageOptions?.globals).toMatchObject({ $app: "readonly", routerAdd: "readonly", onRecordCreate: "readonly", __hooks: "readonly" });
+    expect(jsvm?.languageOptions?.globals).toMatchObject({
+      $app: "readonly",
+      routerAdd: "readonly",
+      onRecordCreate: "readonly",
+      onRecordAuthWithOAuth2Request: "readonly",
+      __hooks: "readonly",
+      require: "readonly",
+      console: "readonly",
+    });
+    expect(jsvm?.languageOptions?.sourceType).toBe("script");
+    expect(plugin.configs.jsvm(["pb_hooks/**/*.js"], { sourceType: "module" })[0]?.languageOptions?.sourceType).toBe("module");
     expect(Object.keys(jsvm?.rules ?? {}).sort()).toEqual(jsvmOnly.map((name) => `pb/${name}`));
     const [migrations] = plugin.configs.migrations(["pb_migrations/**/*.js"]);
     expect(migrations?.files).toEqual(["pb_migrations/**/*.js"]);
     expect(Object.keys(migrations?.rules ?? {})).toEqual(["pb/migration-isolation"]);
+    expect(migrations?.languageOptions?.sourceType).toBe("script");
+    expect(plugin.configs.migrations(["pb_migrations/**/*.js"], { sourceType: "module" })[0]?.languageOptions?.sourceType).toBe("module");
     for (const [name, rule] of Object.entries(plugin.rules)) {
       expect(rule.meta.docs?.url).toBe(`docs/rules/${name}.md`);
       expect(existsSync(join(docsDir, `${name}.md`))).toBe(true);
@@ -55,7 +69,7 @@ describe("pb-eslint plugin", () => {
       overrideConfig: [
         ...(plugin.configs.strict as Linter.Config[]),
         ...(plugin.configs.jsvm(["pb_hooks/**/*.js"]) as Linter.Config[]),
-        ...(plugin.configs.migrations(["pb_migrations/**/*.js"]) as Linter.Config[]),
+        ...(plugin.configs.migrations(["pb_migrations/**/*.js"], { sourceType: "module" }) as Linter.Config[]),
       ],
     });
     const node = 'import { readFileSync } from "node:fs";\nimport PocketBase from "pocketbase";\nconst pb = new PocketBase(process.env.PB_URL);\nexport const seed = () => pb.collection("p").create(JSON.parse(readFileSync("seed.json", "utf8")));\n';

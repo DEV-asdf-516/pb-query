@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InvalidIdentifierError, PbQueryError, alias, and, not, or } from "../src/index.js";
+import { EMPTY_CONDITION, InvalidIdentifierError, PbQueryError, alias, and, not, or } from "../src/index.js";
 import { select, selectDistinct } from "../src/sql.js";
 import { DAILY_TOTALS, MEMBERS, POSTS } from "./schema-fixture.js";
 
@@ -60,6 +60,36 @@ describe("SQL select compiler", () => {
       sql: "SELECT [[posts.id]] AS [[id]] FROM {{posts}} WHERE [[posts.id]] IN ({:p0}, {:p1}) AND [[posts.status]] NOT IN ({:p2})",
       params: { p0: "a", p1: "b", p2: "draft" },
     });
+  });
+
+  it("renders inJson()/notInJson() as one JSON binding and empty lists like in()/notIn()", () => {
+    const base = select(POSTS.id).from(POSTS);
+    expect(base.where(POSTS.id.inJson(["a", 'b"\'); --'])).where(POSTS.score.notInJson([1, -2.5])).where(POSTS.title.eq("t")).compile()).toEqual({
+      sql:
+        "SELECT [[posts.id]] AS [[id]] FROM {{posts}} WHERE ([[posts.id]] IN (SELECT value FROM json_each({:p0})) AND " +
+        "[[posts.score]] NOT IN (SELECT value FROM json_each({:p1}))) AND [[posts.title]] = {:p2}",
+      params: { p0: JSON.stringify(["a", 'b"\'); --']), p1: "[1,-2.5]", p2: "t" },
+    });
+    expect(base.where(POSTS.created.inJson([new Date("2024-01-02T03:04:05.678Z")])).compile().params).toEqual({ p0: '["2024-01-02 03:04:05.678Z"]' });
+    expect(base.where(POSTS.id.inJson([])).compile()).toEqual(base.where(POSTS.id.in([])).compile());
+    expect(POSTS.id.notInJson([])).toBe(EMPTY_CONDITION);
+    const ids = ["a"];
+    const reused = base.where(POSTS.id.inJson(ids));
+    ids.push("b");
+    expect(reused.compile().params).toEqual({ p0: '["a"]' });
+  });
+
+  it("rejects inJson() values that would silently match nothing or make NOT IN unknown", () => {
+    const list = (field: { inJson(values: never[]): unknown; notInJson(values: never[]): unknown }, value: unknown) => [
+      () => field.inJson([value as never]),
+      () => field.notInJson([value as never]),
+    ];
+    const invalid = [
+      ...[null, undefined, 5, true, {}, ["a"]].flatMap((value) => list(POSTS.id, value)),
+      ...[null, undefined, "5", Number.NaN, Number.POSITIVE_INFINITY, 2 ** 53, 127801656723022460].flatMap((value) => list(POSTS.score, value)),
+    ];
+    for (const build of invalid) expect(build).toThrow(PbQueryError);
+    expect(() => POSTS.score.inJson([Number.MAX_SAFE_INTEGER, 1e-300, 0.1])).not.toThrow();
   });
 
   it("quotes aliased tables, inner joins, distinct and offset", () => {

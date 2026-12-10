@@ -20,6 +20,7 @@ Incorrect:
 ```js
 import fs from "node:fs";
 const path = require("path");
+import os = require("os"); // TypeScript import-equals
 routerAdd("GET", "/env", (e) => e.json(200, { env: process.env.MODE }));
 ```
 
@@ -31,7 +32,7 @@ routerAdd("GET", "/file", (e) => e.json(200, { data: toString($os.readFile(`${__
 
 ## Limits
 
-Built-ins are recognised from static import, export-from, `import()` and `require()` sources and from the Node.js
-built-in module list. Modules loaded under computed names and globals reached through other objects
+Built-ins are recognised from static import, export-from, `import()`, `require()` and TypeScript
+`import x = require("...")` sources and from the Node.js built-in module list. Modules loaded under computed names and globals reached through other objects
 (`globalThis.process`) are not detected. A locally declared `process` or `require` is not a Node.js global and is
 not reported.

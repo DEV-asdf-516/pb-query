@@ -16,6 +16,8 @@ export interface FieldModel {
   readonly multi: boolean;
   readonly values: readonly string[];
   readonly target: string;
+  /** A relation with a single-column UNIQUE index: its back-relation expands to one record. */
+  readonly unique: boolean;
 }
 
 export interface CollectionModel {
@@ -124,6 +126,18 @@ function parseField(raw: unknown, path: string, diagnostics: Diagnostic[]): RawF
   };
 }
 
+const UNIQUE_INDEX = /^\s*CREATE\s+UNIQUE\s+INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?\S+\s+ON\s+\S+\s*\(([^(),]+)\)/i;
+
+/** Columns that a CREATE UNIQUE INDEX covers on their own. */
+function uniqueColumns(indexes: readonly string[]): Set<string> {
+  const columns = new Set<string>();
+  for (const index of indexes) {
+    const column = UNIQUE_INDEX.exec(index)?.[1];
+    if (column !== undefined) columns.add(column.trim().split(/\s+/)[0]?.replace(/^[`"[]|[`"\]]$/g, "") ?? "");
+  }
+  return columns;
+}
+
 export function buildModel(
   schema: unknown,
   rename: Readonly<Record<string, string>>,
@@ -133,7 +147,7 @@ export function buildModel(
     return { collections: [], diagnostics: [{ path: "<schema>", message: "malformed input: expected a JSON array of collection objects" }] };
   }
 
-  const parsed: { id: string; name: string; kind: CollectionKind; fields: RawField[] }[] = [];
+  const parsed: { id: string; name: string; kind: CollectionKind; fields: RawField[]; uniqueColumns: Set<string> }[] = [];
   schema.forEach((raw: unknown, index) => {
     const path = `collections[${index}]`;
     if (!isObject(raw) || typeof raw.name !== "string" || !Array.isArray(raw.fields) || typeof raw.id !== "string") {
@@ -147,7 +161,8 @@ export function buildModel(
     const fields = raw.fields
       .map((field: unknown, j) => parseField(field, `${raw.name}.fields[${j}]`, diagnostics))
       .filter((field): field is RawField => field !== undefined);
-    parsed.push({ id: raw.id, name: raw.name, kind: raw.type as CollectionKind, fields });
+    const indexes = Array.isArray(raw.indexes) ? raw.indexes.filter((index): index is string => typeof index === "string") : [];
+    parsed.push({ id: raw.id, name: raw.name, kind: raw.type as CollectionKind, fields, uniqueColumns: uniqueColumns(indexes) });
   });
 
   const namesById = new Map(parsed.map((c) => [c.id, c.name]));
@@ -189,6 +204,7 @@ export function buildModel(
         multi: field.multi,
         values: field.values,
         target,
+        unique: field.kind === "relation" && c.uniqueColumns.has(field.name),
       });
     }
     collections.push({ name: c.name, kind: c.kind, exportName, typeBase, fields });

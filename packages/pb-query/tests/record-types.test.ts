@@ -93,6 +93,10 @@ describe("Record query types", () => {
       path(POSTS.author, TEAMS.title);
       // @ts-expect-error via field must be in the relation's collection
       via(COMMENTS.post, POSTS.title);
+      // @ts-expect-error inJson() is an SQL condition
+      recordQuery().from(POSTS).where(POSTS.id.inJson(["p1"]));
+      // @ts-expect-error path() fields have Record API operators only
+      path(POSTS.author, MEMBERS.nickname).inJson(["ann"]);
       // @ts-expect-error path() needs a relation field
       path(POSTS.title, MEMBERS.nickname);
     };

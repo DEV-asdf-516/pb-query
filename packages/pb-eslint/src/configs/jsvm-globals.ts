@@ -1,6 +1,7 @@
 /**
  * Global names declared by the types.d.ts that PocketBase 0.40.6 generates for JSVM hooks and migrations
- * (top-level `declare var/function/class/namespace` entries, on* hook registrations included).
+ * (top-level `declare var/function/class/namespace` entries, on* hook registrations included), plus `require` and
+ * `console`: the JSVM runtime provides both (CommonJS loading and logging) but types.d.ts does not declare them.
  */
 export const JSVM_GLOBALS: readonly string[] = [
   "$apis", "$app", "$dbx", "$filepath", "$filesystem", "$http", "$mails", "$os", "$security", "$template",
@@ -12,6 +13,7 @@ export const JSVM_GLOBALS: readonly string[] = [
   "URLField", "UnauthorizedError", "ValidationError", "__hooks", "arrayOf", "cronAdd", "cronRemove", "migrate", "nullArray",
   "nullBool", "nullFloat", "nullInt", "nullObject", "nullString", "readerToString", "routerAdd", "routerUse", "sleep",
   "toBytes", "toString", "unmarshal",
+  "require", "console",
   "onBackupCreate", "onBackupRestore", "onBatchRequest", "onBootstrap", "onBootstrapClear",
   "onCollectionAfterCreateError", "onCollectionAfterCreateSuccess", "onCollectionAfterDeleteError",
   "onCollectionAfterDeleteSuccess", "onCollectionAfterUpdateError", "onCollectionAfterUpdateSuccess", "onCollectionCreate",
@@ -25,7 +27,8 @@ export const JSVM_GLOBALS: readonly string[] = [
   "onModelDeleteExecute", "onModelUpdate", "onModelUpdateExecute", "onModelValidate", "onRealtimeConnectRequest",
   "onRealtimeMessageSend", "onRealtimeSubscribeRequest", "onRecordAfterCreateError", "onRecordAfterCreateSuccess",
   "onRecordAfterDeleteError", "onRecordAfterDeleteSuccess", "onRecordAfterUpdateError", "onRecordAfterUpdateSuccess",
-  "onRecordAuthRefreshRequest", "onRecordAuthRequest", "onRecordAuthWithOTPRequest", "onRecordAuthWithPasswordRequest",
+  "onRecordAuthRefreshRequest", "onRecordAuthRequest", "onRecordAuthWithOAuth2Request", "onRecordAuthWithOTPRequest",
+  "onRecordAuthWithPasswordRequest",
   "onRecordConfirmEmailChangeRequest", "onRecordConfirmPasswordResetRequest", "onRecordConfirmVerificationRequest",
   "onRecordCreate", "onRecordCreateExecute", "onRecordCreateRequest", "onRecordDelete", "onRecordDeleteExecute",
   "onRecordDeleteRequest", "onRecordEnrich", "onRecordRequestEmailChangeRequest", "onRecordRequestOTPRequest",

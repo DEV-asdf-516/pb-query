@@ -14,6 +14,10 @@ to migration files, for example:
 { files: ["pb_migrations/**/*.js"], rules: { "pb/migration-isolation": "error" } }
 ```
 
+With `configs.strict` the presets do not conflict: `prefer-typed-fields` does not report string collection names
+inside `migrate()` callbacks, so a migration can keep literal names without importing schema objects, and this rule
+still reports any import.
+
 ## Options
 
 ```ts

@@ -28,7 +28,8 @@ export interface FieldSpec {
   readonly hidden: boolean;
   readonly autogenerate: boolean;
   readonly values?: readonly string[];
-  readonly relation?: { readonly target: string; readonly cardinality: "single" | "multiple" };
+  /** unique: a single-column UNIQUE index on the relation, so its back-relation expands to one record. */
+  readonly relation?: { readonly target: string; readonly cardinality: "single" | "multiple"; readonly unique?: true };
 }
 
 type NoOptions = Record<never, never>;
@@ -41,6 +42,10 @@ export interface FieldOptions {
 
 export interface MultiOptions extends FieldOptions {
   readonly multi?: boolean;
+}
+
+export interface RelationOptions extends MultiOptions {
+  readonly unique?: boolean;
 }
 
 export interface GeoPoint {
@@ -58,6 +63,7 @@ export interface DefInfo<
   Target extends string = string,
   TR = unknown,
   Auto extends boolean = boolean,
+  Unique extends boolean = boolean,
 > {
   kind: K;
   value: V;
@@ -68,6 +74,7 @@ export interface DefInfo<
   target: Target;
   targetRecord: TR;
   autogenerate: Auto;
+  unique: Unique;
 }
 
 declare const DEF_INFO: unique symbol;
@@ -80,7 +87,7 @@ export interface FieldDef<D extends DefInfo = DefInfo> {
 type Flag<O, P extends string> = O extends { readonly [K in P]: true } ? true : false;
 
 type Def<K extends FieldKind, V, O, M extends boolean = false, Null extends boolean = false, Target extends string = never, TR = never> = FieldDef<
-  DefInfo<K, V, M, Null, Flag<O, "required">, Flag<O, "hidden">, Target, TR, Flag<O, "autogenerate">>
+  DefInfo<K, V, M, Null, Flag<O, "required">, Flag<O, "hidden">, Target, TR, Flag<O, "autogenerate">, Flag<O, "unique">>
 >;
 
 const STORAGE: Readonly<Record<FieldKind, { readonly valueType: ValueType; readonly sqlType: SqlStorageType; readonly notNull: boolean }>> =
@@ -122,17 +129,17 @@ function define(
   return Object.freeze({ spec });
 }
 
-function relation<TR, const T extends string, const O extends MultiOptions & { readonly multi: true } = { multi: true }>(
+function relation<TR, const T extends string, const O extends RelationOptions & { readonly multi: true } = { multi: true }>(
   target: T,
   options: O,
 ): Def<"relation", string, O, true, false, T, TR>;
-function relation<TR, const T extends string, const O extends MultiOptions & { readonly multi?: false } = NoOptions>(
+function relation<TR, const T extends string, const O extends RelationOptions & { readonly multi?: false } = NoOptions>(
   target: T,
   options?: O,
 ): Def<"relation", string, O, false, false, T, TR>;
-function relation(target: string, options?: MultiOptions): FieldDef {
+function relation(target: string, options?: RelationOptions): FieldDef {
   const cardinality = options?.multi === true ? "multiple" : "single";
-  return define("relation", options, { relation: Object.freeze({ target, cardinality }) });
+  return define("relation", options, { relation: Object.freeze({ target, cardinality, ...(options?.unique === true ? { unique: true as const } : {}) }) });
 }
 
 function select<const Vs extends readonly string[], const O extends MultiOptions & { readonly multi: true }>(

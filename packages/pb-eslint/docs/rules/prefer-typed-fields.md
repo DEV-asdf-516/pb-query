@@ -15,6 +15,11 @@ Reported calls:
 - dbx builder `from` (every argument), `join` (the table argument) and `innerJoin`, `leftJoin`, `rightJoin` on
   chains started from `app.db()` or `app.recordQuery()`.
 
+Not reported inside a function passed to the global `migrate()` (the up or the down callback, and code nested in it):
+`migration-isolation` forbids importing schema objects into migrations, so their collection names stay literal.
+With `strict`, `jsvm` and `migrations` together a migration's string names produce no report while an import of a
+schema module is still reported by `migration-isolation`. Outside `migrate()` callbacks names are reported as before.
+
 ## Options
 
 ```ts
@@ -46,5 +51,7 @@ pb.collection(POSTS[META].name).getList(1, 20);
 Only string literals and expression-free template literals are reported; names passed through variables are
 assumed to come from a typed source. Field names, filters and SQL text (including SQL functions) are not checked.
 Receivers are tracked within the file from `import`/`require` of `pocketbase`, the `$app` global (a shadowed
-`$app` does not count), handler event `e.app`, transaction parameters and `app.db()`/`app.recordQuery()` chains, through `const`
-aliases; values passed through other functions, mutable variables or other modules are not followed.
+`$app` does not count), handler event `e.app`, transaction parameters, function parameters recognised through the
+`pb-eslint` settings or pb-query types, and `app.db()`/`app.recordQuery()` chains, through `const` aliases; values
+passed through other functions, mutable variables or other modules are not followed. A `migrate` that is declared in
+the file is not the global, so its callbacks are not exempt.

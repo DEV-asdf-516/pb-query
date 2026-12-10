@@ -7,7 +7,9 @@ Reported:
 - `app.db().update(table, cols, where)` and `app.db().delete(table, where)` where the condition is missing,
   `null`/`undefined`, an empty object, `$dbx.hashExp({})`, or `$dbx.exp("")` (`emptyCondition`);
 - the same calls where the condition is `$dbx.exp(text)` with non-constant text (`dynamicCondition`), since which
-  rows it affects cannot be checked and the text may carry interpolated values;
+  rows it affects cannot be checked and the text may carry interpolated values. Write a constant `$dbx.exp` text
+  with bound `{:params}`, or use a pb-query `update`/`deleteFrom` builder, whose conditions are bound and whose empty
+  condition is refused before execution;
 - `app.db().newQuery(...)` with literal `UPDATE` or `DELETE` SQL that has no `WHERE` clause (`missingWhere`).
   Comments and quoted strings or identifiers are ignored when looking for the statement and `WHERE`, so
   `DELETE FROM posts /* WHERE id = 1 */` is reported. Each `;`-separated statement is checked, including an
@@ -37,6 +39,9 @@ Correct:
 ```js
 $app.db().delete(POSTS, $dbx.exp("created < {:before}", { before })).execute();
 ```
+
+Receivers are the app receivers shared by all rules: `$app`, `e.app` in handlers, migrate and transaction
+parameters, and function parameters recognised through the `pb-eslint` settings or pb-query types (see the README).
 
 ## Limits
 

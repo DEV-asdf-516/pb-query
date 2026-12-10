@@ -2,10 +2,6 @@ import { collection, f } from "pb-query";
 import { createDbx, createRecords, type JsvmApp, type JsvmDbx } from "pb-query/jsvm";
 import { count } from "pb-query/sql";
 
-interface TransactionalApp {
-  runInTransaction(fn: (txApp: JsvmApp) => void): void;
-}
-
 const MEMBERS = collection("members", "auth", { id: f.text({ required: true }), nickname: f.text({ required: true }), level: f.number() });
 const TEAMS = collection("teams", "base", {
   id: f.text({ required: true }),
@@ -67,7 +63,7 @@ export function run(app: JsvmApp, dbx: JsvmDbx, name: string, arg: string): unkn
         let inside = -1;
         let error = "";
         try {
-          (app as unknown as TransactionalApp).runInTransaction((txApp) => {
+          app.runInTransaction((txApp) => {
             createDbx(txApp, dbx)
               .insertInto(TEAMS)
               .values([{ title: `${arg}-sql-1` }, { title: `${arg}-sql-2` }])

@@ -47,6 +47,7 @@ function options(field: FieldModel): { value: string; type: string } | undefined
     ["hidden", field.hidden],
     ["autogenerate", field.autogenerate],
     ["multi", field.multi],
+    ["unique", field.unique],
   ];
   const set = flags.filter(([, on]) => on).map(([key]) => key);
   if (set.length === 0) return undefined;
@@ -85,6 +86,7 @@ function defType(field: FieldModel, collections: readonly CollectionModel[]): st
     target,
     targetRecord,
     String(field.autogenerate),
+    ...(field.unique ? ["true"] : []),
   ];
   return `pbq.FieldDef<pbq.DefInfo<${args.join(", ")}>>`;
 }

@@ -2,6 +2,7 @@ import { emitModule } from "./codegen/emit.js";
 import { buildModel, type Diagnostic } from "./codegen/model.js";
 
 export type { Diagnostic } from "./codegen/model.js";
+export { normalizeSchema } from "./codegen/normalize.js";
 
 export interface CodegenOptions {
   rename?: Record<string, string>;

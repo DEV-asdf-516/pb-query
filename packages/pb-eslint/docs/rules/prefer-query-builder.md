@@ -5,7 +5,9 @@ Prefers the dbx query builder (or a typed query builder such as pb-query) over r
 Builder queries keep identifier quoting and value binding separate and are easier to review than SQL strings. Some
 statements cannot be expressed with the builder, so raw SQL that matches an allowed pattern is not reported.
 
-This rule only looks at `newQuery()` calls on dbx builders obtained from `app.db()`; using SQL functions such as
+This rule only looks at `newQuery()` calls on dbx builders obtained from `app.db()`, where the app is any app
+receiver the rules share (including function parameters recognised through the `pb-eslint` settings or pb-query
+types, see the README) or a parameter recognised as an `app.db()` receiver; using SQL functions such as
 `lower()` or `count()` inside builder calls is never reported.
 
 ## Options

@@ -1,9 +1,10 @@
 import { PbQueryError } from "../ast/errors.js";
-import type { AliasNode, CompareOp, ConditionNode, FieldNode, LikeMode, Scalar, SortNode, ValueNode } from "../ast/nodes.js";
-import { inQueryNode, type SqlQueryNode } from "../ast/sql.js";
+import { inNode, type AliasNode, type CompareOp, type ConditionNode, type FieldNode, type LikeMode, type Scalar, type SortNode, type ValueNode } from "../ast/nodes.js";
+import { exprCompareNode, inJsonNode, inQueryNode, type SqlQueryNode } from "../ast/sql.js";
 import type { DefInfo, FieldDef, FieldSpec } from "../schema/fields.js";
 import { assertIdentifier } from "../schema/identifiers.js";
 import { EMPTY_CONDITION, condition, type RecordCondition, type SharedCondition, type SqlCondition } from "./conditions.js";
+import { isExprNode, type ExprLike, type ExprOf } from "./sql-expr.js";
 
 export interface FieldInfo<T extends string = string, N extends string = string, D extends DefInfo = DefInfo> {
   table: T;
@@ -53,23 +54,42 @@ export interface SubqueryOperand<V, F extends string = string> {
 }
 
 type InputOf<D extends DefInfo> = D["kind"] extends "date" | "autodate" ? string | Date : D["value"];
-type Operand<D extends DefInfo> = InputOf<D> | FieldOperand<DomainOf<D["value"]>>;
+type DomainValue<V> = DomainOf<V> extends "string" ? string : DomainOf<V> extends "number" ? number : DomainOf<V> extends "boolean" ? boolean : never;
+/** SQL expression operands (fn.*, add/neg/caseWhen, scalar(), sql`...`) of the field's value domain; the comparison is SQL-only. */
+type ExprOperand<D extends DefInfo> = Exclude<ExprLike<DomainValue<D["value"]>>, FieldOperand<string>>;
+// The plain-value overload stays last: Record-only path fields map the last overload, so they keep value comparisons only.
 
 interface EqOps<I extends FieldInfo, D extends DefInfo> {
-  eq<const V extends Operand<D>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
-  ne<const V extends Operand<D>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
+  eq<V extends ExprOperand<D>>(value: V): SqlCondition<I["table"] | ExprOf<V>["tables"]>;
+  eq<V extends FieldOperand<DomainOf<D["value"]>>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
+  eq(value: InputOf<D>): SharedCondition<I["table"]>;
+  ne<V extends ExprOperand<D>>(value: V): SqlCondition<I["table"] | ExprOf<V>["tables"]>;
+  ne<V extends FieldOperand<DomainOf<D["value"]>>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
+  ne(value: InputOf<D>): SharedCondition<I["table"]>;
 }
 interface InOps<I extends FieldInfo, D extends DefInfo> {
   in<F extends string = never>(query: SubqueryOperand<D["value"], F>): SqlCondition<I["table"] | F>;
   in(values: readonly InputOf<D>[]): SharedCondition<I["table"]>;
   notIn<F extends string = never>(query: SubqueryOperand<D["value"], F>): SqlCondition<I["table"] | F>;
   notIn(values: readonly InputOf<D>[]): SharedCondition<I["table"]>;
+  /** in() with the list bound as one JSON array parameter: constant SQL text for long lists (SQL only). */
+  inJson(values: readonly InputOf<D>[]): SqlCondition<I["table"]>;
+  /** notIn() with the list bound as one JSON array parameter (SQL only). */
+  notInJson(values: readonly InputOf<D>[]): SqlCondition<I["table"]>;
 }
 interface OrderOps<I extends FieldInfo, D extends DefInfo> {
-  lt<const V extends Operand<D>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
-  lte<const V extends Operand<D>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
-  gt<const V extends Operand<D>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
-  gte<const V extends Operand<D>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
+  lt<V extends ExprOperand<D>>(value: V): SqlCondition<I["table"] | ExprOf<V>["tables"]>;
+  lt<V extends FieldOperand<DomainOf<D["value"]>>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
+  lt(value: InputOf<D>): SharedCondition<I["table"]>;
+  lte<V extends ExprOperand<D>>(value: V): SqlCondition<I["table"] | ExprOf<V>["tables"]>;
+  lte<V extends FieldOperand<DomainOf<D["value"]>>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
+  lte(value: InputOf<D>): SharedCondition<I["table"]>;
+  gt<V extends ExprOperand<D>>(value: V): SqlCondition<I["table"] | ExprOf<V>["tables"]>;
+  gt<V extends FieldOperand<DomainOf<D["value"]>>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
+  gt(value: InputOf<D>): SharedCondition<I["table"]>;
+  gte<V extends ExprOperand<D>>(value: V): SqlCondition<I["table"] | ExprOf<V>["tables"]>;
+  gte<V extends FieldOperand<DomainOf<D["value"]>>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
+  gte(value: InputOf<D>): SharedCondition<I["table"]>;
 }
 interface TextOps<I extends FieldInfo> {
   contains(value: string): SharedCondition<I["table"]>;
@@ -124,15 +144,23 @@ export type Field<T extends string = string, N extends string = string, D extend
 
 export type BoundField<T extends string, N extends string, F> = F extends FieldDef<infer D> ? Field<T, N, D> : never;
 
-export function valueNode(value: unknown): ValueNode {
+export function scalarOf(value: unknown): Scalar {
   if (value === undefined || value === null) {
     throw new PbQueryError(`Comparison value must not be ${String(value)}; omit the condition or use isNull/isEmpty`);
   }
-  const scalar = value instanceof Date ? value.toISOString().replace("T", " ") : (value as Scalar);
-  return Object.freeze({ kind: "value", value: scalar });
+  return value instanceof Date ? value.toISOString().replace("T", " ") : (value as Scalar);
 }
 
-function isField(value: unknown): value is FieldBase {
+/** JSON writes integers past 2^53 with other digits than the stored double, so SQLite reads another integer from them. */
+export function hasExactJsonForm(value: number): boolean {
+  return Number.isFinite(value) && (!Number.isInteger(value) || Number.isSafeInteger(value));
+}
+
+export function valueNode(value: unknown): ValueNode {
+  return Object.freeze({ kind: "value", value: scalarOf(value) });
+}
+
+export function isField(value: unknown): value is FieldBase {
   return typeof value === "object" && value !== null && (value as Partial<FieldBase>).node?.kind === "field";
 }
 
@@ -165,58 +193,108 @@ function categoryOf(spec: FieldSpec): Category {
   }
 }
 
-export function bindField(table: string, alias: string, name: string, spec: FieldSpec): object {
-  const node: FieldNode = Object.freeze({ kind: "field", table, alias, name, spec });
-  const build = (n: ConditionNode) => condition(n);
-  const compare = (op: CompareOp) => (value: unknown) =>
-    build({ kind: "compare", op, left: node, right: isField(value) ? value.node : valueNode(value) });
-  const inList = (negated: boolean) => (values: readonly unknown[] | { readonly node: SqlQueryNode }) => {
-    if (!Array.isArray(values)) {
-      return build(inQueryNode(negated, node, (values as { readonly node: SqlQueryNode }).node) as unknown as ConditionNode);
-    }
-    const nodes = Object.freeze(values.map(valueNode));
-    return negated && nodes.length === 0 ? EMPTY_CONDITION : build({ kind: "in", negated, field: node, values: nodes });
+interface Bound {
+  readonly node: FieldNode;
+}
+
+const build = (n: ConditionNode) => condition(n);
+const compare = (op: CompareOp) =>
+  function (this: Bound, value: unknown) {
+    if (isField(value)) return build({ kind: "compare", op, left: this.node, right: value.node });
+    if (isExprNode(value)) return build(exprCompareNode(op, this.node, value.node) as unknown as ConditionNode);
+    return build({ kind: "compare", op, left: this.node, right: valueNode(value) });
   };
-  const like = (mode: LikeMode) => (value: string) => build({ kind: "like", mode, field: node, value: valueNode(value) });
-  const element = (quantifier: "any" | "all") => () =>
-    Object.freeze({
+const inList = (negated: boolean) =>
+  function (this: Bound, values: readonly unknown[] | { readonly node: SqlQueryNode }) {
+    if (!Array.isArray(values)) {
+      return build(inQueryNode(negated, this.node, (values as { readonly node: SqlQueryNode }).node) as unknown as ConditionNode);
+    }
+    if (negated && values.length === 0) return EMPTY_CONDITION;
+    const scalars = values.slice() as Scalar[];
+    for (let i = 0; i < scalars.length; i++) {
+      if (typeof scalars[i] !== "string") scalars[i] = scalarOf(scalars[i]);
+    }
+    return build(inNode(negated, this.node, Object.freeze(scalars)));
+  };
+/**
+ * A bound value takes the column's affinity and a json_each value does not, so a value of another type would silently match
+ * nothing, as would a number without an exact JSON form: both are rejected.
+ */
+const inJsonList = (negated: boolean) =>
+  function (this: Bound, values: readonly unknown[]) {
+    if (values.length === 0) return negated ? EMPTY_CONDITION : build(inNode(false, this.node, Object.freeze([])));
+    const type = this.node.spec.sqlType === "NUMERIC" ? "number" : "string";
+    const scalars = values.slice() as Scalar[];
+    for (let i = 0; i < scalars.length; i++) {
+      if (type === "string" && typeof scalars[i] === "string") continue;
+      const scalar = scalarOf(scalars[i]);
+      if (typeof scalar !== type) throw new PbQueryError(`${this.node.name} JSON list value ${i} must be a ${type}, got ${typeof scalar}`);
+      if (type === "number" && !hasExactJsonForm(scalar as number)) {
+        throw new PbQueryError(`${this.node.name} JSON list value ${i} (${String(scalar)}) has no exact JSON form; use in()/notIn()`);
+      }
+      scalars[i] = scalar;
+    }
+    return build(inJsonNode(negated, this.node, JSON.stringify(scalars)) as unknown as ConditionNode);
+  };
+const like = (mode: LikeMode) =>
+  function (this: Bound, value: string) {
+    return build({ kind: "like", mode, field: this.node, value: valueNode(value) });
+  };
+const element = (quantifier: "any" | "all") =>
+  function (this: Bound) {
+    const node = this.node;
+    return Object.freeze({
       eq: (value: unknown) => build({ kind: "element", quantifier, op: "eq", field: node, value: valueNode(value) }),
       ne: (value: unknown) => build({ kind: "element", quantifier, op: "ne", field: node, value: valueNode(value) }),
       contains: (value: string) => build({ kind: "element", quantifier, op: "contains", field: node, value: valueNode(value) }),
     });
-
-  const eqOps = { eq: compare("eq"), ne: compare("ne") };
-  const inOps = { in: inList(false), notIn: inList(true) };
-  const orderOps = { lt: compare("lt"), lte: compare("lte"), gt: compare("gt"), gte: compare("gte") };
-  const textOps = { contains: like("contains"), startsWith: like("startsWith"), endsWith: like("endsWith") };
-  const emptyOps = {
-    isEmpty: () => build({ kind: "isEmpty", negated: false, field: node }),
-    isNotEmpty: () => build({ kind: "isEmpty", negated: true, field: node }),
   };
-  const nullOps = {
-    isNull: () => build({ kind: "isNull", negated: false, field: node }),
-    isNotNull: () => build({ kind: "isNull", negated: true, field: node }),
-  };
-  const sortOps = {
-    asc: () => Object.freeze({ node: Object.freeze<SortNode>({ kind: "sort", expr: node, direction: "asc" }) }),
-    desc: () => Object.freeze({ node: Object.freeze<SortNode>({ kind: "sort", expr: node, direction: "desc" }) }),
-  };
-  const asOps = {
-    as: (outputKey: string) => {
-      assertIdentifier(outputKey, "alias");
-      return Object.freeze({ node: Object.freeze<AliasNode>({ kind: "alias", expr: node, alias: outputKey }) });
-    },
+const sort = (direction: "asc" | "desc") =>
+  function (this: Bound) {
+    return Object.freeze({ node: Object.freeze<SortNode>({ kind: "sort", expr: this.node, direction }) });
   };
 
-  const opsByCategory: Record<Category, object> = {
-    text: { ...eqOps, ...inOps, ...orderOps, ...textOps, ...emptyOps, ...nullOps, ...sortOps, ...asOps },
-    number: { ...eqOps, ...inOps, ...orderOps, ...nullOps, ...sortOps, ...asOps },
-    bool: { ...eqOps, ...nullOps, ...sortOps, ...asOps },
-    date: { ...eqOps, ...inOps, ...orderOps, ...emptyOps, ...nullOps, ...sortOps, ...asOps },
-    id: { ...eqOps, ...inOps, ...emptyOps, ...nullOps, ...sortOps, ...asOps },
-    multi: { any: element("any"), all: element("all"), ...emptyOps, ...nullOps, ...asOps },
-    opaque: { ...asOps },
-    none: {},
-  };
-  return Object.freeze({ node, ...opsByCategory[categoryOf(spec)] });
+const eqOps = { eq: compare("eq"), ne: compare("ne") };
+const inOps = { in: inList(false), notIn: inList(true), inJson: inJsonList(false), notInJson: inJsonList(true) };
+const orderOps = { lt: compare("lt"), lte: compare("lte"), gt: compare("gt"), gte: compare("gte") };
+const textOps = { contains: like("contains"), startsWith: like("startsWith"), endsWith: like("endsWith") };
+const emptyOps = {
+  isEmpty(this: Bound) {
+    return build({ kind: "isEmpty", negated: false, field: this.node });
+  },
+  isNotEmpty(this: Bound) {
+    return build({ kind: "isEmpty", negated: true, field: this.node });
+  },
+};
+const nullOps = {
+  isNull(this: Bound) {
+    return build({ kind: "isNull", negated: false, field: this.node });
+  },
+  isNotNull(this: Bound) {
+    return build({ kind: "isNull", negated: true, field: this.node });
+  },
+};
+const sortOps = { asc: sort("asc"), desc: sort("desc") };
+const asOps = {
+  as(this: Bound, outputKey: string) {
+    assertIdentifier(outputKey, "alias");
+    return Object.freeze({ node: Object.freeze<AliasNode>({ kind: "alias", expr: this.node, alias: outputKey }) });
+  },
+};
+
+// Built once: every field of a category shares these methods, which read the field's own frozen node through this.
+const OPS_BY_CATEGORY: Record<Category, object> = {
+  text: { ...eqOps, ...inOps, ...orderOps, ...textOps, ...emptyOps, ...nullOps, ...sortOps, ...asOps },
+  number: { ...eqOps, ...inOps, ...orderOps, ...nullOps, ...sortOps, ...asOps },
+  bool: { ...eqOps, ...nullOps, ...sortOps, ...asOps },
+  date: { ...eqOps, ...inOps, ...orderOps, ...emptyOps, ...nullOps, ...sortOps, ...asOps },
+  id: { ...eqOps, ...inOps, ...emptyOps, ...nullOps, ...sortOps, ...asOps },
+  multi: { any: element("any"), all: element("all"), ...emptyOps, ...nullOps, ...asOps },
+  opaque: { ...asOps },
+  none: {},
+};
+
+export function bindField(table: string, alias: string, name: string, spec: FieldSpec): object {
+  const node: FieldNode = Object.freeze({ kind: "field", table, alias, name, spec });
+  return Object.freeze(Object.assign({ node }, OPS_BY_CATEGORY[categoryOf(spec)]));
 }

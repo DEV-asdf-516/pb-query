@@ -17,7 +17,8 @@ import {
 import type { CreateOf, ReadOf, UpdateOf, WritableCollection } from "../../dsl/record-write.js";
 import type { AnyRecordCollection } from "../../schema/tables.js";
 import { META } from "../../schema/tables.js";
-import type { JsvmDb } from "./dbx.js";
+import type { JsvmDbApp } from "./dbx.js";
+import type { JsvmRecordSqlApp } from "./record-sql.js";
 
 export interface JsvmField {
   getName(): string;
@@ -43,7 +44,8 @@ export interface JsvmRecord {
   expandedAll(name: string): ArrayLike<JsvmRecord>;
 }
 
-export interface JsvmApp {
+/** The app methods createRecords uses; e.app and a txApp from runInTransaction both satisfy it. */
+export interface JsvmRecordsApp {
   findRecordsByFilter(
     collection: string,
     filter: string,
@@ -54,19 +56,32 @@ export interface JsvmApp {
   ): ArrayLike<JsvmRecord>;
   expandRecords(records: ArrayLike<JsvmRecord>, expands: string[], fetchFunc: null): unknown;
   findRecordById(collection: string, id: string): JsvmWritableRecord;
-  findCollectionByNameOrId(nameOrId: string): unknown;
+  findCachedCollectionByNameOrId(nameOrId: string): unknown;
   save(record: JsvmWritableRecord): void;
   delete(record: JsvmWritableRecord): void;
-  db(): JsvmDb;
+}
+
+/** The PocketBase JSVM app (e.app or a txApp); it satisfies every adapter's minimal app type. */
+export interface JsvmApp extends JsvmDbApp, JsvmRecordsApp, JsvmRecordSqlApp {
+  findCollectionByNameOrId(nameOrId: string): unknown;
+  runInTransaction(fn: (txApp: JsvmApp) => void): void;
 }
 
 export interface JsvmWritableRecord extends JsvmRecord {
   set(name: string, value: unknown): void;
 }
 
-declare const Record: new (collection: unknown) => JsvmWritableRecord;
+export type RecordConstructor = new (collection: unknown) => JsvmWritableRecord;
 
-function recordConstructor(): new (collection: unknown) => JsvmWritableRecord {
+export interface RecordsOptions {
+  helpers?: { Record?: RecordConstructor };
+}
+
+declare const Record: RecordConstructor;
+
+/** Resolved at execution: an injected Record wins, else the JSVM global. */
+export function recordConstructor(injected: RecordConstructor | undefined): RecordConstructor {
+  if (injected !== undefined) return injected;
   if (typeof Record === "undefined") throw new PbQueryError("Record writes need the PocketBase JSVM global Record");
   return Record;
 }
@@ -105,7 +120,8 @@ export interface SyncRecords {
   ): { from<C extends AnyRecordCollection>(collection: C & Within<S[number], AliasOf<C>>): SyncRecordQuery<C, S, unknown> };
   from<C extends AnyRecordCollection>(collection: C): SyncRecordQuery<C, undefined, unknown>;
   create<C extends WritableCollection>(collection: C, data: JsvmCreateOf<C>): ReadOf<C>;
-  update<C extends WritableCollection>(collection: C, id: string, data: JsvmUpdateOf<C>): ReadOf<C>;
+  /** record: an id, read with findRecordById, or an already loaded native Record of C, saved without a re-read. */
+  update<C extends WritableCollection>(collection: C, record: string | JsvmWritableRecord, data: JsvmUpdateOf<C>): ReadOf<C>;
   delete<C extends WritableCollection>(collection: C, id: string): void;
 }
 
@@ -154,9 +170,10 @@ function fullObject(record: JsvmRecord): Plain {
   return out;
 }
 
-function attachExpand(target: Plain, record: JsvmRecord, segments: readonly string[], select: readonly FieldNode[]): void {
+/** backRelationMulti: the first segment is a via(relation) back-relation, which is no field of the record's collection. */
+function attachExpand(target: Plain, record: JsvmRecord, segments: readonly string[], select: readonly FieldNode[], backRelationMulti?: boolean): void {
   const [segment, ...rest] = segments as [string, ...string[]];
-  const multi = record.collection().fields.getByName(segment)?.isMultiple?.() === true;
+  const multi = backRelationMulti ?? record.collection().fields.getByName(segment)?.isMultiple?.() === true;
   const natives = multi ? toArray(record.expandedAll(segment)) : [record.expandedOne(segment)].filter((r): r is JsvmRecord => r != null);
   if (natives.length === 0) return;
   const expand = (target.expand ??= {}) as Plain;
@@ -174,13 +191,13 @@ function attachExpand(target: Plain, record: JsvmRecord, segments: readonly stri
 function toPlain(record: JsvmRecord, select: readonly FieldNode[], expands: readonly ExpandNode[]): Plain {
   const out = select.length === 0 ? fullObject(record) : selectedObject(record, select);
   if (expands.length > 0) out.expand = {};
-  for (const e of expands) attachExpand(out, record, e.path, e.select);
+  for (const e of expands) attachExpand(out, record, e.path, e.select, e.backRelationMulti);
   return out;
 }
 
 type AnyQuery = RecordQuery<AnyRecordCollection, readonly unknown[] | undefined, unknown>;
 
-function wrap(app: JsvmApp, query: AnyQuery): SyncRecordQuery<AnyRecordCollection, undefined, unknown> {
+function wrap(app: JsvmRecordsApp, query: AnyQuery): SyncRecordQuery<AnyRecordCollection, undefined, unknown> {
   const run = (limit: number, offset: number): Plain[] => {
     const { collection, filter, params, sort, expand } = compileRecordQuery(query);
     const records = app.findRecordsByFilter(collection, filter, sort, limit, offset, params);
@@ -210,25 +227,30 @@ function wrap(app: JsvmApp, query: AnyQuery): SyncRecordQuery<AnyRecordCollectio
   }) as unknown as SyncRecordQuery<AnyRecordCollection, undefined, unknown>;
 }
 
-function saved(app: JsvmApp, record: JsvmWritableRecord, data: Record<string, unknown>): Plain {
+function saved(app: JsvmRecordsApp, record: JsvmWritableRecord, data: Record<string, unknown>): Plain {
   for (const [key, value] of Object.entries(data)) record.set(key, value);
   app.save(record);
   return fullObject(record);
 }
 
-export function createRecords(app: JsvmApp): SyncRecords {
+export function createRecords(app: JsvmRecordsApp, options?: RecordsOptions): SyncRecords {
   const start = recordQuery();
   return Object.freeze({
     select: (...fields: AnyField[]) =>
       Object.freeze({ from: (collection: AnyRecordCollection) => wrap(app, start.select(...fields).from(collection as never) as AnyQuery) }),
     from: (collection: AnyRecordCollection) => wrap(app, start.from(collection) as AnyQuery),
     create: (collection: WritableCollection, data: Record<string, unknown>) => {
-      const NativeRecord = recordConstructor();
-      const record = new NativeRecord(app.findCollectionByNameOrId(collection[META].name));
+      const NativeRecord = recordConstructor(options?.helpers?.Record);
+      const record = new NativeRecord(app.findCachedCollectionByNameOrId(collection[META].name));
       return saved(app, record, data);
     },
-    update: (collection: WritableCollection, id: string, data: Record<string, unknown>) =>
-      saved(app, app.findRecordById(collection[META].name, id), data),
+    update: (collection: WritableCollection, record: string | JsvmWritableRecord, data: Record<string, unknown>) => {
+      const name = collection[META].name;
+      if (typeof record === "string") return saved(app, app.findRecordById(name, record), data);
+      const actual = record.collection().name;
+      if (actual !== name) throw new PbQueryError(`update(): the record belongs to ${actual}, not ${name}`);
+      return saved(app, record, data);
+    },
     delete: (collection: WritableCollection, id: string) => {
       app.delete(app.findRecordById(collection[META].name, id));
     },

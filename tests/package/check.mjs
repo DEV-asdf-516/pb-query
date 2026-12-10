@@ -74,6 +74,9 @@ function checkPbQuery(dir) {
   const stale = run(bin(dir, "pb-query"), ["check", "--schema", "pb_schema.json", "--out", "stale.ts"], dir, { allowFailure: true });
   assert.equal(stale.status, 1, "pb-query check exits 1 on stale output");
   assert.equal(readFileSync(join(dir, "stale.ts"), "utf8"), "// stale\n", "pb-query check writes nothing");
+  // normalize: the fixture is stored as a normalized export, so normalizing it again is byte-identical.
+  run(bin(dir, "pb-query"), ["normalize", "--schema", "pb_schema.json", "--out", "normalized.json"], dir);
+  assert.equal(readFileSync(join(dir, "normalized.json"), "utf8"), readFileSync(join(dir, "pb_schema.json"), "utf8"), "pb-query normalize is byte-identical");
 
   // Types: the examples and the generated module typecheck against the published declarations, then run.
   run(bin(dir, "tsc"), ["-p", "tsconfig.json"], dir);

@@ -8,6 +8,9 @@ const SDK_READS = new Set(["getList", "getFullList", "getOne", "getFirstListItem
 const SDK_WRITES = new Set(["create", "update", "delete"]);
 const DB_READS = new Set(["all", "one", "row", "rows", "column", "model"]);
 const DB_WRITES = new Set(["execute"]);
+/** pb-query adapter terminals; createDbx's update/deleteFrom/insertInto only start a builder that execute() runs. */
+const PB_QUERY_READS = new Set(["fetch", "fetchFirst", "fetchOne", "fetchAll", "fetchPage", "getOne"]);
+const PB_QUERY_RECORD_WRITES = new Set(["create", "update", "delete"]);
 const ITERATION_METHODS = new Set([
   "forEach",
   "map",
@@ -26,12 +29,14 @@ const ITERATION_METHODS = new Set([
 function isRead(call: ApiCall): boolean {
   if (call.kind === "sdk") return SDK_READS.has(call.method);
   if (call.kind === "app") return call.method.startsWith("find");
+  if (call.kind === "pbQuery") return PB_QUERY_READS.has(call.method);
   return call.kind === "db" && DB_READS.has(call.method);
 }
 
 function isWrite(call: ApiCall): boolean {
   if (call.kind === "sdk") return SDK_WRITES.has(call.method);
   if (call.kind === "app") return call.method.startsWith("save") || call.method.startsWith("delete");
+  if (call.kind === "pbQuery") return call.adapter === "dbx" ? call.method === "execute" : PB_QUERY_RECORD_WRITES.has(call.method);
   return call.kind === "db" && DB_WRITES.has(call.method);
 }
 

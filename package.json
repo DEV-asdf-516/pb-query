@@ -13,7 +13,8 @@
     "test:package": "npm run test:package --workspaces --if-present",
     "test:integration": "npm run test:integration --workspaces --if-present",
     "test": "npm run typecheck && npm run test:unit && npm run build && npm run test:package && npm run test:integration",
-    "lint": "eslint . --max-warnings 0"
+    "lint": "eslint . --max-warnings 0",
+    "perf": "npm run perf -w tests/perf --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

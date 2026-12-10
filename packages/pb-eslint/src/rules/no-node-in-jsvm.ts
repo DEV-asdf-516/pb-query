@@ -32,6 +32,9 @@ export default createRule({
       ImportExpression: (node) => checkSource(node.source),
       ExportAllDeclaration: (node) => checkSource(node.source),
       ExportNamedDeclaration: (node) => checkSource(node.source),
+      TSImportEqualsDeclaration(node) {
+        if (node.moduleReference.type === AST_NODE_TYPES.TSExternalModuleReference) checkSource(node.moduleReference.expression);
+      },
       CallExpression(node) {
         if (node.callee.type === AST_NODE_TYPES.Identifier && isGlobalReference(context, node.callee, "require")) checkSource(node.arguments[0]);
       },

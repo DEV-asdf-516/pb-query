@@ -2,14 +2,20 @@ import { PbQueryError } from "../ast/errors.js";
 import type { CompareOp, ConditionNode, FieldNode, ValueNode } from "../ast/nodes.js";
 import {
   aggNode,
+  arithNode,
+  caseNode,
   existsNode,
   exprAliasNode,
   exprCompareNode,
   exprIsNullNode,
   exprSortNode,
   fnNode,
+  negNode,
   scalarNode,
+  scanKind,
   type AggFn,
+  type ArithOp,
+  type CaseBranch,
   type ExprAliasNode,
   type ExprNode,
   type FnName,
@@ -102,7 +108,7 @@ export type ExprArg = AnyExpr | string | number | boolean | Date;
 type TextArg = string | ExprLike<string>;
 type NumberArg = number | ExprLike<number>;
 
-const EXPR_KINDS = new Set(["field", "agg", "fn", "scalar", "raw"]);
+const EXPR_KINDS = new Set(["field", "agg", "fn", "scalar", "raw", "arith", "neg", "case"]);
 
 export function isExprNode(value: unknown): value is { readonly node: ExprNode } {
   return typeof value === "object" && value !== null && EXPR_KINDS.has((value as { node?: { kind?: string } }).node?.kind ?? "");
@@ -223,7 +229,10 @@ type KeysetCursor<S extends readonly Sort[]> = {
 
 type SortTables<S extends readonly Sort[]> = S[number] extends infer X ? (X extends Sort<infer T, string, unknown> ? T : never) : never;
 
-/** Rows strictly after the cursor in the order of sorts: (a > x) OR (a = x AND b > y) ..., with < for descending sorts. */
+/**
+ * Rows strictly after the cursor in the order of sorts: (a > x) OR (a = x AND b > y) ..., with < for descending sorts.
+ * With two or more sorts the first sort's bound a >= x (a <= x descending) is added, so SQLite can SEARCH an index on a.
+ */
 export function keyset<const S extends readonly Sort[]>(sorts: S, cursor: KeysetCursor<S>): SqlCondition<SortTables<S>> {
   const fields = sorts.map((sort) => {
     const field = sort.node.expr as FieldNode | ExprNode;
@@ -237,5 +246,95 @@ export function keyset<const S extends readonly Sort[]>(sorts: S, cursor: Keyset
       condition<"sql", SortTables<S>>({ kind: "compare", op: current.direction === "desc" ? "lt" : "gt", left: current.field, right: current.value }),
     ),
   );
-  return or(...branches);
+  const lexicographic = or(...branches);
+  if (fields.length < 2) return lexicographic;
+  const first = fields[0] as (typeof fields)[number];
+  const bound = condition<"sql", SortTables<S>>({ kind: "compare", op: first.direction === "desc" ? "lte" : "gte", left: first.field, right: first.value });
+  return and(bound, lexicographic);
 }
+
+const arith = (op: ArithOp, a: unknown, b: unknown) => expr(arithNode(op, operandNode(a), operandNode(b)));
+
+export function add<A extends NumberArg, B extends NumberArg>(a: A, b: B): SqlExpr<Derived<number, [A, B]>> {
+  return arith("+", a, b) as never;
+}
+
+export function sub<A extends NumberArg, B extends NumberArg>(a: A, b: B): SqlExpr<Derived<number, [A, B]>> {
+  return arith("-", a, b) as never;
+}
+
+export function mul<A extends NumberArg, B extends NumberArg>(a: A, b: B): SqlExpr<Derived<number, [A, B]>> {
+  return arith("*", a, b) as never;
+}
+
+/** SQLite division: NULL on division by zero, and integer division when both operands are integers. */
+export function div<A extends NumberArg, B extends NumberArg>(a: A, b: B): SqlExpr<Derived<number, [A, B], true>> {
+  return arith("/", a, b) as never;
+}
+
+export function neg<A extends NumberArg>(a: A): SqlExpr<Derived<number, [A]>> {
+  return expr(negNode(operandNode(a))) as never;
+}
+
+/** A CASE branch value: a plain value (bound) or an expression. */
+export type CaseArg = string | number | boolean | AnyExpr;
+
+type CaseKind<W> = DomainOf<NonNullable<ExprOf<W>["value"]>>;
+type SameKind<W, K extends string> = [CaseKind<W>] extends [K] ? unknown : never;
+type Or<A extends boolean, B extends boolean> = true extends A | B ? true : false;
+type CaseValue<W> = NonNullable<ExprOf<W>["value"]>;
+
+/**
+ * CASE WHEN ... THEN ... [WHEN ...] END, nullable until else(); V is the union of the branch values, all of one kind K
+ * (text, number or boolean).
+ */
+export interface CaseExpr<V, N extends boolean, T extends string, L extends string, K extends string> extends SqlExpr<ExprInfo<V, true, T, L>> {
+  when<X extends string = never, const W extends CaseArg = never>(
+    condition: SqlCondition<X>,
+    value: W & SameKind<W, K>,
+  ): CaseExpr<V | CaseValue<W>, Or<N, ExprOf<W>["nullable"]>, T | X | ExprOf<W>["tables"], L | ExprOf<W>["left"], K>;
+  else<const W extends CaseArg>(
+    value: W & SameKind<W, K>,
+  ): SqlExpr<ExprInfo<V | CaseValue<W>, Or<N, ExprOf<W>["nullable"]>, T | ExprOf<W>["tables"], L | ExprOf<W>["left"]>>;
+}
+
+function caseExpr(branches: readonly CaseBranch[]): unknown {
+  const kind = scanKind((branches[0] as CaseBranch).then);
+  const branchValue = (value: unknown) => {
+    const node = operandNode(value);
+    if (scanKind(node) !== kind) throw new PbQueryError(`caseWhen() branches must all be ${kind} values, got ${scanKind(node)}`);
+    return node;
+  };
+  return Object.freeze(
+    Object.assign({}, expr(caseNode(branches)), {
+      when: (condition: SqlCondition, value: unknown) => caseExpr([...branches, Object.freeze({ when: condition.node, then: branchValue(value) })]),
+      else: (value: unknown) => expr(caseNode(branches, branchValue(value))),
+    }),
+  );
+}
+
+export function caseWhen<X extends string = never, const W extends CaseArg = never>(
+  condition: SqlCondition<X>,
+  value: W,
+): CaseExpr<CaseValue<W>, ExprOf<W>["nullable"], X | ExprOf<W>["tables"], ExprOf<W>["left"], CaseKind<W>> {
+  return caseExpr([Object.freeze({ when: condition.node, then: operandNode(value) })]) as never;
+}
+
+type NullableOf<D extends DefInfo> = D["nullable"] extends true ? true : false;
+
+/**
+ * Whether X may be assigned by update().set() to a column of definition D on a table aliased S: plain values of the stored
+ * type, or expressions of that type that reference only S, and non-nullable unless the column is nullable.
+ */
+export type SetOperandOk<X, D extends DefInfo, S extends string> = X extends AnyExpr
+  ? [ExprOf<X>["value"]] extends [StoredValue<D> | (NullableOf<D> extends true ? null : never)]
+    ? [ExprOf<X>["tables"]] extends [S]
+      ? NullableOf<D> extends true
+        ? unknown
+        : [ExprOf<X>["nullable"]] extends [false]
+          ? unknown
+          : never
+      : never
+    : never
+  : unknown;
+

@@ -4,6 +4,7 @@ import { expandNode, recordQueryNode, type RecordQueryNode } from "../ast/record
 import type { DefInfo } from "../schema/fields.js";
 import { META, type AnyRecordCollection, type TableMeta } from "../schema/tables.js";
 import { and, type Condition, type RecordCondition } from "./conditions.js";
+import type { OwnerOf } from "./tables.js";
 import { bindField, type Field, type FieldBase, type FieldInfo, type FieldInfoOf, type Sort } from "./field.js";
 
 declare const CHAIN: unique symbol;
@@ -24,7 +25,7 @@ type RecordOnlyCondition<F> = {
 
 /** A field reached through relations; usable only in Record API conditions, sorts and expands. */
 export type PathField<T extends string, N extends string, D extends DefInfo, C extends readonly ExpandLink[]> = RecordOnlyCondition<
-  Omit<Field<T, N, D>, "as" | "isNull" | "isNotNull">
+  Omit<Field<T, N, D>, "as" | "isNull" | "isNotNull" | "inJson" | "notInJson">
 > & { readonly [CHAIN]?: C };
 
 type MultiDef<D extends DefInfo, M extends boolean> = DefInfo<
@@ -55,6 +56,8 @@ export type SelectedRecord<S extends readonly unknown[]> = Simplify<UnionToInter
 
 type CollectionFields<C> = { [K in Exclude<keyof C, typeof META>]: C[K] }[Exclude<keyof C, typeof META>];
 type ReadableFields<C> = CollectionFields<C> extends infer F ? (F extends FieldBase<FieldInfo<string, string, DefInfo<"password">>> ? never : F) : never;
+
+export type FullRecord<C> = SelectedRecord<ReadableFields<C>[]>;
 
 export type AliasOf<C> = C extends { readonly [META]: TableMeta<infer A> } ? A : never;
 
@@ -122,7 +125,14 @@ function query(node: RecordQueryNode): RecordQuery<AnyRecordCollection, undefine
     where: (condition: Condition) => next({ where: and({ node: node.where } as Condition, condition).node }),
     expand: (relation: FieldBase, options?: { select?: readonly FieldBase[] }) =>
       next({
-        expand: Object.freeze([...node.expand, expandNode(relationSegments(relation.node), (options?.select ?? []).map((f) => f.node))]),
+        expand: Object.freeze([
+          ...node.expand,
+          expandNode(
+            relationSegments(relation.node),
+            (options?.select ?? []).map((f) => f.node),
+            BACK_RELATION in relation ? relation.node.spec.multi : undefined,
+          ),
+        ]),
       }),
     orderBy: (...sorts: Sort[]) => next({ sort: Object.freeze([...node.sort, ...sorts.map((s) => s.node)]) }),
   }) as unknown as RecordQuery<AnyRecordCollection, undefined, unknown>;
@@ -151,6 +161,32 @@ function recordField(table: string, name: string, spec: FieldNode["spec"]): obje
 
 type IsRelation<R> = FieldInfoOf<R>["def"]["kind"] extends "relation" ? unknown : never;
 
+export const BACK_RELATION = Symbol("pb-query.backRelation");
+
+type RelDef<R> = FieldInfoOf<R>["def"];
+
+/**
+ * via(relation): the records of the relation's collection that point at this one, expanded under
+ * <collection>_via_<field> as an optional array, or an optional single record when the relation is unique.
+ */
+export type BackRelation<R> = FieldBase<
+  FieldInfo<
+    RelDef<R>["target"],
+    `${FieldInfoOf<R>["table"]}_via_${FieldInfoOf<R>["name"]}`,
+    DefInfo<
+      "relation",
+      string,
+      RelDef<R>["unique"] extends true ? false : true,
+      false,
+      false,
+      false,
+      FieldInfoOf<R>["table"],
+      [OwnerOf<R>] extends [never] ? Record<string, unknown> : OwnerOf<R>,
+      false
+    >
+  >
+> & { readonly [BACK_RELATION]: true };
+
 export function path<R extends AnyField, F extends AnyField>(
   relation: R & IsRelation<R>,
   target: F & Within<F, FieldInfoOf<R>["def"]["target"]>,
@@ -168,6 +204,7 @@ export function path<R extends AnyField, F extends AnyField>(
   return recordField(rel.table, `${rel.name}.${target.node.name}`, Object.freeze({ ...target.node.spec, multi })) as never;
 }
 
+export function via<R extends AnyField>(relation: R & IsRelation<R>): BackRelation<R>;
 export function via<R extends AnyField, F extends AnyField>(
   relation: R & IsRelation<R>,
   field: F & Within<F, FieldInfoOf<R>["table"]>,
@@ -176,8 +213,18 @@ export function via<R extends AnyField, F extends AnyField>(
   `${FieldInfoOf<R>["table"]}_via_${FieldInfoOf<R>["name"]}.${FieldInfoOf<F>["name"]}`,
   MultiDef<FieldInfoOf<F>["def"], true>,
   never
-> {
+>;
+export function via(relation: AnyField, field?: AnyField): object {
   const rel = relation.node;
+  if (field === undefined) {
+    const spec = Object.freeze({
+      ...rel.spec,
+      multi: rel.spec.relation?.unique !== true,
+      relation: Object.freeze({ target: rel.table, cardinality: rel.spec.relation?.unique === true ? "single" : "multiple" } as const),
+    });
+    const node: FieldNode = Object.freeze({ kind: "field", table: rel.spec.relation?.target as string, alias: rel.spec.relation?.target as string, name: `${rel.table}_via_${rel.name}`, spec });
+    return Object.freeze({ node, [BACK_RELATION]: true });
+  }
   if (field.node.table !== rel.table) {
     throw new PbQueryError(`via(): ${field.node.table}.${field.node.name} is not in ${rel.table}`);
   }

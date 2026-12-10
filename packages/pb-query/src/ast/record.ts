@@ -4,6 +4,8 @@ import { EMPTY_NODE } from "./nodes.js";
 export interface ExpandNode {
   readonly path: readonly string[];
   readonly select: readonly FieldNode[];
+  /** Set for a via(relation) back-relation: whether it expands to an array (false for a unique relation). */
+  readonly backRelationMulti?: boolean;
 }
 
 export interface RecordQueryNode {
@@ -21,8 +23,12 @@ export interface RawFilterNode {
   readonly values: readonly (FieldNode | ValueNode | ConditionNode)[];
 }
 
-export function expandNode(path: readonly string[], select: readonly FieldNode[]): ExpandNode {
-  return Object.freeze({ path: Object.freeze([...path]), select: Object.freeze([...select]) });
+export function expandNode(path: readonly string[], select: readonly FieldNode[], backRelationMulti?: boolean): ExpandNode {
+  return Object.freeze({
+    path: Object.freeze([...path]),
+    select: Object.freeze([...select]),
+    ...(backRelationMulti === undefined ? {} : { backRelationMulti }),
+  });
 }
 
 export function recordQueryNode(collection: string, select: readonly FieldNode[]): RecordQueryNode {

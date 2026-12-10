@@ -45,12 +45,14 @@ async function waitForHealth(url: string, exited: () => string | undefined): Pro
 
 export async function startPocketBase(options?: {
   hooksDir?: string;
-}): Promise<{ url: string; dataDir: string; superuserToken: string; stop(): Promise<void> }> {
+  migrationsDir?: string;
+  dev?: boolean;
+}): Promise<{ url: string; dataDir: string; superuserToken: string; output(): string; stop(): Promise<void> }> {
   const bin = await ensurePocketBase();
   const dataDir = await mkdtemp(join(tmpdir(), "pb-query-it-"));
   const migrationsDir = join(dataDir, "pb_migrations");
   const hooksDir = join(dataDir, "pb_hooks");
-  await cp(join(integrationRoot, "pb_migrations"), migrationsDir, { recursive: true });
+  await cp(options?.migrationsDir ?? join(integrationRoot, "pb_migrations"), migrationsDir, { recursive: true });
   await cp(join(integrationRoot, "pb_hooks"), hooksDir, { recursive: true });
   if (options?.hooksDir) await cp(options.hooksDir, hooksDir, { recursive: true });
 
@@ -64,7 +66,8 @@ export async function startPocketBase(options?: {
 
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
-  const child = spawn(bin, ["serve", `--http=127.0.0.1:${port}`, "--hooksWatch=false", ...dirArgs], {
+  const devArgs = options?.dev ? ["--dev"] : [];
+  const child = spawn(bin, ["serve", `--http=127.0.0.1:${port}`, "--hooksWatch=false", ...devArgs, ...dirArgs], {
     stdio: ["ignore", "pipe", "pipe"],
   });
   let output = "";
@@ -91,7 +94,7 @@ export async function startPocketBase(options?: {
     });
     if (!response.ok) throw new Error(`Superuser auth failed: HTTP ${response.status} ${await response.text()}`);
     const { token } = (await response.json()) as { token: string };
-    return { url, dataDir, superuserToken: token, stop };
+    return { url, dataDir, superuserToken: token, output: () => output, stop };
   } catch (error) {
     await stop();
     throw error;

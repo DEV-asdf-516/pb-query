@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": [],
+    "paths": { "pb-query/jsvm": ["../../../../pb-query/src/jsvm.ts"] }
+  },
+  "include": ["file.ts"]
+}

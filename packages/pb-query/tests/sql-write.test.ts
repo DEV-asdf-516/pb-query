@@ -115,4 +115,48 @@ describe("SQL writes", () => {
     } as unknown as JsvmApp;
     expect(() => createDbx(app, { exp: () => ({}) }).insertInto(POSTS).values({ title: "t" }).execute()).toThrow(failure);
   });
+
+  it("checks insert rows before converting them: column names first, then values, emptiness and column order", () => {
+    const { db } = stub();
+    const values = (rows: unknown) => () => db.insertInto(POSTS).values(rows as never);
+    expect(values({ title: undefined, nope: 1 })).toThrow("nope is not a field of posts");
+    expect(values(JSON.parse('{"title":"t","__proto__":1}'))).toThrow("__proto__ is not a field of posts");
+    expect(values({ title: "t", toString: 1 })).toThrow("toString is not a field of posts");
+    expect(values({ title: undefined })).toThrow("Comparison value must not be undefined");
+    expect(values([])).toThrow("needs at least one row");
+    expect(values([{ title: "t" }, {}])).toThrow("rows need at least one column");
+    const order = "rows must have the same columns in the same order";
+    expect(values([{ title: "a", score: 1 }, { score: 2, title: "b" }])).toThrow(order);
+    expect(values([{ title: "a", score: 1 }, { title: "b" }])).toThrow(order);
+    expect(values([{ title: "a" }, { title: "b", score: 1 }])).toThrow(order);
+  });
+
+  it("reports unknown columns and bad values of later rows before emptiness and column order", () => {
+    const { db } = stub();
+    const values = (rows: unknown) => () => db.insertInto(POSTS).values(rows as never);
+    expect(values([{ title: "a" }, {}, { nope: 1 }])).toThrow("nope is not a field of posts");
+    expect(values([{ title: "a" }, { score: 1 }, { title: null }])).toThrow("Comparison value must not be null");
+    expect(values([{ title: "a" }, { score: 1 }, {}])).toThrow("rows need at least one column");
+    expect(values([{}, { title: "a" }])).toThrow("rows need at least one column");
+  });
+
+  it("keeps the cells through allowProtectedTable() and numbers parameters past the constant names", () => {
+    const { db } = stub();
+    const rows = Array.from({ length: 150 }, (_, i) => ({ title: `t${i}`, score: i }));
+    const { sql, params } = db.insertInto(POSTS).values(rows).allowProtectedTable().compile();
+    expect(sql).toBe(`INSERT INTO {{posts}} ([[title]], [[score]]) VALUES ${rows.map((_, i) => `({:p${2 * i}}, {:p${2 * i + 1}})`).join(", ")}`);
+    expect(params).toEqual(Object.fromEntries(rows.flatMap((row, i) => [[`p${2 * i}`, row.title], [`p${2 * i + 1}`, row.score]])));
+  });
+
+  it("keeps a built insert frozen and independent of later changes to its input rows", () => {
+    const { db } = stub();
+    const rows = [{ title: "a", score: 1 }, { title: "b", score: 2 }];
+    const insert = db.insertInto(POSTS).values(rows);
+    const before = insert.compile();
+    (rows[0] as { title: string }).title = "changed";
+    rows.push({ title: "c", score: 3 });
+    expect(insert.compile()).toEqual(before);
+    expect(before.params).toEqual({ p0: "a", p1: 1, p2: "b", p3: 2 });
+    expect(Object.isFrozen(insert)).toBe(true);
+  });
 });

@@ -7,3 +7,6 @@ coverage/
 .claude/
 .codex/
 feature-live
+tests/perf/.build/
+tests/perf/.variants/
+tests/perf/.snapshots/

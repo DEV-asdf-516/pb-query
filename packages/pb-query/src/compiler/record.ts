@@ -1,5 +1,6 @@
 import { PbQueryError } from "../ast/errors.js";
 import type { CompareOp, ConditionNode, FieldNode, LikeMode, Scalar, ValueNode } from "../ast/nodes.js";
+import { inScalars } from "../ast/nodes.js";
 import type { RecordCondition } from "../dsl/conditions.js";
 import type { RecordQuery } from "../dsl/record.js";
 import type { RawFilterNode } from "../ast/record.js";
@@ -64,8 +65,8 @@ function compileCondition(root: ConditionNode): CompiledFilter {
         return `${node.left.name} ${OPERATORS[negated ? NEGATED[node.op] : node.op]} ${operand(node.right)}`;
       case "in": {
         const excluded = node.negated !== negated;
-        if (node.values.length === 0) return excluded ? ALWAYS_TRUE : ALWAYS_FALSE;
-        return node.values.map((v) => `${node.field.name} ${excluded ? "!=" : "="} ${bind(v.value)}`).join(excluded ? " && " : " || ");
+        if (inScalars(node).length === 0) return excluded ? ALWAYS_TRUE : ALWAYS_FALSE;
+        return inScalars(node).map((value) => `${node.field.name} ${excluded ? "!=" : "="} ${bind(value)}`).join(excluded ? " && " : " || ");
       }
       case "like":
         return `${node.field.name} ${negated ? "!~" : "~"} ${bind(likePattern(node.value.value, node.mode))}`;
@@ -91,6 +92,9 @@ function compileCondition(root: ConditionNode): CompiledFilter {
         return render(node.condition, !negated);
       case "isNull":
         throw new PbQueryError("isNull/isNotNull are SQL conditions; use isEmpty/isNotEmpty in Record API filters");
+      default:
+        // SQL-only nodes (expression comparisons, exists, subqueries) only reach here through a cast.
+        throw new PbQueryError(`${(node as { kind: string }).kind} conditions are SQL-only and cannot be used in Record API filters`);
     }
   }
 

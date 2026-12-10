@@ -1,6 +1,20 @@
 export { createDbx } from "./adapters/jsvm/dbx.js";
-export type { Dbx, DbxCompound, DbxSelect, DbxSelectStep, JsvmDb, JsvmDbx, JsvmRawQuery, JsvmSelectQuery } from "./adapters/jsvm/dbx.js";
+export type {
+  Dbx,
+  DbxCompound,
+  DbxOptions,
+  DbxSelect,
+  DbxSelectStep,
+  JsvmDb,
+  JsvmDbApp,
+  JsvmDbx,
+  JsvmDbxHelpers,
+  JsvmRawQuery,
+  JsvmSelectQuery,
+} from "./adapters/jsvm/dbx.js";
 export { createRecords } from "./adapters/jsvm/records.js";
+export { createRecordSql, dbxExp } from "./adapters/jsvm/record-sql.js";
+export type { JsvmRecordQuery, JsvmRecordSqlApp, RecordSql, RecordSqlOptions, RecordSqlQuery, ValidPrefix } from "./adapters/jsvm/record-sql.js";
 export type {
   JsvmApp,
   JsvmCreateOf,
@@ -8,8 +22,11 @@ export type {
   JsvmFieldsList,
   JsvmListResult,
   JsvmRecord,
+  JsvmRecordsApp,
   JsvmUpdateOf,
   JsvmWritableRecord,
+  RecordConstructor,
+  RecordsOptions,
   SyncRecordQuery,
   SyncRecords,
 } from "./adapters/jsvm/records.js";

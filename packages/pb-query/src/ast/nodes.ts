@@ -32,6 +32,27 @@ export interface InNode {
   readonly values: readonly ValueNode[];
 }
 
+/** The bound scalars of an in() node; its public `values` nodes are built from them on first access. */
+export const IN_SCALARS: unique symbol = Symbol("pb-query.inScalars");
+
+export function inNode(negated: boolean, field: FieldNode, scalars: readonly Scalar[]): InNode {
+  let values: readonly ValueNode[] | undefined;
+  const node = {
+    kind: "in" as const,
+    negated,
+    field,
+    get values() {
+      return (values ??= Object.freeze(scalars.map((value) => Object.freeze<ValueNode>({ kind: "value", value }))));
+    },
+  };
+  Object.defineProperty(node, IN_SCALARS, { value: scalars });
+  return Object.freeze(node);
+}
+
+export function inScalars(node: InNode): readonly Scalar[] {
+  return (node as InNode & { readonly [IN_SCALARS]?: readonly Scalar[] })[IN_SCALARS] ?? node.values.map((value) => value.value);
+}
+
 export interface LikeNode {
   readonly kind: "like";
   readonly mode: LikeMode;
@@ -104,7 +125,10 @@ export interface SortNode {
 
 export const EMPTY_NODE: EmptyConditionNode = Object.freeze({ kind: "empty" });
 
-/** Returns a frozen copy of a node with the patched members; nodes are never mutated. */
+/**
+ * Returns a frozen copy of a node with the patched members; nodes are never mutated. Object.assign instead of spread:
+ * the es2015 bundles lower object spread to a key-by-key helper.
+ */
 export function patchNode<N extends object>(node: N, patch: Partial<N>): N {
-  return Object.freeze({ ...node, ...patch });
+  return Object.freeze(Object.assign({}, node, patch));
 }

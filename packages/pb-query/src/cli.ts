@@ -3,9 +3,10 @@
 import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkSchemaModule, generateSchemaModule, type Diagnostic } from "./codegen.js";
+import { checkSchemaModule, generateSchemaModule, normalizeSchema, type Diagnostic } from "./codegen.js";
 
-const USAGE = "usage: pb-query <generate|check> --schema <file> --out <file> [--rename <json file>]";
+const USAGE =
+  "usage: pb-query <generate|check> --schema <file> --out <file> [--rename <json file>]\n       pb-query normalize --schema <export json> --out <file>";
 
 function report(diagnostics: readonly Diagnostic[]): void {
   for (const d of diagnostics) process.stderr.write(`${d.path}: ${d.message}\n`);
@@ -30,7 +31,8 @@ export async function main(argv: string[]): Promise<number> {
   const schemaPath = flags.get("--schema");
   const outPath = flags.get("--out");
   const renamePath = flags.get("--rename");
-  if ((command !== "generate" && command !== "check") || schemaPath === undefined || outPath === undefined || rest.length % 2 !== 0) {
+  const known = command === "generate" || command === "check" || (command === "normalize" && renamePath === undefined);
+  if (!known || schemaPath === undefined || outPath === undefined || rest.length % 2 !== 0) {
     process.stderr.write(`${USAGE}\n`);
     return 1;
   }
@@ -45,6 +47,17 @@ export async function main(argv: string[]): Promise<number> {
     return 1;
   }
   const options = rename === undefined ? {} : { rename };
+
+  if (command === "normalize") {
+    const result = normalizeSchema(schema);
+    if (!result.ok) {
+      report(result.diagnostics);
+      return 1;
+    }
+    await mkdir(dirname(outPath), { recursive: true });
+    await writeFile(outPath, result.json);
+    return 0;
+  }
 
   if (command === "check") {
     const result = checkSchemaModule(schema, await readCurrent(outPath), options);

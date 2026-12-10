@@ -1,5 +1,5 @@
 import rule from "../src/rules/no-node-in-jsvm.js";
-import { asRule, jsvmTester, plainTester } from "./rule-tester.js";
+import { asRule, jsvmTester, plainTester, typedFile, typedTester } from "./rule-tester.js";
 
 jsvmTester.run("no-node-in-jsvm", asRule(rule), {
   valid: [
@@ -35,5 +35,12 @@ plainTester.run("no-node-in-jsvm (configured node globals)", asRule(rule), {
       code: "/* global process */ process.exit(1);",
       errors: [{ messageId: "nodeGlobal", data: { name: "process" } }],
     },
+  ],
+});
+
+typedTester.run("no-node-in-jsvm (TypeScript)", asRule(rule), {
+  valid: [{ filename: typedFile, code: 'import helper = require("./helper.js"); export { helper };' }],
+  invalid: [
+    { filename: typedFile, code: 'import fs = require("fs"); export { fs };', errors: [{ messageId: "nodeModule", data: { source: "fs" } }] },
   ],
 });

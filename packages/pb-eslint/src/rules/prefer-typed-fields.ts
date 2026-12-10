@@ -1,5 +1,5 @@
-import { AST_NODE_TYPES } from "@typescript-eslint/utils";
-import { identifyApiCall, unwrap } from "../api/index.js";
+import { AST_NODE_TYPES, type TSESTree } from "@typescript-eslint/utils";
+import { identifyApiCall, isGlobalReference, unwrap } from "../api/index.js";
 import { createRule } from "./create-rule.js";
 
 type Options = [{ allow?: string[] }];
@@ -42,10 +42,20 @@ export default createRule<Options, "literalName">({
   defaultOptions: [{ allow: [] }],
   create(context, [{ allow = [] }]) {
     const allowed = new Set(allow);
+    // migration-isolation forbids importing schema objects in migrations, so names inside migrate() callbacks stay literal.
+    const inMigrateCallback = (node: TSESTree.Node) =>
+      context.sourceCode.getAncestors(node).some(
+        (ancestor) =>
+          (ancestor.type === AST_NODE_TYPES.ArrowFunctionExpression || ancestor.type === AST_NODE_TYPES.FunctionExpression) &&
+          ancestor.parent.type === AST_NODE_TYPES.CallExpression &&
+          ancestor.parent.arguments.includes(ancestor) &&
+          ancestor.parent.callee.type === AST_NODE_TYPES.Identifier &&
+          isGlobalReference(context, ancestor.parent.callee, "migrate"),
+      );
     return {
       CallExpression(node) {
         const call = identifyApiCall(node, context);
-        if (call === undefined) return;
+        if (call === undefined || inMigrateCallback(node)) return;
         const names =
           (call.kind === "sdk" && call.method === "collection") ||
           (call.kind === "app" && APP_COLLECTION_METHODS.has(call.method)) ||

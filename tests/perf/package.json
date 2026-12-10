@@ -1,0 +1,15 @@
+{
+  "name": "pb-query-perf",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "perf": "node --import ./src/register-ts.mjs src/perf.ts",
+    "test:integration": "vitest run",
+    "candidate": "node --import ./src/register-ts.mjs src/candidate.ts",
+    "report": "node --import ./src/register-ts.mjs src/report.ts"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

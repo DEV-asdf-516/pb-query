@@ -20,22 +20,35 @@ import pb from "pb-eslint";
 
 export default [
   ...pb.configs.recommended, // safe for every file
+  ...pb.configs.strict, // optional: the option-free opt-in rules, also for every file
   ...pb.configs.jsvm(["pb_hooks/**/*.js", "pb_migrations/**/*.js"]), // JSVM globals and rules for these files only
   ...pb.configs.migrations(["pb_migrations/**/*.js"]),
 ];
 ```
 
 - The plugin default export is `{ meta, rules, configs }`; presets register it under the `pb` namespace, so rule
-  IDs are `pb/<rule>`. To configure rules yourself, register it with `plugins: { pb }`.
+  IDs are `pb/<rule>`. To configure rules yourself, register it with `plugins: { pb }`. `meta.version` equals the
+  package version.
 - `configs.recommended` enables the three recommended rules below. They only report recognised PocketBase calls,
   so they apply to every file: Node or browser SDK code as well as JSVM code.
-- `configs.jsvm(files)` gives the given files the JSVM globals (`$app`, `$dbx`, `routerAdd`, `onRecordCreate`,
-  `__hooks`, ...), taken from the `types.d.ts` that PocketBase 0.40.6 generates, and enables the jsvm rules
-  for those files only.
-- `configs.migrations(files)` enables `migration-isolation` for the given files only.
+- `configs.jsvm(files, options?)` gives the given files the JSVM globals and enables the jsvm rules for those files
+  only. The globals are every top-level `declare` name of the `types.d.ts` that PocketBase 0.40.6 generates
+  (`$app`, `$dbx`, `routerAdd`, every `on*` hook such as `onRecordAuthWithOAuth2Request`, `__hooks`, ...) plus
+  `require` and `console`: the JSVM runtime provides both, but `types.d.ts` does not declare them. An integration
+  test starts PocketBase 0.40.6 and compares the list with the generated file.
+- `configs.migrations(files, options?)` enables `migration-isolation` for the given files only.
+- Both set `languageOptions.sourceType` to `"script"` for their files, because PocketBase loads hooks and migrations
+  as scripts. Pass `{ sourceType: "module" }` for sources that use `import` and are bundled before PocketBase loads
+  them. Keep TypeScript library code (for example `src/**/*.ts` bundled into `pb_hooks/lib`) in its own config
+  entries with its own parser settings: give the presets only the files PocketBase loads, so they force no parser
+  setting on that code.
 - `configs.strict` adds the option-free opt-in rules to `recommended`; like it, it applies to every file.
   `layer-boundaries` is in no preset because it needs your layer definitions.
-- The plugin encodes no project layout: paths, layers and allowlists only come from options.
+- strict, jsvm and migrations together: inside a function passed to the global `migrate()` (up or down),
+  `prefer-typed-fields` does not report string collection names, because `migration-isolation` forbids importing
+  the schema objects that would replace them. Migration isolation still holds (an import or `require` in a migration
+  is reported), and outside `migrate()` callbacks `prefer-typed-fields` reports as before.
+- The plugin encodes no project layout: paths, layers, receivers and allowlists only come from options and settings.
 
 ## Rules
 
@@ -60,13 +73,44 @@ functions is never a violation by itself, and no rule suggests replacing record 
 ## How calls are recognised
 
 Rules look at real PocketBase API use, not method names. Calls named `where`, `select`, `save` or `exp` on other
-objects are not reported.
+objects are not reported. Every rule takes its receivers from the same shared analysis.
 
 - JSVM globals are resolved through scope analysis: a parameter or variable named `$app` is not the global.
 - SDK clients are tracked from `import`/`require` of `pocketbase` and instances created from it, through aliases,
   destructuring and `const` bindings in the same file.
 - App receivers are `$app`, `e.app` in hook/route/cron handlers, `migrate((app) => ...)` and `runInTransaction`
-  callback parameters; dbx builders are tracked from `app.db()` and `app.recordQuery()`.
+  callback parameters, function parameters recognised as below, and `const` aliases of all of these; dbx builders
+  are tracked from `app.db()` and `app.recordQuery()`.
+- Function parameters are app, `$dbx` or `app.db()` receivers when:
+  - with type information (typescript-eslint parser services), their declared type is a pb-query/jsvm type declared
+    inside a pb-query package (`JsvmApp`, `JsvmDbApp`, `JsvmRecordsApp`, `JsvmRecordSqlApp` for apps, `JsvmDbx` for `$dbx`, `JsvmDb`
+    for `app.db()`) or a type named in the settings below;
+  - without type information, their name is listed in the settings, or their type annotation names a type listed there.
+- pb-query adapters are recognised from `pb-query/jsvm` (`createDbx`, `createRecords`, `createRecordSql`) and
+  `pb-query/sdk` (`createRecords`) imports, so their terminals (`fetch`, `fetchFirst`, `fetchOne`, `fetchAll`,
+  `fetchPage`, `getOne`, `execute`, `create`, `update`, `delete`) count as reads and writes in `no-query-in-loop`,
+  `no-unbounded-query` and `layer-boundaries`.
+
+Settings (all optional; nothing is configured by default):
+
+```js
+{
+  settings: {
+    "pb-eslint": {
+      appParams: ["app", "txApp"], // parameter names that hold a PocketBase app (untyped code)
+      appTypes: ["AppLike"], // type names of such parameters (annotation, or the declared type with type information)
+      transactionWrappers: [{ name: "inTransaction", callbackArg: 1 }], // inTransaction(app, (txApp) => ...)
+      dbxParams: ["dbx"], dbxTypes: ["DbxLike"],
+      dbParams: ["db"], dbTypes: ["DbLike"],
+    },
+  },
+}
+```
+
+The first parameter of a callback passed as argument `callbackArg` (0-based) of a call to a listed transaction
+wrapper is an app receiver. `no-global-app-in-transaction` still recognises transactions only from
+`runInTransaction` calls. Shadowing is respected: a local binding with a listed name that is not a parameter is not
+a receiver, and an unrelated object with the same name is not one either.
 
 ## Limits
 
@@ -74,7 +118,10 @@ objects are not reported.
   are not followed; the analysis is not complete data-flow analysis.
 - Without type information non-constant values in query text are reported, never assumed safe. With
   `@typescript-eslint/parser` and a TypeScript program, values typed as number literal unions pass
-  `no-unsafe-query-interpolation`; string-typed values, string literal unions included, never do.
+  `no-unsafe-query-interpolation`; string-typed values never do in filter and condition text. In the identifier
+  sinks (`select`, `andSelect`, `orderBy`, `andOrderBy`, `groupBy`, `andGroupBy`) a `const` holding a validated
+  column name, or a string literal type whose members are all validated column names (such as a `nameOf()` result),
+  is accepted; nothing is exempt by its name alone.
 - Rules perform no I/O (no database, network, file writes, code generation or builds) and offer no autofixes.
 - Rules do not duplicate ESLint/TypeScript core rules, Prettier, or naming and style conventions.
 

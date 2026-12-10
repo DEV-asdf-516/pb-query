@@ -1,5 +1,5 @@
 import type { TableKind } from "../schema/tables.js";
-import type { AliasNode, CompareOp, ConditionNode, FieldNode, SortNode, ValueNode } from "./nodes.js";
+import type { AliasNode, CompareOp, ConditionNode, FieldNode, Scalar, SortNode, ValueNode } from "./nodes.js";
 import { EMPTY_NODE } from "./nodes.js";
 
 export type AggFn = "count" | "countDistinct" | "sum" | "min" | "max" | "avg";
@@ -51,7 +51,32 @@ export interface RawNode {
   readonly values: readonly (ExprNode | ValueNode | TableValueNode | SqlConditionNode)[];
 }
 
-export type ExprNode = FieldNode | AggNode | FnNode | ScalarNode | RawNode;
+export type ArithOp = "+" | "-" | "*" | "/";
+
+export interface ArithNode {
+  readonly kind: "arith";
+  readonly op: ArithOp;
+  readonly left: ExprNode | ValueNode;
+  readonly right: ExprNode | ValueNode;
+}
+
+export interface NegNode {
+  readonly kind: "neg";
+  readonly operand: ExprNode | ValueNode;
+}
+
+export interface CaseBranch {
+  readonly when: SqlConditionNode;
+  readonly then: ExprNode | ValueNode;
+}
+
+export interface CaseNode {
+  readonly kind: "case";
+  readonly branches: readonly CaseBranch[];
+  readonly else?: ExprNode | ValueNode;
+}
+
+export type ExprNode = FieldNode | AggNode | FnNode | ScalarNode | RawNode | ArithNode | NegNode | CaseNode;
 
 export interface ExprAliasNode {
   readonly kind: "exprAlias";
@@ -85,8 +110,16 @@ export interface InQueryNode {
   readonly query: SqlQueryNode;
 }
 
+/** inJson()/notInJson(): the list as one bound JSON array, rendered as IN (SELECT value FROM json_each({:pN})). */
+export interface InJsonNode {
+  readonly kind: "inJson";
+  readonly negated: boolean;
+  readonly field: FieldNode;
+  readonly json: string;
+}
+
 /** SQL-only condition nodes travel inside Condition<'sql'> wrappers; only the SQL compiler reads them. */
-export type SqlConditionNode = ConditionNode | ExprCompareNode | ExprIsNullNode | ExistsNode | InQueryNode | RawNode;
+export type SqlConditionNode = ConditionNode | ExprCompareNode | ExprIsNullNode | ExistsNode | InQueryNode | InJsonNode | RawNode;
 
 export interface ExprSortNode {
   readonly kind: "sort";
@@ -97,10 +130,18 @@ export interface ExprSortNode {
 export interface TableRef {
   readonly name: string;
   readonly alias: string;
+  /** A derived table: the subquery rendered as (SELECT ...) [[alias]]. */
+  readonly query?: SqlQueryNode;
+}
+
+/** jsonRows(): a FROM source over one bound JSON array, rendered as json_each({:pN}) [[alias]]. */
+export interface JsonRowsRef extends TableRef {
+  readonly name: "json_each";
+  readonly json: string;
 }
 
 export interface JoinNode {
-  readonly kind: "inner" | "left";
+  readonly kind: "inner" | "left" | "cross";
   readonly table: TableRef;
   readonly on: ConditionNode;
 }
@@ -111,7 +152,7 @@ export interface SqlSelectNode {
   readonly kind: "sqlSelect";
   readonly distinct: boolean;
   readonly items: readonly SelectItemNode[];
-  readonly from: TableRef;
+  readonly from: TableRef | JsonRowsRef;
   readonly joins: readonly JoinNode[];
   readonly where: ConditionNode;
   readonly groupBy: readonly ExprNode[];
@@ -142,15 +183,35 @@ export interface WriteTableRef {
   readonly kind: TableKind;
 }
 
-export type ColumnValue = readonly [column: string, value: ValueNode];
+/** insert().values(): the cells of every row in one flat list, columns.length per row and in column order. */
+export interface InsertValuesNode {
+  readonly columns: readonly string[];
+  readonly cells: readonly Scalar[];
+}
 
+/** update().set() assignment: a bound value or an expression over the update target. */
+export type SetValue = readonly [column: string, value: ExprNode | ValueNode];
+
+export interface WriteNode {
+  readonly kind: "insert" | "update" | "delete";
+  readonly table: WriteTableRef;
+  /** insert ... values: the inserted rows. */
+  readonly values?: InsertValuesNode;
+  /** insert ... select: the query whose output keys name the inserted columns, instead of values. */
+  readonly select?: SqlSelectNode;
+  /** update: SET assignments. */
+  readonly set: readonly SetValue[];
+  readonly where: ConditionNode;
+  readonly allRows: boolean;
+  readonly allowProtectedTable: boolean;
+}
+
+/** @deprecated The 0.1.0 shape, kept for type compatibility. pb-query neither returns nor accepts such a node. */
 export interface SqlWriteNode {
   readonly kind: "insert" | "update" | "delete";
   readonly table: WriteTableRef;
-  /** insert: one entry per row, every row with the same columns in the same order. */
-  readonly rows: readonly (readonly ColumnValue[])[];
-  /** update: SET assignments. */
-  readonly set: readonly ColumnValue[];
+  readonly rows: readonly (readonly (readonly [column: string, value: ValueNode])[])[];
+  readonly set: readonly (readonly [column: string, value: ValueNode])[];
   readonly where: ConditionNode;
   readonly allRows: boolean;
   readonly allowProtectedTable: boolean;
@@ -166,6 +227,127 @@ export function itemExpr(item: SelectItemNode): ExprNode {
 
 export function aggNode(fn: AggFn, arg?: ExprNode): AggNode {
   return Object.freeze({ kind: "agg", fn, ...(arg === undefined ? {} : { arg }) });
+}
+
+export function arithNode(op: ArithOp, left: ExprNode | ValueNode, right: ExprNode | ValueNode): ArithNode {
+  return Object.freeze({ kind: "arith", op, left, right });
+}
+
+export function negNode(operand: ExprNode | ValueNode): NegNode {
+  return Object.freeze({ kind: "neg", operand });
+}
+
+export function caseNode(branches: readonly CaseBranch[], otherwise?: ExprNode | ValueNode): CaseNode {
+  return Object.freeze({ kind: "case", branches: Object.freeze([...branches]), ...(otherwise === undefined ? {} : { else: otherwise }) });
+}
+
+/** Value kind an expression scans as (INTEGER counts as NUMERIC); every CASE branch must share one. */
+export function scanKind(node: ExprNode | ValueNode): "TEXT" | "NUMERIC" | "BOOLEAN" {
+  switch (node.kind) {
+    case "value":
+      return typeof node.value === "number" ? "NUMERIC" : typeof node.value === "boolean" ? "BOOLEAN" : "TEXT";
+    case "field":
+      return node.spec.sqlType === "NUMERIC" || node.spec.sqlType === "BOOLEAN" ? node.spec.sqlType : "TEXT";
+    case "agg":
+      return node.fn === "min" || node.fn === "max" ? scanKind(node.arg as ExprNode) : "NUMERIC";
+    case "fn":
+      if (node.name === "length" || node.name === "abs" || node.name === "round") return "NUMERIC";
+      return node.name === "coalesce" || node.name === "nullif" ? scanKind(node.args[0] as ExprNode | ValueNode) : "TEXT";
+    case "scalar": {
+      const first = node.query.kind === "sqlSelect" ? node.query : node.query.first;
+      return scanKind(itemExpr(first.items[0] as SelectItemNode));
+    }
+    case "raw":
+      return node.scan === "INTEGER" ? "NUMERIC" : node.scan;
+    case "arith":
+    case "neg":
+      return "NUMERIC";
+    case "case":
+      return scanKind((node.branches[0] as CaseBranch).then);
+  }
+}
+
+/** Scan slot of a selected expression: SQLite result type and whether it can be NULL. */
+export interface Slot {
+  type: "TEXT" | "NUMERIC" | "INTEGER" | "BOOLEAN";
+  nullable: boolean;
+}
+
+function leftAliases(node: SqlSelectNode): Set<string> {
+  return new Set(node.joins.filter((j) => j.kind === "left").map((j) => j.table.alias));
+}
+
+export function firstSelect(node: SqlQueryNode): SqlSelectNode {
+  return node.kind === "sqlSelect" ? node : node.first;
+}
+
+/** SQLite result type and NULL-ability of an expression, following the storage table and aggregate/function NULL rules. */
+function slotOf(node: ExprNode | ValueNode, left: Set<string>): Slot {
+  const args = (list: readonly (ExprNode | ValueNode)[]) => list.map((arg) => slotOf(arg, left));
+  switch (node.kind) {
+    case "value":
+      return { type: typeof node.value === "number" ? "NUMERIC" : typeof node.value === "boolean" ? "BOOLEAN" : "TEXT", nullable: false };
+    case "field": {
+      const type = node.spec.sqlType === "NUMERIC" || node.spec.sqlType === "BOOLEAN" ? node.spec.sqlType : "TEXT";
+      return { type, nullable: !node.spec.notNull || left.has(node.alias) };
+    }
+    case "agg":
+      if (node.fn === "count" || node.fn === "countDistinct") return { type: "INTEGER", nullable: false };
+      if (node.fn === "sum" || node.fn === "avg") return { type: "NUMERIC", nullable: true };
+      return { type: slotOf(node.arg as ExprNode, left).type, nullable: true };
+    case "fn": {
+      const slots = args(node.args);
+      const anyNullable = slots.some((slot) => slot.nullable);
+      switch (node.name) {
+        case "length":
+          return { type: "INTEGER", nullable: anyNullable };
+        case "abs":
+        case "round":
+          return { type: "NUMERIC", nullable: anyNullable };
+        case "coalesce":
+          return { type: (slots[0] as Slot).type, nullable: slots.every((slot) => slot.nullable) };
+        case "nullif":
+          return { type: (slots[0] as Slot).type, nullable: true };
+        case "date":
+        case "datetime":
+        case "strftime":
+          return { type: "TEXT", nullable: true };
+        default:
+          return { type: "TEXT", nullable: anyNullable };
+      }
+    }
+    case "scalar": {
+      const inner = firstSelect(node.query);
+      return { type: slotOf(itemExpr(inner.items[0] as SelectItemNode), leftAliases(inner)).type, nullable: true };
+    }
+    case "raw":
+      return { type: node.scan, nullable: true };
+    case "arith":
+      return { type: "NUMERIC", nullable: node.op === "/" || args([node.left, node.right]).some((slot) => slot.nullable) };
+    case "neg":
+      return { type: "NUMERIC", nullable: slotOf(node.operand, left).nullable };
+    case "case": {
+      const slots = args([...node.branches.map((branch) => branch.then), ...(node.else === undefined ? [] : [node.else])]);
+      // Branches share one kind (caseWhen enforces it); integer-only branches keep the integer slot.
+      const type = slots.find((slot) => slot.type !== "INTEGER")?.type ?? "INTEGER";
+      return { type, nullable: node.else === undefined || slots.some((slot) => slot.nullable) };
+    }
+  }
+}
+
+function selectSlots(node: SqlSelectNode): Slot[] {
+  const left = leftAliases(node);
+  return node.items.map((item) => slotOf(itemExpr(item), left));
+}
+
+/** Output key and scan slot of each column of a query; a compound column is nullable when any member's is. */
+export function querySlots(node: SqlQueryNode): (readonly [key: string, slot: Slot])[] {
+  const first = firstSelect(node);
+  const members = node.kind === "sqlSelect" ? [] : node.rest.map((m) => selectSlots(m.query));
+  return selectSlots(first).map((slot, i) => {
+    const nullable = slot.nullable || members.some((slots) => slots[i]?.nullable === true);
+    return [outputKey(first.items[i] as SelectItemNode), { type: slot.type, nullable }] as const;
+  });
 }
 
 export function fnNode(name: FnName, args: readonly (ExprNode | ValueNode)[]): FnNode {
@@ -204,12 +386,24 @@ export function inQueryNode(negated: boolean, field: FieldNode, query: SqlQueryN
   return Object.freeze({ kind: "inQuery", negated, field, query });
 }
 
+export function inJsonNode(negated: boolean, field: FieldNode, json: string): InJsonNode {
+  return Object.freeze({ kind: "inJson", negated, field, json });
+}
+
 export function exprSortNode(expr: ExprNode, direction: "asc" | "desc"): ExprSortNode {
   return Object.freeze({ kind: "sort", expr, direction });
 }
 
 export function tableRef(name: string, alias: string): TableRef {
   return Object.freeze({ name, alias });
+}
+
+export function derivedRef(alias: string, query: SqlQueryNode): TableRef {
+  return Object.freeze({ name: alias, alias, query });
+}
+
+export function jsonRowsRef(alias: string, json: string): JsonRowsRef {
+  return Object.freeze({ name: "json_each", alias, json });
 }
 
 export function joinNode(kind: JoinNode["kind"], table: TableRef, on: ConditionNode): JoinNode {
@@ -220,7 +414,7 @@ export function compoundMember(all: boolean, query: SqlSelectNode): CompoundMemb
   return Object.freeze({ all, query });
 }
 
-export function sqlSelectNode(distinct: boolean, items: readonly SelectItemNode[], from: TableRef): SqlSelectNode {
+export function sqlSelectNode(distinct: boolean, items: readonly SelectItemNode[], from: TableRef | JsonRowsRef): SqlSelectNode {
   return Object.freeze({
     kind: "sqlSelect",
     distinct,
@@ -242,15 +436,18 @@ export function writeTableRef(name: string, alias: string, kind: TableKind): Wri
   return Object.freeze({ name, alias, kind });
 }
 
-export function columnValue(column: string, value: ValueNode): ColumnValue {
+export function setValue(column: string, value: ExprNode | ValueNode): SetValue {
   return Object.freeze([column, value] as const);
 }
 
-export function sqlWriteNode(kind: SqlWriteNode["kind"], table: WriteTableRef): SqlWriteNode {
+export function insertValuesNode(columns: readonly string[], cells: readonly Scalar[]): InsertValuesNode {
+  return Object.freeze({ columns: Object.freeze(columns), cells: Object.freeze(cells) });
+}
+
+export function sqlWriteNode(kind: WriteNode["kind"], table: WriteTableRef): WriteNode {
   return Object.freeze({
     kind,
     table,
-    rows: Object.freeze([]),
     set: Object.freeze([]),
     where: EMPTY_NODE,
     allRows: false,

@@ -1,0 +1,247 @@
+import { execFile } from "node:child_process";
+import { access, copyFile, mkdir, readFile, stat } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { build, type Plugin } from "esbuild";
+import { startPocketBase } from "../../integration/support/server.js";
+
+const execFileAsync = promisify(execFile);
+
+export const perfRoot = fileURLToPath(new URL("..", import.meta.url));
+export const repoRoot = join(perfRoot, "..", "..");
+const buildRoot = join(perfRoot, ".build");
+
+export const SCALES = {
+  small: { items: 1_000, owners: 100, eventsPerItem: 5, tokens: 1_000 },
+  large: { items: 20_000, owners: 2_000, eventsPerItem: 5, tokens: 20_000 },
+} as const;
+export type ScaleName = keyof typeof SCALES;
+
+export const BUNDLE_SETTINGS = { bundle: true, format: "cjs", target: "es2015", platform: "neutral" } as const;
+
+/** 0.1.0 is the release commit; the D1 and candidate snapshots are added as dir: variants under the gitignored .snapshots/. */
+export const PRESETS: Record<string, string> = {
+  "0.1.0": "git:ee95d33",
+  worktree: "worktree",
+  "vanilla-native": "vanilla",
+  "vanilla-plain": "vanilla",
+};
+
+export interface Variant {
+  name: string;
+  kind: "pb-query" | "vanilla";
+  source: string;
+  commit: string;
+  dirty?: boolean;
+  bundleBytes: number;
+}
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await access(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function git(...args: string[]): Promise<string> {
+  const { stdout } = await execFileAsync("git", args, { cwd: repoRoot, maxBuffer: 64 * 1024 * 1024 });
+  return stdout.trim();
+}
+
+/** Parses "--variants": preset names or name=git:<commit> / name=dir:<repo-relative path> / name=worktree. */
+export function parseVariants(list: string): { name: string; source: string }[] {
+  return list.split(",").map((item) => {
+    const [name, source] = item.includes("=") ? (item.split("=", 2) as [string, string]) : [item, PRESETS[item]];
+    if (!/^[a-z0-9][a-z0-9.-]*$/.test(name)) throw new Error(`variant name ${name} must match [a-z0-9.-]`);
+    if (source === undefined) throw new Error(`unknown variant ${name}; use name=git:<commit>, name=dir:<path> or a preset (${Object.keys(PRESETS).join(", ")})`);
+    return { name, source };
+  });
+}
+
+async function pbQuerySource(source: string): Promise<{ src: string; commit: string; dirty?: boolean }> {
+  if (source === "worktree") {
+    const dirty = (await git("status", "--porcelain", "--", "packages/pb-query")) !== "";
+    return { src: join(repoRoot, "packages", "pb-query", "src"), commit: await git("rev-parse", "HEAD"), dirty };
+  }
+  if (source.startsWith("git:")) {
+    const commit = await git("rev-parse", "--verify", `${source.slice(4)}^{commit}`);
+    const dir = join(perfRoot, ".variants", commit);
+    const src = join(dir, "packages", "pb-query", "src");
+    if (!(await exists(join(src, "index.ts"))) || !(await exists(join(dir, "tsconfig.base.json")))) {
+      await mkdir(dir, { recursive: true });
+      await execFileAsync("sh", ["-c", `git archive ${commit} packages/pb-query tsconfig.base.json | tar -x -C "${dir}"`], { cwd: repoRoot });
+    }
+    return { src, commit };
+  }
+  if (source.startsWith("dir:")) {
+    const dir = join(repoRoot, source.slice(4));
+    const meta = join(dir, "SNAPSHOT.json");
+    const commit = (await exists(meta)) ? String((JSON.parse(await readFile(meta, "utf8")) as { commit?: string }).commit ?? "unknown") : "unknown";
+    return { src: join(dir, "src"), commit };
+  }
+  throw new Error(`unknown variant source ${source}`);
+}
+
+function pbQueryFrom(src: string): Plugin {
+  return {
+    name: "pb-query-variant",
+    setup(builder) {
+      builder.onResolve({ filter: /^pb-query(\/[a-z]+)?$/ }, (args) => ({ path: join(src, `${args.path.split("/")[1] ?? "index"}.ts`) }));
+    },
+  };
+}
+
+async function bundle(entry: string, outfile: string, plugins: Plugin[] = []): Promise<number> {
+  await build({ ...BUNDLE_SETTINGS, entryPoints: [join(perfRoot, "hooks", entry)], outfile, logLevel: "warning", plugins });
+  return (await stat(outfile)).size;
+}
+
+/** Bundles the runtime and every variant into .build/hooks, the directory handed to startPocketBase. */
+export async function buildVariants(specs: { name: string; source: string }[]): Promise<{ hooksDir: string; variants: Variant[]; runtimeBytes: number }> {
+  const hooksDir = join(buildRoot, "hooks");
+  const out = join(hooksDir, "pbperf");
+  await mkdir(out, { recursive: true });
+  await copyFile(join(perfRoot, "pb_hooks", "perf_routes.pb.js"), join(hooksDir, "perf_routes.pb.js"));
+  const runtimeBytes = await bundle("runtime.ts", join(out, "runtime.js"));
+  const variants: Variant[] = [];
+  for (const spec of specs) {
+    const outfile = join(out, `${spec.name}.js`);
+    if (spec.source === "vanilla") {
+      if (spec.name !== "vanilla-native" && spec.name !== "vanilla-plain") throw new Error("vanilla variants are vanilla-native and vanilla-plain");
+      const bytes = await bundle(`${spec.name}.ts`, outfile);
+      variants.push({ name: spec.name, kind: "vanilla", source: "vanilla", commit: await git("rev-parse", "HEAD"), bundleBytes: bytes });
+      continue;
+    }
+    const resolved = await pbQuerySource(spec.source);
+    // The post-0.1.0 APIs arrived together; createRecordSql is the last of them, so its file marks a source that has them all.
+    const entry = (await exists(join(resolved.src, "adapters", "jsvm", "record-sql.ts"))) ? "pb-query-next.ts" : "pb-query.ts";
+    const bytes = await bundle(entry, outfile, [pbQueryFrom(resolved.src)]);
+    variants.push({ name: spec.name, kind: "pb-query", source: spec.source, commit: resolved.commit, ...(resolved.dirty === undefined ? {} : { dirty: resolved.dirty }), bundleBytes: bytes });
+  }
+  return { hooksDir, variants, runtimeBytes };
+}
+
+export type Server = Awaited<ReturnType<typeof startPocketBase>>;
+
+export async function startScale(scale: ScaleName, hooksDir: string, dev: boolean): Promise<Server> {
+  // The seed migration reads the scale from the environment the PocketBase child inherits.
+  process.env.PB_PERF_SCALE = JSON.stringify(SCALES[scale]);
+  return startPocketBase({ hooksDir, migrationsDir: join(perfRoot, "pb_migrations"), dev });
+}
+
+export async function post<T = Record<string, unknown>>(server: Server, action: string, body: Record<string, unknown>): Promise<T> {
+  const response = await fetch(`${server.url}/api/pbperf/${action}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const json = (await response.json()) as T & { status?: string; message?: string };
+  if (!response.ok || json.status === "error") throw new Error(`${action} ${JSON.stringify(body).slice(0, 200)} failed: ${response.status} ${json.message ?? JSON.stringify(json)}`);
+  return json;
+}
+
+async function explain(server: Server, sql: string): Promise<string[]> {
+  const response = await fetch(`${server.url}/api/pbperf-admin/explain`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: server.superuserToken },
+    body: JSON.stringify({ sql }),
+  });
+  const json = (await response.json()) as { plan?: string[]; message?: string };
+  if (!response.ok || json.plan === undefined) return [`EXPLAIN failed: ${json.message ?? response.status}`];
+  return json.plan;
+}
+
+/** Statements PocketBase --dev logged between the two markers of one check request. */
+async function loggedStatements(server: Server, marker: string): Promise<string[]> {
+  const begin = `SELECT 'pbperf-begin-${marker}'`;
+  const end = `SELECT 'pbperf-end-${marker}'`;
+  const deadline = Date.now() + 10_000;
+  while (!server.output().includes(end)) {
+    if (Date.now() > deadline) throw new Error(`--dev log never showed ${end}`);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  const output = server.output();
+  const start = output.indexOf(begin);
+  const region = output.slice(output.indexOf("\n", start) + 1, output.indexOf(end));
+  return region
+    .split("\n")
+    .map((line) => /^\[[\d.]+ms\] (.+)$/.exec(line)?.[1])
+    .filter((sql): sql is string => sql !== undefined);
+}
+
+export type Signature = unknown;
+
+export interface CheckCell {
+  scale: ScaleName;
+  fixture: string;
+  variant: string;
+  status: "ok" | "unsupported";
+  statements: string[];
+  plans: string[][];
+  counters?: Record<string, number>;
+  result?: Signature;
+}
+
+let markerSeq = 0;
+
+/** Runs every fixture once per variant on a --dev server and records the result signature, statements and plans. */
+export async function checkPass(server: Server, scale: ScaleName, variants: string[], fixtures: string[]): Promise<CheckCell[]> {
+  const cells: CheckCell[] = [];
+  for (const fixture of fixtures) {
+    for (const variant of variants) {
+      const marker = `m${++markerSeq}`;
+      const response = await post<{ status: "ok" | "unsupported"; result?: Signature; counters?: Record<string, number> }>(server, "check", {
+        variant,
+        fixture,
+        scale: SCALES[scale],
+        marker,
+      });
+      if (response.status === "unsupported") {
+        cells.push({ scale, fixture, variant, status: "unsupported", statements: [], plans: [] });
+        continue;
+      }
+      const statements = await loggedStatements(server, marker);
+      const plans: string[][] = [];
+      for (const sql of statements) plans.push(await explain(server, sql));
+      cells.push({ scale, fixture, variant, status: "ok", statements, plans, ...(response.counters ? { counters: response.counters } : {}), result: response.result });
+    }
+  }
+  return cells;
+}
+
+export type Comparison = { status: "ok" } | { status: "differing" | "mismatch"; detail: string };
+
+const isPlain = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * Compares a pb-query result signature with the vanilla plain one. A native value whose JSON equals the vanilla JS value is
+ * the pre-D1 nullable scan (a Go wrapper instead of a primitive): "differing". Any other difference is a "mismatch".
+ */
+export function compareSignatures(actual: Signature, expected: Signature): Comparison {
+  const problems: string[] = [];
+  let nativeOnly = true;
+  const walk = (a: unknown, e: unknown, path: string): void => {
+    if (JSON.stringify(a) === JSON.stringify(e)) return;
+    if (Array.isArray(a) && Array.isArray(e) && a.length === e.length) return a.forEach((item, i) => walk(item, e[i], `${path}[${i}]`));
+    if (isPlain(a) && isPlain(e) && !("$native" in a)) {
+      const keys = new Set([...Object.keys(a), ...Object.keys(e)]);
+      if ([...keys].every((key) => key in a && key in e)) return keys.forEach((key) => walk(a[key], e[key], `${path}.${key}`));
+    }
+    if (isPlain(a) && "$native" in a && a.$native === JSON.stringify(e)) {
+      problems.push(`${path}: native ${String(a.$native)} instead of a JS ${e === null ? "null" : typeof e}`);
+      return;
+    }
+    nativeOnly = false;
+    problems.push(`${path}: ${JSON.stringify(a)?.slice(0, 120)} vs ${JSON.stringify(e)?.slice(0, 120)}`);
+  };
+  walk(actual, expected, "$");
+  if (problems.length === 0) return { status: "ok" };
+  return { status: nativeOnly ? "differing" : "mismatch", detail: problems.slice(0, 5).join("; ") };
+}
+
+export async function environmentProbe(server: Server): Promise<{ sqlite: string; timerResolutionMs: number; clockReadUs: { p50: number; p95: number } }> {
+  return post(server, "env", { variant: "noop", fixture: "noop", scale: SCALES.small });
+}

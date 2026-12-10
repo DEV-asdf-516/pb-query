@@ -11,6 +11,10 @@ Reported:
   the last one is `limit(-1)` (any negative literal), which means no limit in dbx. A `where()` does not count: how
   many rows a condition matches cannot be known statically, so a select is bounded only by `limit()`.
 
+- pb-query `createDbx(app, dbx).select(...)...fetch()` (or `selectDistinct`) with no `limit()` on the chain. pb-query
+  builders are immutable, so only `limit()` calls on the chain itself count; `fetchFirst()` and `fetchOne()` cap
+  the rows themselves and are not reported.
+
 ## Options
 
 None.

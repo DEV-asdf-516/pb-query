@@ -1,6 +1,12 @@
 import { declareTable, META, type AnyTable, type CollectionKind, type FieldDefs, type TableKind, type TableMeta } from "../schema/tables.js";
 import type { DefInfo, FieldDef } from "../schema/fields.js";
 import { bindField, type BoundField, type Field } from "./field.js";
+import type { FullRecord } from "./record.js";
+
+declare const OWNER: unique symbol;
+
+/** The full record type of the collection a relation field is declared on; read by via(). */
+export type OwnerOf<F> = F extends { readonly [OWNER]?: infer O } ? O : never;
 
 export type { AnyRecordCollection, AnyTable } from "../schema/tables.js";
 
@@ -17,8 +23,14 @@ type BoundMember<A extends string, K extends TableKind, P extends string, Def> =
     : BoundField<A, P, Def>
   : BoundField<A, P, Def>;
 
+type OwnedMember<Self, A extends string, K extends TableKind, P extends string, Def> = Def extends FieldDef<infer D>
+  ? D["kind"] extends "relation"
+    ? BoundMember<A, K, P, Def> & { readonly [OWNER]?: FullRecord<Self> }
+    : BoundMember<A, K, P, Def>
+  : BoundMember<A, K, P, Def>;
+
 export type Table<A extends string, N extends string, K extends TableKind, F extends FieldDefs> = {
-  readonly [P in keyof F & string]: BoundMember<A, K, P, F[P]>;
+  readonly [P in keyof F & string]: OwnedMember<Table<A, N, K, F>, A, K, P, F[P]>;
 } & { readonly [META]: TableMeta<A, N, K, F> };
 
 export type RecordCollection<N extends string, K extends CollectionKind, F extends FieldDefs> = Table<N, N, K, F>;

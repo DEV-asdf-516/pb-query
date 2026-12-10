@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NoRowsError, PbQueryError, TooManyRowsError } from "../src/index.js";
-import { createRecords, type JsvmApp, type JsvmField, type JsvmRecord, type JsvmWritableRecord } from "../src/jsvm.js";
+import { createRecords, type JsvmField, type JsvmRecord, type JsvmRecordsApp, type JsvmWritableRecord, type RecordConstructor } from "../src/jsvm.js";
 import { MEMBERS, POSTS } from "./record-fixture.js";
 
 type Values = Record<string, unknown>;
@@ -46,11 +46,11 @@ const bob = nativeRecord("members", memberFields, { id: "m2", nickname: "bob", t
 const unused = () => {
   throw new Error("not used by Record queries");
 };
-const unusedWrites = { findRecordById: unused, findCollectionByNameOrId: unused, save: unused, delete: unused, db: unused };
+const unusedWrites = { findRecordById: unused, findCachedCollectionByNameOrId: unused, save: unused, delete: unused };
 
 function stubApp(records: JsvmRecord[]) {
   const calls: unknown[][] = [];
-  const app: JsvmApp = {
+  const app: JsvmRecordsApp = {
     findRecordsByFilter: (...args) => {
       calls.push(["findRecordsByFilter", ...args]);
       return args[3] === 0 ? records : records.slice(0, args[3]);
@@ -136,7 +136,7 @@ describe("createRecords (JSVM)", () => {
 
   it("propagates native errors unchanged", () => {
     const failure = new Error("sql: no such column");
-    const app: JsvmApp = {
+    const app: JsvmRecordsApp = {
       findRecordsByFilter: () => {
         throw failure;
       },
@@ -156,12 +156,12 @@ describe("createRecords (JSVM)", () => {
           values[name] = value;
         },
       });
-      const app: JsvmApp = {
+      const app: JsvmRecordsApp = {
         ...unusedWrites,
         findRecordsByFilter: unused,
         expandRecords: unused,
-        findCollectionByNameOrId: (name) => {
-          calls.push(["findCollectionByNameOrId", name]);
+        findCachedCollectionByNameOrId: (name) => {
+          calls.push(["findCachedCollectionByNameOrId", name]);
           return { name };
         },
         findRecordById: (name, id) => {
@@ -178,27 +178,33 @@ describe("createRecords (JSVM)", () => {
       const NativeRecord = function (this: JsvmWritableRecord, collection: unknown) {
         calls.push(["new Record", collection]);
         Object.assign(this, writable({ id: "new", title: "", score: 0, published: false, tags: [], author: "", editors: [], meta: "" }));
-      };
+      } as unknown as RecordConstructor;
       return { app, calls, NativeRecord };
     };
 
-    it("creates through new Record and app.save and returns the plain record", () => {
+    it("creates through the injected Record and app.save with the cached collection and returns the plain record", () => {
+      const { app, calls, NativeRecord } = writableStub({});
+      const created = createRecords(app, { helpers: { Record: NativeRecord } }).create(POSTS, { title: "hello", tags: ["news"] });
+      expect(created).toMatchObject({ collectionName: "posts", id: "new", title: "hello", tags: ["news"] });
+      expect(calls).toEqual([
+        ["findCachedCollectionByNameOrId", "posts"],
+        ["new Record", { name: "posts" }],
+        ["set", "title", "hello"],
+        ["set", "tags", ["news"]],
+        ["save", "new"],
+      ]);
+      expect(() => createRecords(app).create(POSTS, { title: "x" })).toThrow(PbQueryError);
+    });
+
+    it("falls back to the JSVM global Record when none is injected", () => {
       const { app, calls, NativeRecord } = writableStub({});
       (globalThis as Record<string, unknown>).Record = NativeRecord;
       try {
-        const created = createRecords(app).create(POSTS, { title: "hello", tags: ["news"] });
-        expect(created).toMatchObject({ collectionName: "posts", id: "new", title: "hello", tags: ["news"] });
-        expect(calls).toEqual([
-          ["findCollectionByNameOrId", "posts"],
-          ["new Record", { name: "posts" }],
-          ["set", "title", "hello"],
-          ["set", "tags", ["news"]],
-          ["save", "new"],
-        ]);
+        createRecords(app).create(POSTS, { title: "global" });
       } finally {
         delete (globalThis as Record<string, unknown>).Record;
       }
-      expect(() => createRecords(app).create(POSTS, { title: "x" })).toThrow(PbQueryError);
+      expect(calls).toContainEqual(["new Record", { name: "posts" }]);
     });
 
     it("updates and deletes records loaded with findRecordById", () => {
@@ -214,10 +220,27 @@ describe("createRecords (JSVM)", () => {
       ]);
     });
 
+    it("saves an already loaded Record of the collection without findRecordById and rejects another collection before any write", () => {
+      const { app, calls } = writableStub({});
+      const loaded: JsvmWritableRecord = {
+        ...nativeRecord("posts", postFields, { id: "p9", title: "old", score: 1, tags: [], editors: [], meta: "" }),
+        set: (name, value) => calls.push(["set", name, value]),
+      };
+      expect(createRecords(app).update(POSTS, loaded, { title: "new" })).toMatchObject({ collectionName: "posts", id: "p9" });
+      expect(calls).toEqual([
+        ["set", "title", "new"],
+        ["save", "p9"],
+      ]);
+      calls.length = 0;
+      const member: JsvmWritableRecord = { ...ann, set: (name, value) => calls.push(["set", name, value]) };
+      expect(() => createRecords(app).update(POSTS, member, { title: "x" })).toThrow(PbQueryError);
+      expect(calls).toEqual([]);
+    });
+
     it("propagates validation errors from app.save unchanged", () => {
       const failure = new Error("validation_required");
       const { app } = writableStub({});
-      const failing: JsvmApp = {
+      const failing: JsvmRecordsApp = {
         ...app,
         save: () => {
           throw failure;

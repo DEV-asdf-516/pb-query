@@ -1,19 +1,20 @@
-import type { ValueNode } from "../../ast/nodes.js";
-import { itemExpr, outputKey, type ExprNode, type SqlCompoundNode, type SqlSelectNode } from "../../ast/sql.js";
+import { querySlots, type Slot, type SqlCompoundNode, type SqlSelectNode } from "../../ast/sql.js";
 import { NoRowsError, PbQueryError, TooManyRowsError } from "../../ast/errors.js";
 import { compileQuery, compileSelectParts, compileWrite, select as sqlSelect, selectDistinct as sqlSelectDistinct, selectSql } from "../../compiler/sql.js";
 import type { SqlCondition } from "../../dsl/conditions.js";
 import type { Sort } from "../../dsl/field.js";
-import type { AliasOf } from "../../dsl/record.js";
 import {
   type AnySqlCompound,
   type AnySqlSelect,
+  type AnyDerivedTable,
   type GroupInScope,
   type GroupItem,
-  type NewAlias,
+  type JoinSource,
+  type OuterOf,
   type ScopeCheck,
   type SelectItem,
   type SelectOf,
+  type SourceAlias,
   type SqlCompound,
   type SqlRow,
   type SqlSelect,
@@ -23,7 +24,8 @@ import {
 } from "../../dsl/sql.js";
 import { createWriteStart, type SqlWriteStart } from "../../dsl/sql-write.js";
 import type { AnyTable } from "../../schema/tables.js";
-import { toArray, type JsvmApp } from "./records.js";
+import type { JsonRowsSource } from "../../dsl/json-rows.js";
+import { toArray } from "./records.js";
 
 export interface JsvmDbx {
   exp(sql: string, params?: Record<string, unknown>): unknown;
@@ -55,6 +57,25 @@ export interface JsvmDb {
   newQuery(sql: string): JsvmRawQuery;
 }
 
+/** The minimal app createDbx needs: e.app, a txApp from runInTransaction or any object with db(). */
+export interface JsvmDbApp {
+  db(): JsvmDb;
+}
+
+/** JSVM globals the SQL reads scan with; createDbx options may inject them instead of the globals. */
+export interface JsvmDbxHelpers {
+  DynamicModel: new (shape: Record<string, unknown>) => Record<string, unknown>;
+  arrayOf: (model: Record<string, unknown>) => ArrayLike<Record<string, unknown>>;
+  nullString: () => unknown;
+  nullInt: () => unknown;
+  nullFloat: () => unknown;
+  nullBool: () => unknown;
+}
+
+export interface DbxOptions {
+  helpers?: Partial<JsvmDbxHelpers>;
+}
+
 declare const DynamicModel: new (shape: Record<string, unknown>) => Record<string, unknown>;
 declare const arrayOf: (model: Record<string, unknown>) => ArrayLike<Record<string, unknown>>;
 declare const nullString: () => unknown;
@@ -62,159 +83,132 @@ declare const nullInt: () => unknown;
 declare const nullFloat: () => unknown;
 declare const nullBool: () => unknown;
 
-function jsvmHelpers() {
+/** Resolved at execution: an injected helper wins, else the JSVM global. */
+function jsvmHelpers(injected: Partial<JsvmDbxHelpers>): JsvmDbxHelpers {
+  const helpers = {
+    DynamicModel: injected.DynamicModel ?? (typeof DynamicModel === "undefined" ? undefined : DynamicModel),
+    arrayOf: injected.arrayOf ?? (typeof arrayOf === "undefined" ? undefined : arrayOf),
+    nullString: injected.nullString ?? (typeof nullString === "undefined" ? undefined : nullString),
+    nullInt: injected.nullInt ?? (typeof nullInt === "undefined" ? undefined : nullInt),
+    nullFloat: injected.nullFloat ?? (typeof nullFloat === "undefined" ? undefined : nullFloat),
+    nullBool: injected.nullBool ?? (typeof nullBool === "undefined" ? undefined : nullBool),
+  };
   if (
-    typeof DynamicModel === "undefined" ||
-    typeof arrayOf === "undefined" ||
-    typeof nullString === "undefined" ||
-    typeof nullInt === "undefined" ||
-    typeof nullFloat === "undefined" ||
-    typeof nullBool === "undefined"
+    helpers.DynamicModel === undefined ||
+    helpers.arrayOf === undefined ||
+    helpers.nullString === undefined ||
+    helpers.nullInt === undefined ||
+    helpers.nullFloat === undefined ||
+    helpers.nullBool === undefined
   ) {
     throw new PbQueryError("createDbx needs the PocketBase JSVM globals DynamicModel, arrayOf, nullString, nullInt, nullFloat and nullBool");
   }
-  return { DynamicModel, arrayOf, nullString, nullInt, nullFloat, nullBool };
+  return helpers as JsvmDbxHelpers;
 }
 
-type Helpers = ReturnType<typeof jsvmHelpers>;
-
-interface Slot {
-  type: "TEXT" | "NUMERIC" | "INTEGER" | "BOOLEAN";
-  nullable: boolean;
+/** What a builder executes against: the caller's app and the helpers injected into createDbx. */
+interface Target {
+  readonly app: JsvmDbApp;
+  readonly helpers: Partial<JsvmDbxHelpers>;
 }
 
-function leftAliases(node: SqlSelectNode): Set<string> {
-  return new Set(node.joins.filter((j) => j.kind === "left").map((j) => j.table.alias));
-}
+type Helpers = JsvmDbxHelpers;
 
-function firstSelect(node: SqlSelectNode | SqlCompoundNode): SqlSelectNode {
-  return node.kind === "sqlSelect" ? node : node.first;
-}
-
-/** SQLite result type and NULL-ability of an expression, following the storage table and aggregate/function NULL rules. */
-function slotOf(node: ExprNode | ValueNode, left: Set<string>): Slot {
-  const args = (list: readonly (ExprNode | ValueNode)[]) => list.map((arg) => slotOf(arg, left));
-  switch (node.kind) {
-    case "value":
-      return { type: typeof node.value === "number" ? "NUMERIC" : typeof node.value === "boolean" ? "BOOLEAN" : "TEXT", nullable: false };
-    case "field": {
-      const type = node.spec.sqlType === "NUMERIC" || node.spec.sqlType === "BOOLEAN" ? node.spec.sqlType : "TEXT";
-      return { type, nullable: !node.spec.notNull || left.has(node.alias) };
-    }
-    case "agg":
-      if (node.fn === "count" || node.fn === "countDistinct") return { type: "INTEGER", nullable: false };
-      if (node.fn === "sum" || node.fn === "avg") return { type: "NUMERIC", nullable: true };
-      return { type: slotOf(node.arg as ExprNode, left).type, nullable: true };
-    case "fn": {
-      const slots = args(node.args);
-      const anyNullable = slots.some((slot) => slot.nullable);
-      switch (node.name) {
-        case "length":
-          return { type: "INTEGER", nullable: anyNullable };
-        case "abs":
-        case "round":
-          return { type: "NUMERIC", nullable: anyNullable };
-        case "coalesce":
-          return { type: (slots[0] as Slot).type, nullable: slots.every((slot) => slot.nullable) };
-        case "nullif":
-          return { type: (slots[0] as Slot).type, nullable: true };
-        case "date":
-        case "datetime":
-        case "strftime":
-          return { type: "TEXT", nullable: true };
-        default:
-          return { type: "TEXT", nullable: anyNullable };
-      }
-    }
-    case "scalar": {
-      const inner = firstSelect(node.query);
-      return { type: slotOf(itemExpr(inner.items[0] as SqlSelectNode["items"][number]), leftAliases(inner)).type, nullable: true };
-    }
-    case "raw":
-      return { type: node.scan, nullable: true };
+function slotValue(helpers: Helpers, { type, nullable }: Slot): unknown {
+  switch (type) {
+    case "NUMERIC":
+      // -0 keeps a float slot; 0 would scan as an integer and reject fractional values.
+      return nullable ? helpers.nullFloat() : -0;
+    case "INTEGER":
+      return nullable ? helpers.nullInt() : 0;
+    case "BOOLEAN":
+      return nullable ? helpers.nullBool() : false;
+    default:
+      return nullable ? helpers.nullString() : "";
   }
 }
 
-function selectSlots(node: SqlSelectNode): Slot[] {
-  const left = leftAliases(node);
-  return node.items.map((item) => slotOf(itemExpr(item), left));
+/**
+ * DynamicModel turns each key into a Go struct field and exposes it under PocketBase's own JS name, so some valid output
+ * keys cannot be read back: sF arrives as sf, oAuth2 as oauth2, and _x or a case-only pair makes the request fail. These
+ * keys keep their name.
+ */
+const SCANNABLE_KEY = /^[a-z][0-9_]*(?:[A-Z]?[a-z][A-Za-z0-9_]*)?$/;
+const isScannable = (key: string) => key !== "oAuth2" && SCANNABLE_KEY.test(key);
+
+interface RowPlan {
+  readonly shape: Record<string, unknown>;
+  /** Set when a key is not scannable: the query names its output columns c0, c1, ... and the rows are mapped back to these keys. */
+  readonly keys?: readonly string[];
 }
 
-function rowShape(node: SqlSelectNode | SqlCompoundNode, helpers: Helpers): Record<string, unknown> {
-  const first = firstSelect(node);
-  const members = node.kind === "sqlSelect" ? [] : node.rest.map((m) => selectSlots(m.query));
+function rowPlan(node: SqlSelectNode | SqlCompoundNode, helpers: Helpers): RowPlan {
+  const slots = querySlots(node);
   const shape: Record<string, unknown> = {};
-  selectSlots(first).forEach((slot, i) => {
-    const nullable = slot.nullable || members.some((slots) => slots[i]?.nullable === true);
-    const key = outputKey(first.items[i] as SqlSelectNode["items"][number]);
-    switch (slot.type) {
-      case "NUMERIC":
-        // -0 keeps a float slot; 0 would scan as an integer and reject fractional values.
-        shape[key] = nullable ? helpers.nullFloat() : -0;
-        break;
-      case "INTEGER":
-        shape[key] = nullable ? helpers.nullInt() : 0;
-        break;
-      case "BOOLEAN":
-        shape[key] = nullable ? helpers.nullBool() : false;
-        break;
-      default:
-        shape[key] = nullable ? helpers.nullString() : "";
-    }
-  });
-  return shape;
+  for (const [key, slot] of slots) {
+    if (!isScannable(key)) return positionalPlan(slots, helpers);
+    shape[key] = slotValue(helpers, slot);
+  }
+  return { shape };
+}
+
+function positionalPlan(slots: ReturnType<typeof querySlots>, helpers: Helpers): RowPlan {
+  const shape: Record<string, unknown> = {};
+  slots.forEach(([, slot], i) => (shape[`c${i}`] = slotValue(helpers, slot)));
+  return { shape, keys: slots.map(([key]) => key) };
 }
 
 type Row = Record<string, unknown>;
 
-function scan(helpers: Helpers, shape: Record<string, unknown>, execute: (rows: unknown) => void): Row[] {
+function scan(helpers: Helpers, { shape, keys }: RowPlan, execute: (rows: unknown) => void): Row[] {
   const rows = helpers.arrayOf(new helpers.DynamicModel(shape));
   execute(rows);
-  return toArray(rows).map((model) => {
+  const names = Object.keys(shape);
+  // null* helpers are the only object slots; a non-NULL value in them scans as a Go wrapper whose valueOf() is the primitive.
+  const nullable = names.map((name) => typeof shape[name] === "object");
+  const scanned = toArray(rows).map((model) => {
     const row: Row = {};
-    for (const key of Object.keys(shape)) row[key] = model[key];
+    names.forEach((name, i) => {
+      const value = model[name];
+      row[name] = nullable[i] ? (value === null || value === undefined ? null : (value as { valueOf(): unknown }).valueOf()) : value;
+    });
     return row;
   });
+  return keys === undefined ? scanned : scanned.map((row) => renamed(row, keys));
 }
 
-function runSelect(app: JsvmApp, dbx: JsvmDbx, node: SqlSelectNode): Row[] {
-  const helpers = jsvmHelpers();
-  const parts = compileSelectParts(node);
-  const shape = rowShape(node, helpers);
-  if (parts.raw) return scan(helpers, shape, (rows) => app.db().newQuery(selectSql(parts)).bind(parts.params).all(rows));
-  let builder = app.db().select(...parts.select).from(parts.from);
-  for (const join of parts.joins) {
-    builder = join.kind === "left" ? builder.leftJoin(join.table, dbx.exp(join.on)) : builder.innerJoin(join.table, dbx.exp(join.on));
-  }
-  if (parts.where !== "") builder = builder.where(dbx.exp(parts.where));
-  if (parts.groupBy.length > 0) builder = builder.groupBy(...parts.groupBy);
-  if (parts.having !== "") builder = builder.having(dbx.exp(parts.having));
-  if (parts.orderBy.length > 0) builder = builder.orderBy(...parts.orderBy);
-  if (parts.limit !== undefined) builder = builder.limit(parts.limit);
-  if (parts.offset !== undefined) builder = builder.offset(parts.offset);
-  if (parts.distinct) builder = builder.distinct(true);
-  const ready = builder.bind(parts.params);
-  return scan(helpers, shape, (rows) => ready.all(rows));
+/** defineProperty, because an assignment to a __proto__ key would be lost. */
+function renamed(row: Row, keys: readonly string[]): Row {
+  const out: Row = {};
+  keys.forEach((key, i) => Object.defineProperty(out, key, { value: row[`c${i}`], enumerable: true, writable: true, configurable: true }));
+  return out;
 }
 
-function runCompound(app: JsvmApp, node: SqlCompoundNode): Row[] {
-  const helpers = jsvmHelpers();
-  const { sql, params } = compileQuery(node);
-  return scan(helpers, rowShape(node, helpers), (rows) => app.db().newQuery(sql).bind(params).all(rows));
+/** max/probe cap the compiled limit like capped() without building a new limited query. */
+function runSelect({ app, helpers: injected }: Target, dbx: JsvmDbx, node: SqlSelectNode, max?: number, probe = false): Row[] {
+  const helpers = jsvmHelpers(injected);
+  const plan = rowPlan(node, helpers);
+  const parts = compileSelectParts(node, plan.keys !== undefined);
+  if (max !== undefined) parts.limit = probe ? max : Math.min(node.limit ?? max, max);
+  return scan(helpers, plan, (rows) => app.db().newQuery(selectSql(parts)).bind(parts.params).all(rows));
 }
 
-/** run(max, probe): fetchFirst only tightens an existing limit; the fetchOne probe replaces it so two matching rows are always seen. */
-function fetchers(run: (max?: number, probe?: boolean) => Row[], from: string) {
-  return {
-    fetch: () => run(),
-    fetchFirst: () => run(1)[0] ?? null,
-    fetchOne: () => {
-      const rows = run(2, true);
-      if (rows.length === 0) throw new NoRowsError(`fetchOne(): no ${from} row matched`);
-      if (rows.length > 1) throw new TooManyRowsError(`fetchOne(): more than one ${from} row matched`);
-      return rows[0];
-    },
-  };
+function runCompound({ app, helpers: injected }: Target, node: SqlCompoundNode): Row[] {
+  const helpers = jsvmHelpers(injected);
+  const plan = rowPlan(node, helpers);
+  const { sql, params } = compileQuery(node, plan.keys !== undefined);
+  return scan(helpers, plan, (rows) => app.db().newQuery(sql).bind(params).all(rows));
+}
+
+/** fetchFirst only tightens an existing limit; the fetchOne probe replaces it so two matching rows are always seen. */
+function capped<Q extends { readonly node: { readonly limit?: number }; limit(count: number): Q }>(query: Q, max?: number, probe = false): Q {
+  return max === undefined ? query : query.limit(probe ? max : Math.min(query.node.limit ?? max, max));
+}
+
+function fetchOneOf(rows: Row[], from: string): Row {
+  if (rows.length === 0) throw new NoRowsError(`fetchOne(): no ${from} row matched`);
+  if (rows.length > 1) throw new TooManyRowsError(`fetchOne(): more than one ${from} row matched`);
+  return rows[0] as Row;
 }
 
 type UnionInput<R, F extends string = string> = SelectOf<R, F> | { readonly query: SelectOf<R, F> };
@@ -236,8 +230,11 @@ export interface DbxJoinStep<S extends readonly SelectItem[], Scope extends stri
 
 export interface DbxSelect<S extends readonly SelectItem[], Scope extends string, Left extends string, Refs extends string = never> {
   readonly query: SqlSelect<S, Scope, Left, Refs>;
-  innerJoin<T extends AnyTable>(table: T & NewAlias<T, Scope>): DbxJoinStep<S, Scope | AliasOf<T>, Left, Refs>;
-  leftJoin<T extends AnyTable>(table: T & NewAlias<T, Scope>): DbxJoinStep<S, Scope | AliasOf<T>, Left | AliasOf<T>, Refs>;
+  innerJoin<T extends AnyTable | AnyDerivedTable>(table: JoinSource<T, Scope>): DbxJoinStep<S, Scope | SourceAlias<T>, Left, Refs | OuterOf<T>>;
+  leftJoin<T extends AnyTable | AnyDerivedTable>(
+    table: JoinSource<T, Scope>,
+  ): DbxJoinStep<S, Scope | SourceAlias<T>, Left | SourceAlias<T>, Refs | OuterOf<T>>;
+  crossJoin<T extends AnyTable | AnyDerivedTable>(table: JoinSource<T, Scope>): DbxJoinStep<S, Scope | SourceAlias<T>, Left, Refs | OuterOf<T>>;
   where<X extends string = never>(condition: SqlCondition<X>): DbxSelect<S, Scope, Left, Refs | X>;
   groupBy<const G extends readonly GroupItem[]>(...items: G & GroupInScope<G, Scope>): DbxSelect<S, Scope, Left, Refs>;
   having<X extends string = never>(condition: SqlCondition<X>): DbxSelect<S, Scope, Left, Refs | X>;
@@ -252,7 +249,7 @@ export interface DbxSelect<S extends readonly SelectItem[], Scope extends string
 }
 
 export interface DbxSelectStep<S extends readonly SelectItem[]> {
-  from<T extends AnyTable>(table: T): DbxSelect<S, AliasOf<T>, never, ItemTables<S>>;
+  from<T extends AnyTable | JsonRowsSource | AnyDerivedTable>(table: T): DbxSelect<S, SourceAlias<T>, never, ItemTables<S> | OuterOf<T>>;
 }
 
 /**
@@ -266,45 +263,115 @@ export interface Dbx extends SqlWriteStart {
 
 const unionMember = (input: UnionInput<unknown>): SelectOf<unknown> => ("query" in input ? input.query : input);
 
-function wrapCompound(app: JsvmApp, query: AnySqlCompound): DbxCompound<unknown, string> {
-  const capped = (max?: number, probe = false) =>
-    max === undefined ? query : query.limit(probe ? max : Math.min(query.node.limit ?? max, max));
-  return Object.freeze({
-    query,
-    union: (other: UnionInput<unknown>) => wrapCompound(app, query.union(unionMember(other))),
-    unionAll: (other: UnionInput<unknown>) => wrapCompound(app, query.unionAll(unionMember(other))),
-    limit: (count: number) => wrapCompound(app, query.limit(count)),
-    offset: (count: number) => wrapCompound(app, query.offset(count)),
-    ...fetchers((max, probe) => runCompound(app, capped(max, probe).node), query.node.first.from.name),
-  }) as unknown as DbxCompound<unknown, string>;
+// The target and dbx sit under symbols so the shared methods reach them without making them enumerable builder fields.
+const APP = Symbol("app");
+const DBX = Symbol("dbx");
+
+interface CompoundState {
+  readonly [APP]: Target;
+  readonly query: AnySqlCompound;
 }
 
-function wrap(app: JsvmApp, dbx: JsvmDbx, query: AnySqlSelect): DbxSelect<readonly SelectItem[], string, string, string> {
-  const capped = (max?: number, probe = false) =>
-    max === undefined ? query : query.limit(probe ? max : Math.min(query.node.limit ?? max, max));
-  const join = (step: { on(condition: SqlCondition): AnySqlSelect }) =>
-    Object.freeze({ on: (condition: SqlCondition) => wrap(app, dbx, step.on(condition)) });
-  return Object.freeze({
-    query,
-    innerJoin: (table: AnyTable) => join(query.innerJoin(table as never)),
-    leftJoin: (table: AnyTable) => join(query.leftJoin(table as never)),
-    where: (condition: SqlCondition) => wrap(app, dbx, query.where(condition)),
-    groupBy: (...items: GroupItem[]) => wrap(app, dbx, query.groupBy(...(items as never[]))),
-    having: (condition: SqlCondition) => wrap(app, dbx, query.having(condition)),
-    orderBy: (...sorts: Sort[]) => wrap(app, dbx, query.orderBy(...(sorts as Sort<string>[]))),
-    limit: (count: number) => wrap(app, dbx, query.limit(count)),
-    offset: (count: number) => wrap(app, dbx, query.offset(count)),
-    union: (other: UnionInput<unknown>) => wrapCompound(app, query.union(unionMember(other) as never) as AnySqlCompound),
-    unionAll: (other: UnionInput<unknown>) => wrapCompound(app, query.unionAll(unionMember(other) as never) as AnySqlCompound),
-    ...fetchers((max, probe) => runSelect(app, dbx, capped(max, probe).node), query.node.from.name),
-  }) as unknown as DbxSelect<readonly SelectItem[], string, string, string>;
+const compoundMethods = {
+  union(this: CompoundState, other: UnionInput<unknown>) {
+    return wrapCompound(this[APP], this.query.union(unionMember(other)));
+  },
+  unionAll(this: CompoundState, other: UnionInput<unknown>) {
+    return wrapCompound(this[APP], this.query.unionAll(unionMember(other)));
+  },
+  limit(this: CompoundState, count: number) {
+    return wrapCompound(this[APP], this.query.limit(count));
+  },
+  offset(this: CompoundState, count: number) {
+    return wrapCompound(this[APP], this.query.offset(count));
+  },
+  fetch(this: CompoundState) {
+    return runCompound(this[APP], this.query.node);
+  },
+  fetchFirst(this: CompoundState) {
+    return runCompound(this[APP], capped(this.query, 1).node)[0] ?? null;
+  },
+  fetchOne(this: CompoundState) {
+    return fetchOneOf(runCompound(this[APP], capped(this.query, 2, true).node), this.query.node.first.from.name);
+  },
+};
+
+function wrapCompound(app: Target, query: AnySqlCompound): DbxCompound<unknown, string> {
+  return Object.freeze(Object.assign(Object.create(compoundMethods) as object, { [APP]: app, query })) as unknown as DbxCompound<unknown, string>;
 }
 
-export function createDbx(app: JsvmApp, dbx: JsvmDbx): Dbx {
-  const start = (begin: (...items: SelectItem[]) => { from(table: AnyTable): unknown }) => (...items: SelectItem[]) =>
-    Object.freeze({ from: (table: AnyTable) => wrap(app, dbx, begin(...items).from(table) as AnySqlSelect) });
+interface SelectState {
+  readonly [APP]: Target;
+  readonly [DBX]: JsvmDbx;
+  readonly query: AnySqlSelect;
+}
+
+const join = (state: SelectState, step: { on(condition: SqlCondition): AnySqlSelect }) =>
+  Object.freeze({ on: (condition: SqlCondition) => wrap(state[APP], state[DBX], step.on(condition)) });
+
+const selectMethods = {
+  innerJoin(this: SelectState, table: AnyTable) {
+    return join(this, this.query.innerJoin(table as never));
+  },
+  leftJoin(this: SelectState, table: AnyTable) {
+    return join(this, this.query.leftJoin(table as never));
+  },
+  crossJoin(this: SelectState, table: AnyTable) {
+    return join(this, this.query.crossJoin(table as never));
+  },
+  where(this: SelectState, condition: SqlCondition) {
+    return wrap(this[APP], this[DBX], this.query.where(condition));
+  },
+  groupBy(this: SelectState, ...items: GroupItem[]) {
+    return wrap(this[APP], this[DBX], this.query.groupBy(...(items as never[])));
+  },
+  having(this: SelectState, condition: SqlCondition) {
+    return wrap(this[APP], this[DBX], this.query.having(condition));
+  },
+  orderBy(this: SelectState, ...sorts: Sort[]) {
+    return wrap(this[APP], this[DBX], this.query.orderBy(...(sorts as Sort<string>[])));
+  },
+  limit(this: SelectState, count: number) {
+    return wrap(this[APP], this[DBX], this.query.limit(count));
+  },
+  offset(this: SelectState, count: number) {
+    return wrap(this[APP], this[DBX], this.query.offset(count));
+  },
+  union(this: SelectState, other: UnionInput<unknown>) {
+    return wrapCompound(this[APP], this.query.union(unionMember(other) as never) as AnySqlCompound);
+  },
+  unionAll(this: SelectState, other: UnionInput<unknown>) {
+    return wrapCompound(this[APP], this.query.unionAll(unionMember(other) as never) as AnySqlCompound);
+  },
+  fetch(this: SelectState) {
+    return runSelect(this[APP], this[DBX], this.query.node);
+  },
+  fetchFirst(this: SelectState) {
+    return runSelect(this[APP], this[DBX], this.query.node, 1)[0] ?? null;
+  },
+  fetchOne(this: SelectState) {
+    return fetchOneOf(runSelect(this[APP], this[DBX], this.query.node, 2, true), this.query.node.from.name);
+  },
+};
+
+function wrap(app: Target, dbx: JsvmDbx, query: AnySqlSelect): DbxSelect<readonly SelectItem[], string, string, string> {
+  return Object.freeze(Object.assign(Object.create(selectMethods) as object, { [APP]: app, [DBX]: dbx, query })) as unknown as DbxSelect<
+    readonly SelectItem[],
+    string,
+    string,
+    string
+  >;
+}
+
+type Begin = (...items: SelectItem[]) => { from(table: AnyTable | JsonRowsSource | AnyDerivedTable): unknown };
+
+export function createDbx(app: JsvmDbApp, dbx: JsvmDbx, options?: DbxOptions): Dbx {
   const writes = createWriteStart(compileWrite, ({ sql, params }) => {
     app.db().newQuery(sql).bind(params).execute();
   });
-  return Object.freeze({ ...writes, select: start(sqlSelect as never), selectDistinct: start(sqlSelectDistinct as never) }) as unknown as Dbx;
+  const target: Target = Object.freeze({ app, helpers: options?.helpers ?? {} });
+  // Closures, so `const { select } = createDbx(...)` works like the destructured write starts.
+  const start = (begin: Begin) => (...items: SelectItem[]) =>
+    Object.freeze({ from: (table: AnyTable | JsonRowsSource | AnyDerivedTable) => wrap(target, dbx, begin(...items).from(table) as AnySqlSelect) });
+  return Object.freeze(Object.assign({ select: start(sqlSelect as Begin), selectDistinct: start(sqlSelectDistinct as Begin) }, writes)) as unknown as Dbx;
 }

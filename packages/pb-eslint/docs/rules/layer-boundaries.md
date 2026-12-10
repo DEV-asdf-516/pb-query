@@ -18,8 +18,13 @@ part of `configs.strict` because it needs options.
   directory. A file belongs to the first layer whose pattern matches.
 - `allow`: which layers each layer may import from. Imports within the same layer are always allowed.
 - `dbAccess`: layers that may call JSVM app database methods (`db`, `recordQuery`, `runInTransaction`, `find*`,
-  `count*`, `save*`, `delete*`). When omitted, database access is not restricted. JS SDK calls go through the
-  Record API rather than the database and are not counted.
+  `count*`, `save*`, `delete*`) or run pb-query adapters (`fetch`, `fetchFirst`, `fetchOne`, `fetchAll`,
+  `fetchPage` on `createDbx`, `createRecords` and `createRecordSql` from `pb-query/jsvm`, `createDbx` `execute()`,
+  `create`/`update`/`delete` of the JSVM Record adapter, and the terminals of `createRecords` from `pb-query/sdk`:
+  `fetch`, `fetchFirst`, `fetchOne`, `fetchAll`, `fetchPage`, `getOne`, `create`, `update`, `delete`). Building a
+  query without a terminal is not access. Apps include function parameters recognised through the `pb-eslint`
+  settings or pb-query types (see the README). When omitted, database access is not restricted. Calls on a plain
+  `pocketbase` JS SDK client are not counted.
 
 ```js
 {

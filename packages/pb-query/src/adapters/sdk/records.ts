@@ -1,4 +1,4 @@
-import { NoRowsError, TooManyRowsError } from "../../ast/errors.js";
+import { NoRowsError, PbQueryError, TooManyRowsError } from "../../ast/errors.js";
 import { compileRecordQuery } from "../../compiler/record.js";
 import type { RecordCondition } from "../../dsl/conditions.js";
 import type { Sort } from "../../dsl/field.js";
@@ -24,6 +24,25 @@ export interface SdkListOptions {
   skipTotal?: boolean;
 }
 
+export interface SdkOneOptions {
+  fields?: string;
+  expand?: string;
+}
+
+export interface SdkPageOptions {
+  /** Passed to getList: true skips the count query, and the SDK then reports totalItems and totalPages as -1. */
+  skipTotal?: boolean;
+}
+
+type CollectionKeys<C> = Exclude<keyof C, typeof META> | "id";
+
+/** Request-only body fields (read by hooks): any keys except the collection's fields and id. */
+export type ExtraFields<C, X> = X & ([Extract<keyof X, CollectionKeys<C>>] extends [never] ? unknown : never);
+
+export interface SdkWriteOptions<X> {
+  extra?: X;
+}
+
 export interface SdkListResult<T> {
   page: number;
   perPage: number;
@@ -37,6 +56,7 @@ export interface SdkClient {
   collection(name: string): {
     getList(page: number, perPage: number, options: SdkListOptions): Promise<SdkListResult<unknown>>;
     getFullList(options: SdkListOptions): Promise<unknown[]>;
+    getOne(id: string, options: SdkOneOptions): Promise<unknown>;
     create(body: Record<string, unknown>): Promise<unknown>;
     update(id: string, body: Record<string, unknown>): Promise<unknown>;
     delete(id: string): Promise<unknown>;
@@ -53,7 +73,9 @@ export interface AsyncRecordQuery<C extends AnyRecordCollection, S extends reado
     options?: ExpandOptions<F, X>,
   ): AsyncRecordQuery<C, S, E & ExpandOf<F, X>>;
   orderBy(...sorts: Sort<AliasOf<C>>[]): AsyncRecordQuery<C, S, E>;
-  fetchPage(page: number, perPage: number): Promise<SdkListResult<Item<C, S, E>>>;
+  fetchPage(page: number, perPage: number, options?: SdkPageOptions): Promise<SdkListResult<Item<C, S, E>>>;
+  /** The record by id with the query's fields and expand; queries with where() or orderBy() are rejected. */
+  getOne(id: string): Promise<Item<C, S, E>>;
   fetchAll(): Promise<Item<C, S, E>[]>;
   fetchFirst(): Promise<Item<C, S, E> | null>;
   fetchOne(): Promise<Item<C, S, E>>;
@@ -64,8 +86,17 @@ export interface AsyncRecords {
     ...fields: S
   ): { from<C extends AnyRecordCollection>(collection: C & Within<S[number], AliasOf<C>>): AsyncRecordQuery<C, S, unknown> };
   from<C extends AnyRecordCollection>(collection: C): AsyncRecordQuery<C, undefined, unknown>;
-  create<C extends WritableCollection>(collection: C, data: CreateOf<C>): Promise<ReadOf<C>>;
-  update<C extends WritableCollection>(collection: C, id: string, data: UpdateOf<C>): Promise<ReadOf<C>>;
+  create<C extends WritableCollection, const X extends Record<string, unknown> = Record<never, never>>(
+    collection: C,
+    data: CreateOf<C>,
+    options?: SdkWriteOptions<ExtraFields<C, X>>,
+  ): Promise<ReadOf<C>>;
+  update<C extends WritableCollection, const X extends Record<string, unknown> = Record<never, never>>(
+    collection: C,
+    id: string,
+    data: UpdateOf<C>,
+    options?: SdkWriteOptions<ExtraFields<C, X>>,
+  ): Promise<ReadOf<C>>;
   delete<C extends WritableCollection>(collection: C, id: string): Promise<void>;
 }
 
@@ -86,9 +117,20 @@ function wrap(pb: SdkClient, query: AnyQuery): AsyncRecordQuery<AnyRecordCollect
     where: (condition: RecordCondition) => wrap(pb, query.where(condition)),
     expand: (relation: never, options?: never) => wrap(pb, query.expand(relation, options) as AnyQuery),
     orderBy: (...sorts: Sort[]) => wrap(pb, query.orderBy(...(sorts as Sort<never>[]))),
-    fetchPage: (page: number, perPage: number) => {
+    fetchPage: (page: number, perPage: number, pageOptions?: SdkPageOptions) => {
       const { service, options } = compiled();
+      if (pageOptions?.skipTotal !== undefined) options.skipTotal = pageOptions.skipTotal;
       return service.getList(page, perPage, options);
+    },
+    getOne: (id: string) => {
+      if (query.node.where.kind !== "empty" || query.node.sort.length > 0) {
+        throw new PbQueryError("getOne(): the record is chosen by id; remove where() and orderBy()");
+      }
+      const { service, options } = compiled();
+      const one: SdkOneOptions = {};
+      if (options.fields !== undefined) one.fields = options.fields;
+      if (options.expand !== undefined) one.expand = options.expand;
+      return service.getOne(id, one);
     },
     fetchAll: () => {
       const { service, options } = compiled();
@@ -109,14 +151,26 @@ function wrap(pb: SdkClient, query: AnyQuery): AsyncRecordQuery<AnyRecordCollect
   }) as unknown as AsyncRecordQuery<AnyRecordCollection, undefined, unknown>;
 }
 
+/** The request body: data plus request-only extra fields, none of which may be a field of the collection or id. */
+function body(collection: WritableCollection, data: Record<string, unknown>, options?: SdkWriteOptions<Record<string, unknown>>) {
+  const extra = options?.extra ?? {};
+  const fields = collection[META].fields;
+  for (const key of Object.keys(extra)) {
+    if (key === "id" || Object.prototype.hasOwnProperty.call(fields, key)) throw new PbQueryError(`extra field ${key} is a field of ${collection[META].name}; pass it in data`);
+  }
+  return { ...data, ...extra };
+}
+
 export function createRecords(pb: SdkClient): AsyncRecords {
   const start = recordQuery();
   return Object.freeze({
     select: (...fields: AnyField[]) =>
       Object.freeze({ from: (collection: AnyRecordCollection) => wrap(pb, start.select(...fields).from(collection as never) as AnyQuery) }),
     from: (collection: AnyRecordCollection) => wrap(pb, start.from(collection) as AnyQuery),
-    create: (collection: WritableCollection, data: Record<string, unknown>) => pb.collection(collection[META].name).create(data),
-    update: (collection: WritableCollection, id: string, data: Record<string, unknown>) => pb.collection(collection[META].name).update(id, data),
+    create: (collection: WritableCollection, data: Record<string, unknown>, options?: SdkWriteOptions<Record<string, unknown>>) =>
+      pb.collection(collection[META].name).create(body(collection, data, options)),
+    update: (collection: WritableCollection, id: string, data: Record<string, unknown>, options?: SdkWriteOptions<Record<string, unknown>>) =>
+      pb.collection(collection[META].name).update(id, body(collection, data, options)),
     delete: async (collection: WritableCollection, id: string) => {
       await pb.collection(collection[META].name).delete(id);
     },

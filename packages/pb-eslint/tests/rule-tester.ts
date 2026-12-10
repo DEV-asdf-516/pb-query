@@ -31,4 +31,26 @@ export const typedTester = new RuleTester({
   },
 });
 
+export const pbQueryFixturesDir = fileURLToPath(new URL("./fixtures/pbq/", import.meta.url));
+export const pbQueryTypedFile = `${pbQueryFixturesDir}file.ts`;
+
+/** Type-aware linting where pb-query/jsvm resolves to declarations inside a pb-query package directory. */
+export const pbQueryTypedTester = new RuleTester({
+  languageOptions: {
+    parser: tsParser,
+    parserOptions: { project: "./tsconfig.json", tsconfigRootDir: pbQueryFixturesDir },
+  },
+});
+
+export const pbQuerySourceFixturesDir = fileURLToPath(new URL("./fixtures/pbq-source/", import.meta.url));
+export const pbQuerySourceFile = `${pbQuerySourceFixturesDir}file.ts`;
+
+/** Type-aware linting against the public types of the workspace pb-query package itself. */
+export const pbQuerySourceTester = new RuleTester({
+  languageOptions: {
+    parser: tsParser,
+    parserOptions: { project: "./tsconfig.json", tsconfigRootDir: pbQuerySourceFixturesDir },
+  },
+});
+
 export const asRule = (rule: unknown): Rule.RuleModule => rule as Rule.RuleModule;

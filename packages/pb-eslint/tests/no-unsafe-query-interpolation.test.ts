@@ -14,6 +14,12 @@ jsvmTester.run("no-unsafe-query-interpolation", asRule(rule), {
     "other.where(`id = ${id}`); knex.select(`${col}`); repo.save(`${x}`); lib.exp(`${a}`); client.filter(`a = ${b}`);",
     // A shadowed $app is not the PocketBase app.
     "function run($app) { return $app.findRecordsByFilter('posts', `title = ${t}`); }",
+    // Identifier sinks accept literals and consts holding a validated column or table.column name.
+    '$app.db().select(`p.${"title"}`, "id").andSelect("p." + "created").from(POSTS).all(rows);',
+    'const COL = "title"; const SORT = COL; $app.db().select(`p.${COL}`).orderBy(`${SORT} DESC`).andOrderBy(`${"p.id"} ASC`).all(rows);',
+    'const QUALIFIED = "p.author"; $app.db().select("id").from(POSTS).groupBy(`${QUALIFIED}`).andGroupBy("p." + "team").all(rows);',
+    // Bare identifier-sink arguments follow the same rule.
+    'const COL = "title"; $app.db().select("id", COL, "p.created").from(POSTS).orderBy(COL).andOrderBy("id DESC").groupBy("p.team").all(rows);',
     // Values passed separately are not interpolation.
     `${sdk} pb.collection("posts").getFirstListItem(filterText);`,
   ],
@@ -64,6 +70,44 @@ jsvmTester.run("no-unsafe-query-interpolation", asRule(rule), {
       code: 'const sql = "SELECT id FROM posts WHERE id = " + id; const text = sql; $app.db().newQuery(text).all(rows);',
       errors: [{ messageId: "unsafeInterpolation", data: { target: "sql" } }],
     },
+    {
+      code: 'const EXPR = "lower(title)"; $app.db().select(`${EXPR} AS t`).from(POSTS).all(rows);',
+      errors: [{ messageId: "unsafeInterpolation", data: { target: "sql" } }],
+    },
+    {
+      code: 'routerAdd("GET", "/x", (e) => { const sort = e.request.url.query().get("sort"); e.app.db().select("id").from(POSTS).orderBy(`${sort} ASC`).all(rows); });',
+      errors: [{ messageId: "unsafeInterpolation" }],
+    },
+    {
+      code: "function list(col) { return $app.db().select(\"id\").andSelect(`p.${col}`).from(POSTS).all(rows); }",
+      errors: [{ messageId: "unsafeInterpolation" }],
+    },
+    {
+      code: '$app.db().select("id").from(POSTS).andOrderBy("p." + pick()).groupBy(`${col()}`).andGroupBy("x" + other).all(rows);',
+      errors: [{ messageId: "unsafeInterpolation" }, { messageId: "unsafeInterpolation" }, { messageId: "unsafeInterpolation" }],
+    },
+    {
+      code: 'routerAdd("GET", "/x", (e) => { const requestSort = e.request.url.query().get("sort"); e.app.db().select("id").from(POSTS).orderBy(requestSort).all(rows); });',
+      errors: [{ messageId: "unsafeInterpolation", data: { target: "sql" } }],
+    },
+    {
+      code: "function list(makeColumn) { return $app.db().select(makeColumn()).from(POSTS).all(rows); }",
+      errors: [{ messageId: "unsafeInterpolation" }],
+    },
+    {
+      code: 'const EXPR = "lower(title)"; $app.db().select("id").andSelect(EXPR).from(POSTS).groupBy(EXPR).andGroupBy(EXPR).andOrderBy(EXPR).all(rows);',
+      errors: [
+        { messageId: "unsafeInterpolation" },
+        { messageId: "unsafeInterpolation" },
+        { messageId: "unsafeInterpolation" },
+        { messageId: "unsafeInterpolation" },
+      ],
+    },
+    {
+      // A validated-identifier const only counts in identifier sinks.
+      code: 'const COL = "title"; $app.db().select("id").from(POSTS).where(`${COL} = 1`).all(rows);',
+      errors: [{ messageId: "unsafeInterpolation" }],
+    },
   ],
 });
 
@@ -71,10 +115,33 @@ typedTester.run("no-unsafe-query-interpolation (type-aware)", asRule(rule), {
   valid: [
     {
       filename: typedFile,
+      code: 'declare const col: "title" | "p.created"; $app.db().select(col).orderBy(col).groupBy(col).all(rows);',
+    },
+    {
+      filename: typedFile,
       code: `${sdk} declare const limit: 10 | 20; pb.filter(\`score > \${limit}\`);`,
+    },
+    {
+      filename: typedFile,
+      code: 'declare const col: "title" | "p.created"; declare function nameOf(): "posts"; $app.db().select(`${nameOf()}.${col}`).orderBy(`${col} DESC`).all(rows);',
     },
   ],
   invalid: [
+    {
+      filename: typedFile,
+      code: 'declare const col: string; $app.db().select("id").orderBy(col).all(rows);',
+      errors: [{ messageId: "unsafeInterpolation" }],
+    },
+    {
+      filename: typedFile,
+      code: 'declare const col: "title" | "lower(title)"; $app.db().select("id").orderBy(`${col} DESC`).all(rows);',
+      errors: [{ messageId: "unsafeInterpolation" }],
+    },
+    {
+      filename: typedFile,
+      code: 'declare const col: string; $app.db().select(`p.${col}`).all(rows);',
+      errors: [{ messageId: "unsafeInterpolation" }],
+    },
     {
       // String literal types are never exempt: even operator-free members can change the statement.
       filename: typedFile,

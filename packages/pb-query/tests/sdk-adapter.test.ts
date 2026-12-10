@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { NoRowsError, TooManyRowsError } from "../src/index.js";
-import { createRecords, type SdkClient, type SdkListOptions, type SdkListResult } from "../src/sdk.js";
+import { NoRowsError, PbQueryError, TooManyRowsError } from "../src/index.js";
+import { createRecords, type SdkClient, type SdkListOptions, type SdkListResult, type SdkOneOptions } from "../src/sdk.js";
 import { POSTS } from "./record-fixture.js";
 
 function stubClient(items: unknown[], failure?: Error) {
@@ -19,6 +19,11 @@ function stubClient(items: unknown[], failure?: Error) {
       getFullList: async (options: SdkListOptions) => {
         calls.push(["getFullList", name, options]);
         return items;
+      },
+      getOne: async (id: string, options: SdkOneOptions) => {
+        calls.push(["getOne", name, id, options]);
+        if (failure) throw failure;
+        return { id };
       },
       create: async (body: Record<string, unknown>) => {
         calls.push(["create", name, body]);
@@ -39,6 +44,74 @@ function stubClient(items: unknown[], failure?: Error) {
 }
 
 describe("createRecords (SDK)", () => {
+  it("getOne passes only the query's fields and expand, rejects where/orderBy and propagates SDK errors", async () => {
+    const { pb, calls } = stubClient([]);
+    expect(await createRecords(pb).select(POSTS.id, POSTS.title).from(POSTS).expand(POSTS.author).getOne("p1")).toEqual({ id: "p1" });
+    expect(await createRecords(pb).from(POSTS).getOne("p2")).toEqual({ id: "p2" });
+    expect(calls).toEqual([
+      ["getOne", "posts", "p1", { fields: "id,title,expand.author", expand: "author" }],
+      ["getOne", "posts", "p2", {}],
+    ]);
+    expect(() => createRecords(pb).from(POSTS).where(POSTS.title.eq("x")).getOne("p1")).toThrow(PbQueryError);
+    expect(() => createRecords(pb).from(POSTS).orderBy(POSTS.id.asc()).getOne("p1")).toThrow(PbQueryError);
+    const missing = Object.assign(new Error("The requested resource wasn't found."), { status: 404 });
+    await expect(createRecords(stubClient([], missing).pb).from(POSTS).getOne("nope")).rejects.toBe(missing);
+  });
+
+  it("fetchPage passes skipTotal only when given and returns the SDK totals as received", async () => {
+    const { pb, calls } = stubClient([{ id: "a" }]);
+    await createRecords(pb).from(POSTS).fetchPage(1, 5, { skipTotal: true });
+    await createRecords(pb).from(POSTS).fetchPage(1, 5, { skipTotal: false });
+    await createRecords(pb).from(POSTS).fetchPage(1, 5);
+    expect(calls.map((call) => call[4])).toEqual([{ skipTotal: true }, { skipTotal: false }, {}]);
+  });
+
+  it("merges request-only extra fields into create and update bodies and rejects collection fields and id", async () => {
+    const { pb, calls } = stubClient([]);
+    await createRecords(pb).create(POSTS, { title: "t" }, { extra: { reason: "import" } });
+    await createRecords(pb).update(POSTS, "p1", { score: 2 }, { extra: { reason: "fix", attempt: 2 } });
+    expect(calls).toEqual([
+      ["create", "posts", { title: "t", reason: "import" }],
+      ["update", "posts", "p1", { score: 2, reason: "fix", attempt: 2 }],
+    ]);
+    expect(() => createRecords(pb).update(POSTS, "p1", {}, { extra: { title: "x" } as never })).toThrow(PbQueryError);
+    expect(() => createRecords(pb).create(POSTS, { title: "t" }, { extra: { id: "forced" } as never })).toThrow(PbQueryError);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("accepts request-only keys that exist on Object.prototype", async () => {
+    const { pb, calls } = stubClient([]);
+    await createRecords(pb).create(POSTS, { title: "t" }, { extra: { toString: "hook-value" } });
+    expect(calls).toEqual([["create", "posts", { title: "t", toString: "hook-value" }]]);
+  });
+
+  it("sends an own __proto__ extra key as a body field and keeps the body's prototype", async () => {
+    const { pb, calls } = stubClient([]);
+    const extra = JSON.parse('{"__proto__":{"polluted":true}}') as Record<string, unknown>;
+    await createRecords(pb).create(POSTS, { title: "t" }, { extra });
+    await createRecords(pb).update(POSTS, "p1", { score: 2 }, { extra });
+    const bodies = calls.map((call) => call[call.length - 1] as Record<string, unknown>);
+    expect(bodies.map((body) => JSON.stringify(body))).toEqual(['{"title":"t","__proto__":{"polluted":true}}', '{"score":2,"__proto__":{"polluted":true}}']);
+    for (const body of bodies) {
+      expect(Object.getPrototypeOf(body)).toBe(Object.prototype);
+      expect(body.polluted).toBeUndefined();
+    }
+  });
+
+  it("keeps an own __proto__ key of data as a body field without changing the body's prototype", async () => {
+    const { pb, calls } = stubClient([]);
+    const data = JSON.parse('{"title":"t","__proto__":{"polluted":true}}') as { title: string };
+    await createRecords(pb).create(POSTS, data);
+    await createRecords(pb).update(POSTS, "p1", data, { extra: { reason: "fix" } });
+    for (const call of calls) {
+      const body = call[call.length - 1] as Record<string, unknown>;
+      expect(Object.getPrototypeOf(body)).toBe(Object.prototype);
+      expect(Object.keys(body)).toContain("__proto__");
+      expect(body.polluted).toBeUndefined();
+    }
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
   it("fetchPage makes one getList call with filter, sort, fields and expand and returns the native result", async () => {
     const { pb, calls } = stubClient([{ id: "a" }, { id: "b" }]);
     const result = await createRecords(pb)

@@ -5,12 +5,14 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { main } from "../src/cli.js";
-import { checkSchemaModule, generateSchemaModule } from "../src/codegen.js";
+import { checkSchemaModule, generateSchemaModule, normalizeSchema } from "../src/codegen.js";
 
 type Json = Record<string, unknown>;
 type Collection = Json & { name: string; id: string; fields: Json[] };
 
 const fixturePath = fileURLToPath(new URL("./fixtures/pb_schema.json", import.meta.url));
+const exportAPath = fileURLToPath(new URL("./fixtures/pb_schema.export-a.json", import.meta.url));
+const exportBPath = fileURLToPath(new URL("./fixtures/pb_schema.export-b.json", import.meta.url));
 const expected = readFileSync(new URL("./fixtures/pb_schema.generated.txt", import.meta.url), "utf8");
 const srcIndex = fileURLToPath(new URL("../src/index.ts", import.meta.url));
 const tempDirs: string[] = [];
@@ -125,6 +127,26 @@ export const e: MembersExpand = { pinned: { title: "" } as never };
     expect(typecheck({ "schema.ts": code, "consumer.ts": consumer })).toEqual([]);
   });
 
+  it("marks relations with a single-column UNIQUE index as unique, so their back-relation expands to one record", () => {
+    const schema = fixture();
+    const comments = find(schema, "comments");
+    comments.indexes = [
+      "CREATE UNIQUE INDEX `idx_comments_post` ON `comments` (`post`)",
+      "CREATE UNIQUE INDEX `idx_comments_pair` ON `comments` (`author`, `message`)",
+    ];
+    const result = generateSchemaModule(schema);
+    expect(result.ok).toBe(true);
+    const code = (result as { code: string }).code;
+    expect(code).toContain('"post": pbq.f.relation<PostsRecord, "posts", { readonly required: true; readonly unique: true }>("posts", { required: true, unique: true })');
+    expect(code).toMatch(/"author": pbq\.f\.relation<MembersRecord, "members">\("members"\)/);
+    expect(code).toContain('pbq.DefInfo<"relation", string, false, false, true, false, "posts", PostsRecord, false, true>');
+    const consumer = `
+import { COMMENTS } from "./schema.js";
+COMMENTS.post.eq("p1");
+`;
+    expect(typecheck({ "schema.ts": code, "consumer.ts": consumer })).toEqual([]);
+  });
+
   it("checkSchemaModule passes for current output and fails after a field is added or removed", () => {
     expect(checkSchemaModule(fixture(), expected)).toEqual({ ok: true, diagnostics: [] });
     const added = fixture();
@@ -196,5 +218,48 @@ describe("pb-query CLI", () => {
     expect(code).toContain('export const LEGACY_TEAMS: pbq.RecordCollection<"Teams", "base"');
     expect(code).toContain('export const TEAMS: pbq.RecordCollection<"teams", "base"');
     expect(typecheck({ "schema.ts": code })).toEqual([]);
+  });
+
+  it("normalizes two exports of one schema to byte-identical files that generate identical modules", async () => {
+    const dir = tempDir();
+    const [normalizedA, normalizedB, moduleA, moduleB] = ["a.json", "b.json", "a.ts", "b.ts"].map((name) => join(dir, name)) as [string, string, string, string];
+    expect(await runCli(["normalize", "--schema", exportAPath, "--out", normalizedA])).toEqual({ code: 0, stderr: "" });
+    expect(await runCli(["normalize", "--schema", exportBPath, "--out", normalizedB])).toEqual({ code: 0, stderr: "" });
+    const normalized = readFileSync(normalizedA, "utf8");
+    expect(readFileSync(normalizedB, "utf8")).toBe(normalized);
+    expect(normalized).toBe(readFileSync(fixturePath, "utf8"));
+    expect(normalized).not.toMatch(/"(created|updated)":/);
+
+    expect(await runCli(["generate", "--schema", normalizedA, "--out", moduleA])).toEqual({ code: 0, stderr: "" });
+    expect(await runCli(["generate", "--schema", normalizedB, "--out", moduleB])).toEqual({ code: 0, stderr: "" });
+    expect(readFileSync(moduleB, "utf8")).toBe(readFileSync(moduleA, "utf8"));
+    expect(readFileSync(moduleA, "utf8")).toBe(expected);
+    expect(await runCli(["check", "--schema", normalizedB, "--out", moduleA])).toEqual({ code: 0, stderr: "" });
+    expect(readFileSync(moduleA, "utf8")).toBe(expected);
+  });
+
+  it("keeps everything but collection-level created/updated and the collection order", () => {
+    const input = [
+      { name: "b", updated: "2026", fields: [{ name: "z", created: "kept" }, { name: "a" }], indexes: ["2", "1"], created: "2026", listRule: null },
+      { created: "x", name: "a", id: "1" },
+    ];
+    expect(normalizeSchema(input)).toEqual({
+      ok: true,
+      json: `${JSON.stringify([{ name: "a", id: "1" }, { name: "b", fields: [{ name: "z", created: "kept" }, { name: "a" }], indexes: ["2", "1"], listRule: null }], null, 2)}\n`,
+    });
+  });
+
+  it.each([
+    ["non-array input", { collections: [] }, "<schema>: malformed input"],
+    ["entry without a name", [{ id: "x" }], "collections[0]: malformed collection entry"],
+  ] as const)("normalize rejects %s with a diagnostic and writes nothing", async (_, schema, message) => {
+    const dir = tempDir();
+    const schemaPath = join(dir, "export.json");
+    const out = join(dir, "normalized.json");
+    writeFileSync(schemaPath, JSON.stringify(schema));
+    const result = await runCli(["normalize", "--schema", schemaPath, "--out", out]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain(message);
+    expect(existsSync(out)).toBe(false);
   });
 });

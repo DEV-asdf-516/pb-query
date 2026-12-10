@@ -1,5 +1,13 @@
 import rule from "../src/rules/no-unsafe-bulk-write.js";
+import { expect, it } from "vitest";
 import { asRule, jsvmTester } from "./rule-tester.js";
+
+it("dynamicCondition recommends bound $dbx.exp params or pb-query builders, not $dbx.hashExp alone", () => {
+  const message = rule.meta.messages.dynamicCondition;
+  expect(message).toMatch(/\$dbx\.exp text with bound \{:params\}/);
+  expect(message).toMatch(/pb-query update\/delete builder/);
+  expect(message).not.toMatch(/hashExp/);
+});
 
 jsvmTester.run("no-unsafe-bulk-write", asRule(rule), {
   valid: [
