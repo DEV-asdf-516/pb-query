@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { FIXTURES } from "../src/fixtures.js";
+import { FIXTURES, SELECT_STAGED } from "../src/fixtures.js";
 import { buildVariants, checkPass, compareSignatures, parseVariants, startScale, type CheckCell, type Server } from "../src/harness.js";
 
 const VARIANTS = ["0.1.0", "worktree", "vanilla-native", "vanilla-plain"];
@@ -10,6 +10,7 @@ const PRE_FIX_STATEMENTS: Record<string, string> = {
   // DES-015: create() now finds the collection with findCachedCollectionByNameOrId (no _collections SELECT); 0.1.0 still queries it.
   "0.1.0 record-create": "one extra _collections SELECT",
 };
+const NEXT = new Set(FIXTURES.filter((fixture) => fixture.since === "next").map((fixture) => fixture.id));
 const COMPARED = FIXTURES.filter((fixture) => fixture.kind !== "stage" && fixture.kind !== "floor").map((fixture) => fixture.id);
 
 describe("perf fixtures: pb-query and vanilla dbx are equivalent on PocketBase 0.40.6 (small scale, no timing)", () => {
@@ -61,7 +62,7 @@ describe("perf fixtures: pb-query and vanilla dbx are equivalent on PocketBase 0
 
   it("lists the fixtures 0.1.0 cannot express and marks its nullable results as differing, not equal", () => {
     const unsupported = COMPARED.filter((fixture) => cell(fixture, "0.1.0").status === "unsupported");
-    expect(unsupported).toEqual(FIXTURES.filter((fixture) => fixture.since === "next").map((fixture) => fixture.id));
+    expect(unsupported).toEqual(COMPARED.filter((fixture) => NEXT.has(fixture)));
     const differing = COMPARED.filter((fixture) => {
       const actual = cell(fixture, "0.1.0");
       return actual.status === "ok" && compareSignatures(actual.result, cell(fixture, "vanilla-plain").result).status === "differing";
@@ -96,14 +97,39 @@ describe("perf fixtures: pb-query and vanilla dbx are equivalent on PocketBase 0
     expect(cell("json-rows-insert-7", "vanilla-plain").statements).toEqual(cell("json-rows-insert-7", "worktree").statements);
   });
 
+  it("runs views-20 as two statements with the rows and plans of vanilla in 0.1.0 and the working tree", () => {
+    const vanilla = cell("views-20", "vanilla-plain");
+    expect(vanilla.statements).toHaveLength(2);
+    for (const variant of PB_QUERY) {
+      const actual = cell("views-20", variant);
+      expect(actual.statements, variant).toHaveLength(2);
+      expect(actual.plans, variant).toEqual(vanilla.plans);
+      expect(compareSignatures(actual.result, vanilla.result), variant).toEqual({ status: "ok" });
+    }
+    expect((vanilla.result as { items: unknown[] }).items).toHaveLength(20);
+  });
+
+  it.each(SELECT_STAGED.map(({ id }) => id))("%s~exec runs the compiled statements of the full fixture into the same scan models", (fixture) => {
+    const exec = cell(`${fixture}~exec`, "worktree");
+    const full = cell(fixture, "worktree");
+    expect(exec.statements).toEqual(full.statements);
+    expect(exec.counters).toEqual(full.counters);
+  });
+
+  it.each(SELECT_STAGED.map(({ id }) => id))("%s~slots builds the scan shapes of both queries from the variant's own slots", (fixture) => {
+    expect(cell(`${fixture}~slots`, "worktree").result).toEqual([{ shape: { id: "", views: -0 } }, { shape: { item: "", n: 0 } }]);
+  });
+
   it("keeps stage cells pb-query only and free of extra statements", () => {
     for (const fixture of FIXTURES.filter((f) => f.kind === "stage").map((f) => f.id)) {
       expect(cell(fixture, "vanilla-native").status, fixture).toBe("unsupported");
       for (const variant of PB_QUERY) {
         const stage = cell(fixture, variant);
-        expect(stage.status, `${variant} ${fixture}`).toBe("ok");
+        const lacksApi = variant === "0.1.0" && NEXT.has(fixture);
+        expect(stage.status, `${variant} ${fixture}`).toBe(lacksApi ? "unsupported" : "ok");
+        if (lacksApi) continue;
         const full = fixture.split("~")[0] as string;
-        const executes = fixture.endsWith("~prebuilt");
+        const executes = fixture.endsWith("~prebuilt") || fixture.endsWith("~exec");
         expect(stage.statements.length, `${variant} ${fixture}`).toBe(executes ? cell(full, variant).statements.length : 0);
       }
     }

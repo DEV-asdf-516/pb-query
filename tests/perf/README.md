@@ -12,6 +12,9 @@ parameters, statement count, scan types and return shape. The fixtures use an in
 | `npm run perf -- --name <run>` | Timing run. Writes `results/<run>.json` when the run satisfies the results contract, otherwise `.build/<run>.json` with the list of problems. |
 | `npm run report -w tests/perf -- final-v2` | Renders the tables of a protocol 2 run, which holds its own `post-d1` variant, between the paired-report markers of `RESULTS.md`; checked by the spec like the row below. |
 | `npm run report -w tests/perf -- <final run> <post-d1 run>` | Renders the budget, post-D1 regression and cold tables from `results/<final run>.json` and `results/<post-d1 run>.json` and writes them between the report markers of `RESULTS.md`. The spec re-renders them and fails when `RESULTS.md` differs, so the tables are never edited by hand. |
+| `npm run report -w tests/perf -- select-final` | Renders the final tables of the select work (budget verdict, regression check, every fixture, stages, allocation) from `results/select-final.json`, `diagnostics/select-final.json` and `results/select-baseline.json` between the select-report markers of `RESULTS.md`; checked by the spec in the same way. |
+| `npm run gc -w tests/perf -- --name <run>` | GC diagnostic: collections and allocated bytes per operation from the Go GC log. Writes `diagnostics/<run>.json`; it times nothing. |
+| `npm run candidate -w tests/perf -- select-<candidate> --targets <fixtures> [--metric p50\|p95\|bytes]` | Applies the adoption rule of the select work (below) to `results/select-<candidate>.json`. |
 
 `npm run perf` options (defaults in brackets):
 
@@ -24,8 +27,10 @@ parameters, statement count, scan types and return shape. The fixtures use an in
   needed, and the file goes to `results/candidates/<run>.json`. `npm run candidate -w tests/perf -- <run> --targets <fixtures>`
   applies the adoption rule against the small-scale spread in `results/post-d1.json`. It names any non-targeted fixture to rerun
   as `<run>.rerun` before a slowdown counts (UD-006).
-- `--max-load <n>` waits before every timing trial until the one-minute load average is below `n`.
-- `--resume` continues an interrupted run with the same options from `.build/<run>.partial.json`; `--max-minutes <n>` stops
+- `--max-load <n>` waits before every timing trial until the one-minute load average is below `n`. The limit and the load average at
+  the start and end of every trial are stored in `load`, repeated trials included.
+- `--resume` continues an interrupted run with the same options from `.build/<run>.partial.json`. It refuses when the package source of a
+  variant, the harness, PocketBase, Node, the OS, the CPU or the Go settings changed, or when the partial file recorded no hashes; `--max-minutes <n>` stops
   cleanly before the next unit (a `--dev` check pass per scale, a cold trial, or one timing trial per scale) once `n` minutes have passed.
   A full default run takes about 75 minutes.
 
@@ -48,6 +53,13 @@ parameters, statement count, scan types and return shape. The fixtures use an in
 - This is timing protocol 2 (`protocol.version`). Files without a version used 1 ms `Date.now()` batches and subtracted the cost of
   resets run on already restored state, so their bulk cells still hold the difference between deleting 20 rows and deleting none.
   Cells of the two protocols must not be compared or merged; `--into` refuses it.
+- Every file records `sourceSha256` per pb-query variant (its `src/` directory), `harnessSha256` (the drivers in `src/` with the scales, the fixtures, the
+  hooks, routes and migrations, the PocketBase pin and the code that starts the server) and `goRuntime` (`GOGC`, `GOMEMLIMIT`, `GOMAXPROCS`).
+  Timing runs drop an inherited `GODEBUG`.
+- `--into` compares them, the environment and the timing settings with the file and refuses a difference before it measures anything.
+  `--re-measure "<reason>"` accepts an intended one: the `reMeasured` entry then holds the reason and the list of `differences`. Files written
+  before the hashes existed always need a reason. Every variant the file holds for a fixture must be re-measured in the same run, whatever the
+  reason, because their trials are paired.
 - A trial whose median `vanilla-plain` cell runs more than 1.25 times slower than that cell's fastest trial was slowed by the machine
   and is repeated, at most twice. The test reads vanilla cells only, so a slow pb-query result never triggers it, and every
   repeated trial is listed in `discardedTrials`.
@@ -61,18 +73,84 @@ parameters, statement count, scan types and return shape. The fixtures use an in
   `adapter-records`, and `<fixture>~chain`, `~compile`, `~prebuilt` for `pk`, `rows-100-wide`, `views-100` and `insert`.
   `stages` in the results derives chain, compile, prebuilt fetch, native execute (`vanilla-native`), conversion
   (`vanilla-plain` minus `vanilla-native`) and overhead over `vanilla-plain`. Stage cells add no query (checked by the spec).
+- Select stages: `views-2`, `views-20`, `views-100` and `views-100-json` have the cells `~chain`, `~compile`, `~slots` (the variant's own
+  projection slot analysis, the helper lookup and the scan shapes), `~exec` (both statements from SQL compiled in `prepare` into native
+  rows, no conversion) and `~prebuilt`; `~ids` builds the input. `selectStages` derives per fixture builder (`chain` - `ids`), compile
+  (`compile` - `chain`), scan preparation (`slots`), execution (`exec`) and conversion (`prebuilt` - compile - `slots` - `exec`). Every
+  figure is `measured` (one cell) or `derived` (from the cells in `from`). Scan preparation includes the check that a key is scannable.
+  Conversion is what remains, so it also holds the calls between the stages. `selectStages.*.*.cost` is the least-squares line over 2, 20 and 100 ids: the fixed
+  cost of the pair of queries and the cost per id. Scope validation of a select is a type check without a runtime stage; the checks that
+  do run (duplicate output key, duplicate join alias, limit and offset) are part of the builder.
+- A stage cell that measures a package internal imports it as `pb-query/<path in src>` (`pb-query/ast/sql`). The variant bundler resolves
+  it to the source of the variant, and a variant without it reports the cell as unsupported. The package exports nothing for this.
 - `counters` in the deterministic pass count `DynamicModel`/`arrayOf`/`null*` constructions and calls on the app, `$dbx` and native
   query builders (JSVM-to-Go boundary calls). Calls made on a transaction app inside `runInTransaction` are not counted.
 - Statuses: `ok`; `unsupported` (the variant's bundle has no such fixture, for example the post-0.1.0 API fixtures in 0.1.0 or vanilla stage cells);
   `differing` (rows differ from vanilla, for example pre-D1 nullable scans that return native values). Differing cells are
   timed but never compared as equal.
 
+## GC diagnostic
+
+`npm run gc -w tests/perf -- --name <run>` starts one server per trial with `GODEBUG=gctrace=1` and the inherited `GOGC` (100 when unset).
+Options: `--variants`, `--fixtures` [the views fixtures and their stage cells], `--trials` [5], `--operations` [4000], `--scale` [small],
+`--resume`, `--max-minutes`, `--into <file in diagnostics/>` (re-measures the chosen fixtures of an existing record with the same scale, operations, trials and `GOGC`: the new cells replace the old ones and a `reMeasured` entry records the run; other sources or another environment need `--re-measure "<reason>"`, see Protocol; `perf --into` does the same for a results file and also stores the load and the discarded trials of the run in its `reMeasured` entry). Each cell runs its operations once unmeasured and then once measured; the collections logged during that
+second request belong to it. Variants of one fixture run back to back and rotate by trial.
+
+- Bytes per operation is the sum, over consecutive collections, of the heap at the start of a collection minus the live heap after the
+  previous one, scaled to all collections of the request and divided by the operations. Go prints whole MB, so a cell needs several
+  collections: with at least 10 in every trial its figures are `measured`, otherwise `estimated`. What is allocated while a collection
+  marks counts as live and is left out, so the figures are slightly low for every variant.
+- A fixture that writes is prepared and reset once per 100 operations inside the request, so its figures hold that share of both.
+- Function-level allocation profiling is not done: it needs a PocketBase built with profiling, and the machine has no Go toolchain.
+- A record with another `GOGC` has `diagnosisOnly: true`. It may explain a result; the adoption rule rejects it, and no budget verdict uses it.
+
+## Adoption rule of the select work
+
+`npm run candidate -w tests/perf -- select-<candidate> --targets <fixtures>` reads `results/select-<candidate>.json` (small scale, variants
+`before`, `worktree`, `vanilla-native`, `vanilla-plain`) and `results/select-baseline.json`, whose `baseline` and `worktree` are the same
+source. It judges p50 and, when `diagnostics/select-<candidate>.json` exists, bytes per operation, and prints the decision that `RESULTS.md`
+records. The identical-source bytes of a fixture come from whichever `diagnostics/select-baseline*.json` holds it. `--metric` judges one metric
+only: `p50`, `p95` (individual executions) or `bytes`.
+
+- The effect of a fixture is the median over trials of `worktree` / `before` - 1. The identical-source difference is the largest such
+  difference, in either direction, between the two identical sources in one trial of the baseline run. Its price: on the full views fixtures a
+  p50 change below about 11 to 13 % is neither adopted nor reported.
+- A targeted effect smaller than the range of its own trials or than the identical-source difference needs at least 10 trials: the command
+  asks for `results/select-<candidate>.more.json` and reads both files.
+- Both variants of a pair must have the same number of trials, every value must be positive and finite, and the identical-source difference needs
+  at least 5 trials; the command fails otherwise.
+- The candidate run, its `.more` and `.rerun` files, the GC record and every re-measured cell must have the same package sources, harness and
+  environment, and the timing files the same settings; the command fails otherwise. Files without hashes are compared by the commit of
+  their variants and the difference between their bundle sizes; PERF reruns without hashes are not compared. The baseline needs one source
+  for both variants (without hashes: the same commit, and bundles that differ only by the length of the source path) and the environment and settings
+  of the candidate run, as far as it recorded them. Every record must also be on the small scale with the same row counts; GC records without
+  `scaleSettings` are compared by the name of the scale.
+- Any other fixture slower at p50 by more than its identical-source difference must be rerun as `results/select-<candidate>.rerun.json`; it
+  counts only if the rerun repeats it. A rerun of fewer than 5 trials decides nothing, and the candidate stays pending.
+- A metric passes when the median gain over the targeted fixtures is larger than their median identical-source difference, at least 80 % of
+  the targeted trials improve, and no slowdown of another fixture is repeated.
+- Adopted: either metric passes. A repeated slowdown of another fixture fails both. A target that is itself slower at p50 does not reject the
+  candidate; the command names it. Otherwise the change is withdrawn.
+
+## Final run of the select work
+
+```sh
+npm run perf -- --name select-final --variants baseline=git:56b5ec9,worktree,vanilla-native,vanilla-plain --sample-ms 5 --max-load 5
+npm run gc -w tests/perf -- --name select-final --variants baseline=git:56b5ec9,worktree,vanilla-native,vanilla-plain --fixtures <every fixture that is not a stage cell, and the stage cells of the views fixtures>
+npm run report -w tests/perf -- select-final
+```
+
+The targets for `views-100` over `vanilla-plain` are 0.200 ms at p50 and 0.500 ms at the individual p95, at both scales. The report states met or
+missed; no test asserts a duration or a met target. A fixture counts as a regression when its median paired change against `baseline` is a slowdown
+larger than the identical-source difference of `select-baseline.json`. `bulk-insert-bind`, `json-rows-insert-7` and `in-100` get their own verdict at
+p50 and at the individual p95; the lists of slower and faster fixtures compare every fixture except `noop` at p50, stage cells included.
+
 ## Adding fixtures
 
 Add the id to `src/fixtures.ts`, the vanilla version to `hooks/vanilla.ts` and the pb-query version to `hooks/pb-query.ts`.
 `hooks/pb-query.ts` is bundled for every pb-query variant, so it must only use the 0.1.0 API. Fixtures that need a newer
 API live in `hooks/pb-query-next.ts` and are marked `since: "next"` in `src/fixtures.ts`: `record-save` (`update(C, record,
-data)`), `json-rows-insert`, `json-rows-update`, `views-100-json` (skipped for sources without `inJson()`), `keyset-bounded`, `derived-count`, `cross-join`, `record-sql-read` and
+data)`), `json-rows-insert`, `json-rows-update`, `views-100-json` and its stage cells (skipped for sources without `inJson()`), the `~slots` cells, `keyset-bounded`, `derived-count`, `cross-join`, `record-sql-read` and
 `dbx-exp`. A variant whose source has `adapters/jsvm/record-sql.ts` (the last of those APIs to land) bundles
 `pb-query-next.ts`, which re-exports every `pb-query.ts` fixture; 0.1.0 and the earlier snapshots bundle `pb-query.ts` and
 report the newer fixtures as unsupported. The spec checks that exactly those fixtures are unsupported in 0.1.0 and that the
@@ -92,6 +170,8 @@ binding); the spec compares the rows both leave in the table.
 `results/` holds `baseline-0.1.0.json` (0.1.0, working tree and vanilla before the D1 fix), then `post-d1.json`, the PERF
 candidate runs under `results/candidates/` and `final.json` (0.1.0, working tree and vanilla with every fixture); these use timing protocol 1. `final-v2.json` is the current
 final run (timing protocol 2: 0.1.0, post-D1, working tree and vanilla in the same trials). `bulk-attribution`, `bulk-confirm`,
-`views-attribution` (and `-2`, `-3`), `views-loop`, `fixed-cost` and `perf4-recheck` hold the A/B runs behind its decisions, and `compact-values`, `exact-json-rows` and `plain-array` the changes after it. `RESULTS.md` summarises them. The spec rejects a results file that lacks the environment, at least 5 trials of at
+`views-attribution` (and `-2`, `-3`), `views-loop`, `fixed-cost` and `perf4-recheck` hold the A/B runs behind its decisions, and `compact-values`, `exact-json-rows` and `plain-array` the changes after it. `select-baseline.json` is the baseline of the select work: commit 56b5ec9 twice (`baseline`, `worktree`) and vanilla. The other `select-*.json` files are its candidate runs (`.more` and `.rerun` extend one), and
+`select-final.json` is its final run: 56b5ec9 (`baseline`), the final source (`worktree`) and vanilla.
+`diagnostics/` holds the GC records, apart from the timing results because they do not satisfy their contract. `RESULTS.md` summarises them. The spec rejects a results file that lacks the environment, at least 5 trials of at
 least 200 warm samples per ok cell, stage costs, plans, or a PK statement count of 1, and checks that the baseline and
 post-D1 runs were recorded before every later file.

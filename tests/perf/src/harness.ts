@@ -3,8 +3,9 @@ import { access, copyFile, mkdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { build, type Plugin } from "esbuild";
+import { build, version as esbuildVersion, type Plugin } from "esbuild";
 import { startPocketBase } from "../../integration/support/server.js";
+import { hashFiles } from "./identity.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -28,12 +29,20 @@ export const PRESETS: Record<string, string> = {
   "vanilla-plain": "vanilla",
 };
 
+/** Everything besides the package source that decides what a run measures: drivers, scales, fixtures, hooks, seeding and how the server starts. */
+const HARNESS_FILES = [
+  ...["hooks", "pb_hooks", "pb_migrations", "src/harness.ts", "src/fixtures.ts", "src/perf.ts", "src/gc.ts", "src/results.ts"].map((path) => `tests/perf/${path}`),
+  ...["pb_hooks", "pocketbase.json", "support/server.ts", "support/pocketbase-bin.ts"].map((path) => `tests/integration/${path}`),
+];
+
 export interface Variant {
   name: string;
   kind: "pb-query" | "vanilla";
   source: string;
   commit: string;
   dirty?: boolean;
+  /** Hash of the pb-query src/ directory the bundle was built from; absent for vanilla and in records written before it existed. */
+  sourceSha256?: string;
   bundleBytes: number;
 }
 
@@ -85,11 +94,21 @@ async function pbQuerySource(source: string): Promise<{ src: string; commit: str
   throw new Error(`unknown variant source ${source}`);
 }
 
+/**
+ * Resolves pb-query imports to the source of one variant. A path below an entry point (pb-query/ast/sql) is an internal a
+ * stage cell measures; a source without that file gets an empty module, so the hook can report the cell as unsupported.
+ */
 function pbQueryFrom(src: string): Plugin {
   return {
     name: "pb-query-variant",
     setup(builder) {
-      builder.onResolve({ filter: /^pb-query(\/[a-z]+)?$/ }, (args) => ({ path: join(src, `${args.path.split("/")[1] ?? "index"}.ts`) }));
+      builder.onResolve({ filter: /^pb-query(\/[a-z-]+)*$/ }, async (args) => {
+        const [, ...rest] = args.path.split("/");
+        const path = join(src, `${rest.length === 0 ? "index" : rest.join("/")}.ts`);
+        if (rest.length > 1 && !(await exists(path))) return { path: args.path, namespace: "pb-query-missing" };
+        return { path };
+      });
+      builder.onLoad({ filter: /.*/, namespace: "pb-query-missing" }, () => ({ contents: "export {};", loader: "ts" }));
     },
   };
 }
@@ -100,11 +119,12 @@ async function bundle(entry: string, outfile: string, plugins: Plugin[] = []): P
 }
 
 /** Bundles the runtime and every variant into .build/hooks, the directory handed to startPocketBase. */
-export async function buildVariants(specs: { name: string; source: string }[]): Promise<{ hooksDir: string; variants: Variant[]; runtimeBytes: number }> {
+export async function buildVariants(specs: { name: string; source: string }[]): Promise<{ hooksDir: string; variants: Variant[]; runtimeBytes: number; harnessSha256: string }> {
   const hooksDir = join(buildRoot, "hooks");
   const out = join(hooksDir, "pbperf");
   await mkdir(out, { recursive: true });
   await copyFile(join(perfRoot, "pb_hooks", "perf_routes.pb.js"), join(hooksDir, "perf_routes.pb.js"));
+  const harnessSha256 = await hashFiles(repoRoot, HARNESS_FILES, `esbuild ${esbuildVersion}`);
   const runtimeBytes = await bundle("runtime.ts", join(out, "runtime.js"));
   const variants: Variant[] = [];
   for (const spec of specs) {
@@ -118,10 +138,11 @@ export async function buildVariants(specs: { name: string; source: string }[]): 
     const resolved = await pbQuerySource(spec.source);
     // The post-0.1.0 APIs arrived together; createRecordSql is the last of them, so its file marks a source that has them all.
     const entry = (await exists(join(resolved.src, "adapters", "jsvm", "record-sql.ts"))) ? "pb-query-next.ts" : "pb-query.ts";
+    const sourceSha256 = await hashFiles(resolved.src, ["."]);
     const bytes = await bundle(entry, outfile, [pbQueryFrom(resolved.src)]);
-    variants.push({ name: spec.name, kind: "pb-query", source: spec.source, commit: resolved.commit, ...(resolved.dirty === undefined ? {} : { dirty: resolved.dirty }), bundleBytes: bytes });
+    variants.push({ name: spec.name, kind: "pb-query", source: spec.source, commit: resolved.commit, ...(resolved.dirty === undefined ? {} : { dirty: resolved.dirty }), sourceSha256, bundleBytes: bytes });
   }
-  return { hooksDir, variants, runtimeBytes };
+  return { hooksDir, variants, runtimeBytes, harnessSha256 };
 }
 
 export type Server = Awaited<ReturnType<typeof startPocketBase>>;

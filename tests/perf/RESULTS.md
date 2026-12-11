@@ -1390,3 +1390,769 @@ average 6 to 7). `before` is the source before the change. Figures are p50, smal
 - `in-20` and `in-100` meet the 0.200 ms p50 budget, `in-100` narrowly. `views-100`, `views-100-json` and `json-rows-insert-7` miss
   it, before and after the change.
 - The check that a list length is a valid array length (one check per list) was added after this run and is not measured.
+
+## select-baseline (before the select work)
+
+`results/select-baseline.json` and `diagnostics/select-baseline.json` measure the unchanged package source of commit 56b5ec9, which holds
+every change above, including the list-length check that `plain-array` did not measure. `baseline` (`git:56b5ec9`) and `worktree` are the
+same source, so their difference is noise.
+
+- Command: `npm run perf -- --name select-baseline --variants baseline=git:56b5ec9,worktree,vanilla-native,vanilla-plain --sample-ms 5 --max-load 5`,
+  in three chunks with `--resume` and `--max-minutes`. Every fixture, both scales, 5 paired trials of 200 samples and 200 individual
+  executions, timing protocol 2, Go's default GC setting. `--sample-ms 5` is the sample target of the candidate runs that are compared with it.
+- Load limit: 5. Every trial started below it (one-minute average 3.5 to 4.9). Other programs of the user kept running, and the small-scale
+  trials 0, 1 and 3 ended above it, at 5.6, 7.0 and 5.7; the large-scale trials ended at 3.7 to 4.3. The small scale is therefore noisier.
+- Load average at the start 4.46, at the end 4.34. Swap used at the start 17,105 MB, at the end 17,027 MB of 18,432 MB.
+- Discarded trials: none. No trial reached the busy ratio of 1.25. An earlier attempt with one timing trial was thrown away as a whole and
+  started again, because a file search of this session was still running next to it.
+- Re-measured `~slots` cells: the four `~slots` cells (`views-2`, `views-20`, `views-100`, `views-100-json`) were measured again in both files after
+  the cell was corrected to look up the JSVM helpers once per query, as `runSelect` does (the first form looked them up once for the pair of
+  queries, so it left that cost in the derived conversion). Timing: `npm run perf -- --name select-baseline-slots --into select-baseline.json
+  --fixtures views-2~slots,views-20~slots,views-100~slots,views-100-json~slots --variants baseline=git:56b5ec9,worktree=git:56b5ec9,vanilla-native,vanilla-plain
+  --sample-ms 5 --max-load 5 --cold-fixtures ""`, both scales, 5 paired trials of 200 samples and 200 individual executions, timing protocol 2.
+  `worktree` is `git:56b5ec9` again here because the working tree has changed since this run, so `baseline` and `worktree` stay identical sources.
+  Load limit 5; every trial started at 3.4 to 4.8 and ended at 3.4 to 5.2; no trial was discarded. The file's `reMeasured` entry holds the run. Allocation:
+  `npm run gc -w tests/perf -- --name select-baseline-slots --into select-baseline.json` with the same fixtures and variants, 5 trials of 4,000 operations,
+  recorded in the `reMeasured` entry of `diagnostics/select-baseline.json`. All other cells are those of the first run, and they are the thresholds of
+  the recorded candidates. Builder, compile and execution are therefore from the first run and scan preparation from the second, so the derived
+  conversion (`prebuilt` - `compile` - `slots` - `exec`, plus `chain`) mixes cells of two runs. The re-measure changed scan preparation by at most
+  0.001 ms and 2 KB per operation, and the conversion by at most 0.001 ms and 1 KB. Swap used at the end of the second run: 7,557 MB of 8,192 MB.
+
+### Stages
+
+p50 in ms, small / large, of `worktree`; each fixture is a pair of queries. m = measured in one cell, d = derived from cells
+(`selectStages` in the file names them). Scan preparation includes the scannable-key check. Conversion is the remainder. Overhead is over `vanilla-plain`.
+
+| fixture | builder (d) | compile (d) | scan preparation (m) | execution (m) | conversion (d) | full (m) | `vanilla-plain` (m) | p50 overhead | individual p95 overhead |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `views-2` | 0.099 / 0.099 | 0.058 / 0.059 | 0.017 / 0.017 | 0.040 / 0.040 | 0.015 / 0.013 | 0.247 / 0.250 | 0.060 / 0.063 | 0.187 / 0.187 | 0.428 / 0.309 |
+| `views-20` | 0.116 / 0.112 | 0.074 / 0.070 | 0.017 / 0.017 | 0.093 / 0.095 | 0.060 / 0.056 | 0.386 / 0.396 | 0.178 / 0.180 | 0.208 / 0.216 | 0.438 / 0.476 |
+| `views-100` | 0.157 / 0.155 | 0.114 / 0.114 | 0.017 / 0.017 | 0.326 / 0.335 | 0.260 / 0.252 | 0.964 / 0.990 | 0.659 / 0.714 | 0.305 / 0.275 | 1.086 / 0.659 |
+| `views-100-json` | 0.174 / 0.164 | 0.066 / 0.064 | 0.018 / 0.017 | 0.260 / 0.267 | 0.251 / 0.222 | 0.822 / 0.874 | 0.519 / 0.586 | 0.303 / 0.288 | 0.924 / 0.785 |
+
+`views-100` misses both targets (0.200 ms p50, 0.500 ms individual p95) at both scales.
+Scope validation of a select is a compile-time type check and has no runtime stage. The checks that do run in the select path (duplicate output
+key, duplicate join alias, limit and offset) are part of the builder.
+
+### Fixed cost and cost per id
+
+Least-squares line over 2, 20 and 100 ids (all derived). Fixed is per pair of queries, so one query costs about half of it.
+
+| | builder | compile | scan preparation | execution | conversion | full | `vanilla-plain` | overhead |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| fixed, small (ms) | 0.101 | 0.060 | 0.017 | 0.034 | 0.009 | 0.236 | 0.052 | 0.184 |
+| fixed, large (ms) | 0.099 | 0.058 | 0.017 | 0.035 | 0.008 | 0.240 | 0.048 | 0.191 |
+| per id, small (us) | 0.57 | 0.55 | 0.00 | 2.92 | 2.51 | 7.29 | 6.08 | 1.20 |
+| per id, large (us) | 0.56 | 0.55 | 0.00 | 3.00 | 2.44 | 7.51 | 6.66 | 0.85 |
+
+- Of the overhead of `views-100`, 0.18 to 0.19 ms is the fixed cost of two queries and about 0.1 ms grows with the ids.
+- Builder, compile and scan preparation have no counterpart of that size in the hand-written query. Their fixed part, 0.17 to 0.18 ms, is
+  nearly the whole fixed overhead; the builder alone is more than half of it.
+
+### Allocation
+
+`npm run gc -w tests/perf -- --name select-baseline --variants baseline=git:56b5ec9,worktree,vanilla-native,vanilla-plain`: small scale, 5 trials
+of 4,000 operations per cell, `GODEBUG=gctrace=1`, `GOGC=100` (default). KB (1,024 bytes) per operation of `worktree`, derived from the GC log
+as described in `README.md`. Full, vanilla and the stage cells are measured (at least 10 collections in every trial) except those marked e
+(estimated). Builder, compile and conversion are differences of cells.
+
+| fixture | builder | compile | scan preparation | execution | conversion | full | `vanilla-native` | `vanilla-plain` | collections per 1,000 operations, `worktree` / `vanilla-plain` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `views-2` | 155 | 72 | 33 | 21 e | 11 | 291 | 38 | 44 | 32.25 / 5 |
+| `views-20` | 160 | 85 | 34 | 37 | 79 | 400 | 70 | 110 | 41.5 / 11.5 |
+| `views-100` | 182 | 131 | 34 | 100 | 390 | 864 | 197 | 395 | 86.25 / 39 |
+| `views-100-json` | 179 | 73 | 33 | 42 | 380 | 741 | 77 | 274 | 72.75 / 26.75 |
+
+- Estimated inputs: the `~ids` cells, which the builder figure subtracts (too few collections to give bytes for 2 ids, counted as 0 there;
+  5 KB for 20 ids and 26 KB for 100), and `views-2~exec`. The derived figures that use them are estimates too.
+- `views-2` allocates 6.6 times as much as the hand-written pair. The builder is the largest fixed cause (155 KB, 53 %), then compile (72 KB).
+- With 100 ids the conversion is the largest cause: 390 KB against 198 KB for the same conversion in the hand-written query
+  (`vanilla-plain` minus `vanilla-native`).
+- Go function-level allocation profiling was not done: the machine has no Go toolchain to build a PocketBase with profiling.
+
+### Difference of identical sources
+
+`worktree` against `baseline`, paired by trial. The adoption rule uses the largest difference of one small-scale trial, in either direction.
+
+| fixture | p50 overhead of `worktree`, small / large (ms) | median p50 change, small / large | largest p50 difference, small / large | largest individual p95 difference, small / large | bytes per operation: median change, largest difference |
+|---|---:|---:|---:|---:|---:|
+| `pk` | 0.077 / 0.073 | -0.2 % / +0.3 % | 15.1 % / 0.7 % | 50.0 % / 50.0 % | - |
+| `rows-100-wide` | 0.096 / 0.074 | -0.8 % / -0.3 % | 3.1 % / 8.0 % | 16.3 % / 5.1 % | - |
+| `in-100` | 0.134 / 0.123 | +0.1 % / -2.3 % | 5.4 % / 8.5 % | 14.7 % / 6.4 % | - |
+| `views-2` | 0.187 / 0.187 | +0.7 % / +3.5 % | 13.3 % / 12.4 % | 34.3 % / 17.6 % | +0.0 %, 4.0 % |
+| `views-20` | 0.208 / 0.216 | -1.7 % / +1.1 % | 4.4 % / 2.1 % | 51.0 % / 42.5 % | +0.3 %, 0.5 % |
+| `views-100` | 0.305 / 0.275 | -1.2 % / -5.4 % | 11.0 % / 8.0 % | 45.9 % / 10.8 % | -0.2 %, 0.4 % |
+| `views-100-json` | 0.303 / 0.288 | -0.6 % / -1.0 % | 10.9 % / 5.0 % | 18.5 % / 17.2 % | +0.2 %, 0.3 % |
+| `bulk-insert-bind` | 0.083 / 0.083 | -2.4 % / +0.7 % | 6.5 % / 7.5 % | 31.4 % / 61.5 % | - |
+| `json-rows-insert-7` | 0.206 / 0.200 | -1.7 % / +0.6 % | 9.7 % / 5.1 % | 23.6 % / 24.7 % | - |
+
+- Individual p95 differs by up to 51 % between identical sources in these fixtures at the small scale, so only a large p95 effect can be shown. Bytes per operation of
+  the full fixtures differ by 4 % at most, so an allocation change is judged on bytes first.
+- The largest difference, not the median one, is the threshold. Resampling this run 1,000 times, a candidate that changes nothing would be
+  rejected for a repeated chance slowdown in 94 % of the cases with the median difference as the threshold and in 1 % with the largest.
+  The price: a p50 gain on the full `views-2`, `views-100` or `views-100-json` below 11 to 13 % is not adopted, nor is a slowdown of that size
+  reported by the rule. The stage cells are quieter, for example 2.0 % for `views-2~chain`.
+
+## Select read-path candidates
+
+One change at a time, each against its own `before` snapshot and vanilla, judged by the rule in `README.md`. The way of judging was written
+down before the first candidate run:
+
+- Every candidate here removes objects allocated per query or per row, so it is judged by p50 and by measured bytes per operation. It is adopted
+  if one of the two metrics adopts it. A p50 slowdown of another fixture that a rerun repeats rejects it under both.
+- Timing: small scale, `--sample-ms 5 --max-load 5`, 5 paired trials of 200 samples and 200 individual executions, every fixture that is not a
+  stage cell plus the stage cells named in the entry. A targeted p50 effect close to the variation gets 5 more trials (`.more.json`).
+- Bytes: `diagnostics/select-<candidate>.json`, 5 trials of 4,000 operations, `GOGC=100`.
+- The identical-source difference in bytes of `pk`, `in-100`, `rows-100-narrow` and `rows-100-wide` comes from
+  `diagnostics/select-baseline-reads.json`, recorded on the unchanged source like `diagnostics/select-baseline.json`, which holds only the views
+  fixtures.
+- The target rows, the rule lines and the decision of every entry, here and under the builder candidates, are the output of
+  `npm run candidate -w tests/perf -- select-<candidate> --targets <targets of the entry>`. It reads committed files only and takes the
+  identical-source bytes of a fixture from whichever `select-baseline*` record holds it; the spec compares its output with the entries.
+- A candidate adopted on bytes alone shows no p50 gain beyond the identical-source difference: it is known to save allocation, not time.
+
+### select-convert: (1) result conversion, first form
+
+- Files: `results/select-convert.json`, `results/select-convert.more.json`, `results/select-convert.rerun.json`, `diagnostics/select-convert.json`.
+- Change: One indexed pass per row instead of `toArray()` and two nested callbacks, with the check for renamed output keys inside the cell loop.
+- Stage share: Conversion is the largest allocation of `views-100`: 390 of 864 KB (45 %) and 0.260 of 0.964 ms (27 %) in `select-baseline`. `views-loop.json` had rejected a conversion without callbacks on time alone; its allocation was never measured, and this share is the new data.
+- Environment: load limit 5; load average 4.66 at the start and 5.39 at the end, swap used 17,950 MB and 18,095 MB. `select-convert.json` trials started at 4.4 to 4.9 and ended at up to 6.6, discarded none; `select-convert.more.json` trials started at 4.1 to 4.9 and ended at up to 5.2, discarded none; `select-convert.rerun.json` trials started at 4.3 to 4.9 and ended at up to 5.4, discarded small 3 (vanilla at 1.46x).
+
+| fixture | metric | trials | median change | range | identical sources | improved trials |
+|---|---|---:|---:|---:|---:|---:|
+| in-100 (target) | p50 | 10 | -3.1 % | -12.6 % to +3.3 % | 5.4 % | 70.0 % |
+| rows-100-narrow (target) | p50 | 10 | -14.3 % | -30.1 % to -5.7 % | 9.2 % | 100.0 % |
+| rows-100-wide (target) | p50 | 10 | +5.0 % | -12.6 % to +11.6 % | 3.1 % | 30.0 % |
+| views-100 (target) | p50 | 10 | -4.1 % | -19.7 % to +1.3 % | 11.0 % | 90.0 % |
+| views-100-json (target) | p50 | 10 | -9.8 % | -22.7 % to +24.6 % | 10.9 % | 90.0 % |
+| in-100 (target) | bytes | 5 | -18.4 % | -21.9 % to -17.9 % | 0.5 % | 100.0 % |
+| rows-100-narrow (target) | bytes | 5 | -25.7 % | -26.8 % to -25.2 % | 0.5 % | 100.0 % |
+| rows-100-wide (target) | bytes | 5 | -8.5 % | -8.9 % to -8.2 % | 0.5 % | 100.0 % |
+| views-100 (target) | bytes | 5 | -20.0 % | -20.6 % to -19.4 % | 0.4 % | 100.0 % |
+| views-100-json (target) | bytes | 5 | -23.4 % | -23.8 % to -21.8 % | 0.3 % | 100.0 % |
+| rows-100-wide~prebuilt | p50 | 5 | +5.1 % | -2.1 % to +11.3 % | 9.1 % | 20.0 % |
+| views-100~prebuilt | p50 | 5 | -6.3 % | -13.3 % to -4.2 % | 6.5 % | 100.0 % |
+
+- Rule, p50: not adopted. the gain is not larger than the difference of identical sources; targeted median gain 4.1 %, identical sources 9.2 %, 76.0 % of 50 targeted trials improved.
+- Rule, bytes: adopted. the gain holds and no other fixture is repeatedly slower; targeted median gain 20.0 %, identical sources 0.5 %, 100.0 % of 25 targeted trials improved.
+- Targets slower at p50 than identical sources differ: `rows-100-wide` +5.0 % (identical 3.1 %).
+- Other fixtures slower at p50 than identical sources differ (41 compared): `record-update` +8.9 % (identical 3.6 %, not repeated by the rerun).
+- Decision: adopted (bytes).
+- **Adopted on bytes, then replaced by `select-convert-2`.** It shows no p50 gain beyond the identical-source difference, and `rows-100-wide`, a target, is 5.0 % slower at p50. A slower target does not reject a candidate; it was the reason to tighten the cell loop and measure the later form.
+
+### select-convert-2: (1) result conversion, adopted form
+
+- Files: `results/select-convert-2.json`, `results/select-convert-2.more.json`, `diagnostics/select-convert-2.json`.
+- Change: The same pass with the column count read once and renamed keys handled per row by the existing `renamed()`, outside the cell loop. A short probe of three loop forms (4 trials, files not kept) led to it; a form with one shared callback per cell was somewhat faster on `rows-100-wide` but is not the single indexed pass this candidate was planned as. `before` is the same source as for `select-convert`.
+- Stage share: As above.
+- Environment: load limit 5; load average 4.02 at the start and 3.60 at the end, swap used 17,416 MB and 17,752 MB. `select-convert-2.json` trials started at 4.3 to 4.9 and ended at up to 5.2, discarded none; `select-convert-2.more.json` trials started at 4.0 to 4.7 and ended at up to 4.3, discarded none.
+
+| fixture | metric | trials | median change | range | identical sources | improved trials |
+|---|---|---:|---:|---:|---:|---:|
+| in-100 (target) | p50 | 10 | -10.0 % | -15.7 % to -3.6 % | 5.4 % | 100.0 % |
+| rows-100-narrow (target) | p50 | 5 | -10.3 % | -12.3 % to -9.1 % | 9.2 % | 100.0 % |
+| rows-100-wide (target) | p50 | 10 | -0.9 % | -8.8 % to +14.7 % | 3.1 % | 60.0 % |
+| views-100 (target) | p50 | 10 | -12.1 % | -17.7 % to -1.6 % | 11.0 % | 100.0 % |
+| views-100-json (target) | p50 | 10 | -11.9 % | -15.8 % to -5.4 % | 10.9 % | 100.0 % |
+| in-100 (target) | bytes | 5 | -19.4 % | -24.2 % to -17.5 % | 0.5 % | 100.0 % |
+| rows-100-narrow (target) | bytes | 5 | -27.4 % | -27.6 % to -24.9 % | 0.5 % | 100.0 % |
+| rows-100-wide (target) | bytes | 5 | -8.8 % | -10.1 % to -8.0 % | 0.5 % | 100.0 % |
+| views-100 (target) | bytes | 5 | -19.3 % | -20.7 % to -18.2 % | 0.4 % | 100.0 % |
+| views-100-json (target) | bytes | 5 | -23.4 % | -25.0 % to -21.8 % | 0.3 % | 100.0 % |
+| rows-100-wide~prebuilt | p50 | 5 | -2.4 % | -15.7 % to +0.1 % | 9.1 % | 80.0 % |
+| views-100~prebuilt | p50 | 5 | -12.7 % | -23.5 % to -1.0 % | 6.5 % | 100.0 % |
+
+- Rule, p50: adopted. the gain holds and no other fixture is repeatedly slower; targeted median gain 10.3 %, identical sources 9.2 %, 91.1 % of 45 targeted trials improved.
+- Rule, bytes: adopted. the gain holds and no other fixture is repeatedly slower; targeted median gain 19.4 %, identical sources 0.5 %, 100.0 % of 25 targeted trials improved.
+- Targets slower at p50 than identical sources differ: none.
+- Other fixtures slower at p50 than identical sources differ (41 compared): none.
+- Decision: adopted (p50 and bytes).
+- **Adopted** by p50 and by bytes. `rows-100-wide` no longer gets slower. Conversion of `views-100` now allocates about as much as in the hand-written query (see the state below).
+
+### select-parts: (2) compiled parts and nodes without object spread
+
+- Files: `results/select-parts.json`, `results/select-parts.more.json`, `diagnostics/select-parts.json`.
+- Change: `compileSelectParts`, `compileQuery`, `aggNode` and `caseNode` build their objects directly. The FROM source still binds last, so parameter numbers stay the same.
+- Stage share: Compile is 72 of 291 KB (25 %) and 0.058 of 0.247 ms (24 %) of `views-2`.
+- Environment: load limit 5; load average 3.33 at the start and 3.89 at the end, swap used 17,624 MB and 10,950 MB. `select-parts.json` trials started at 3.9 to 5.0 and ended at up to 6.1, discarded none; `select-parts.more.json` trials started at 4.3 to 4.7 and ended at up to 4.7, discarded none.
+
+| fixture | metric | trials | median change | range | identical sources | improved trials |
+|---|---|---:|---:|---:|---:|---:|
+| pk (target) | p50 | 10 | -6.2 % | -16.8 % to +9.7 % | 15.1 % | 90.0 % |
+| views-2 (target) | p50 | 10 | -7.4 % | -20.9 % to +4.5 % | 13.3 % | 90.0 % |
+| views-20 (target) | p50 | 5 | -5.6 % | -8.5 % to -4.0 % | 4.4 % | 100.0 % |
+| views-100 (target) | p50 | 10 | +0.2 % | -7.6 % to +12.8 % | 11.0 % | 50.0 % |
+| pk (target) | bytes | 10 | -6.6 % | -11.5 % to -1.7 % | 5.2 % | 100.0 % |
+| views-2 (target) | bytes | 10 | -6.4 % | -7.9 % to -4.7 % | 4.0 % | 100.0 % |
+| views-20 (target) | bytes | 10 | -4.8 % | -6.5 % to -3.8 % | 0.5 % | 100.0 % |
+| views-100 (target) | bytes | 10 | -3.0 % | -3.8 % to -1.8 % | 0.4 % | 100.0 % |
+| pk~compile | p50 | 5 | -15.1 % | -15.8 % to -13.0 % | 3.0 % | 100.0 % |
+| views-2~compile | p50 | 5 | -11.6 % | -12.6 % to -7.7 % | 19.6 % | 100.0 % |
+| views-20~compile | p50 | 5 | -9.0 % | -11.2 % to -7.5 % | 2.6 % | 100.0 % |
+| views-100~compile | p50 | 5 | -9.6 % | -11.7 % to -5.7 % | 10.0 % | 100.0 % |
+
+- Rule, p50: not adopted. the gain is not larger than the difference of identical sources; targeted median gain 5.9 %, identical sources 12.2 %, 80.0 % of 35 targeted trials improved.
+- Rule, bytes: adopted. the gain holds and no other fixture is repeatedly slower; targeted median gain 5.6 %, identical sources 2.3 %, 100.0 % of 40 targeted trials improved.
+- Targets slower at p50 than identical sources differ: none.
+- Other fixtures slower at p50 than identical sources differ (44 compared): none.
+- Decision: adopted (bytes).
+- **Adopted** on bytes. At p50 the targeted median gain stays inside the identical-source difference; the compile cells get 9 to 15 % faster.
+
+### select-slots: (3) slot analysis without helper objects
+
+- Files: `results/select-slots.json`, `results/select-slots.more.json`, `diagnostics/select-slots.json`.
+- Change: `querySlots` of a plain select builds its entries in one pass: no closure per slot, no alias Set without a join, no intermediate slot arrays.
+- Stage share: Scan preparation is 33 of 291 KB (11 %) and 0.017 of 0.247 ms (7 %) of `views-2`.
+- Cell: `select-slots.json`, `select-slots.more.json` and `diagnostics/select-slots.json` hold the first form of the `~slots` cell, which looks up
+  the helpers once for both queries; both sources run the same cell, so the comparison stands. The identical-source column of the `~slots` rows reads
+  the re-measured `select-baseline.json`.
+- Environment: load limit 5; load average 3.89 at the start and 3.79 at the end, swap used 10,918 MB and 10,404 MB. `select-slots.json` trials started at 3.2 to 4.4 and ended at up to 4.4, discarded none; `select-slots.more.json` trials started at 2.9 to 3.9 and ended at up to 3.9, discarded none.
+
+| fixture | metric | trials | median change | range | identical sources | improved trials |
+|---|---|---:|---:|---:|---:|---:|
+| pk (target) | p50 | 10 | -6.7 % | -10.2 % to -4.4 % | 15.1 % | 100.0 % |
+| views-2 (target) | p50 | 10 | -4.4 % | -6.6 % to +7.7 % | 13.3 % | 90.0 % |
+| views-20 (target) | p50 | 5 | -6.4 % | -8.4 % to -4.1 % | 4.4 % | 100.0 % |
+| views-100 (target) | p50 | 10 | -0.5 % | -7.7 % to +12.9 % | 11.0 % | 50.0 % |
+| pk (target) | bytes | 5 | -12.7 % | -15.0 % to -8.5 % | 5.2 % | 100.0 % |
+| views-2 (target) | bytes | 5 | -6.4 % | -8.5 % to -5.4 % | 4.0 % | 100.0 % |
+| views-20 (target) | bytes | 5 | -4.9 % | -5.5 % to -4.7 % | 0.5 % | 100.0 % |
+| views-100 (target) | bytes | 5 | -2.3 % | -2.9 % to -1.4 % | 0.4 % | 100.0 % |
+| views-2~slots | p50 | 5 | -45.7 % | -47.0 % to -45.2 % | 5.2 % | 100.0 % |
+| views-20~slots | p50 | 5 | -46.2 % | -47.0 % to -44.4 % | 8.3 % | 100.0 % |
+| views-100~slots | p50 | 5 | -46.1 % | -46.4 % to -45.5 % | 3.3 % | 100.0 % |
+
+- Rule, p50: not adopted. the gain is not larger than the difference of identical sources; targeted median gain 5.4 %, identical sources 12.2 %, 82.9 % of 35 targeted trials improved.
+- Rule, bytes: adopted. the gain holds and no other fixture is repeatedly slower; targeted median gain 5.7 %, identical sources 2.3 %, 100.0 % of 20 targeted trials improved.
+- Targets slower at p50 than identical sources differ: none.
+- Other fixtures slower at p50 than identical sources differ (43 compared): none.
+- Decision: adopted (bytes).
+- **Adopted** on bytes. The `~slots` cells take 46 % less time; at p50 the targeted median gain stays inside the identical-source difference.
+
+### select-walk: (4) scan descriptor in the walk that renders the select items
+
+- Files: `results/select-walk.json`, `results/select-walk.more.json`, `diagnostics/select-walk.json`.
+- Change: `runSelect` let the compiler collect the slots while rendering the items and built the shape from them; compounds, derived tables, scalar subqueries and `compileQuery` kept `querySlots`.
+- Stage share: After (3) scan preparation still takes 0.009 of 0.215 ms (4 %) of `views-2`, so it was tried.
+- Environment: load limit 5; load average 3.26 at the start and 3.06 at the end, swap used 10,356 MB and 10,164 MB. `select-walk.json` trials started at 3.1 to 4.3 and ended at up to 4.3, discarded none; `select-walk.more.json` trials started at 3.3 to 4.1 and ended at up to 4.1, discarded none.
+
+| fixture | metric | trials | median change | range | identical sources | improved trials |
+|---|---|---:|---:|---:|---:|---:|
+| pk (target) | p50 | 10 | -1.9 % | -10.8 % to +0.5 % | 15.1 % | 80.0 % |
+| views-2 (target) | p50 | 10 | -1.6 % | -11.9 % to +0.4 % | 13.3 % | 80.0 % |
+| views-20 (target) | p50 | 10 | -1.3 % | -8.2 % to +8.7 % | 4.4 % | 60.0 % |
+| views-100 (target) | p50 | 10 | -0.8 % | -3.0 % to +2.9 % | 11.0 % | 70.0 % |
+| pk (target) | bytes | 10 | -1.9 % | -8.2 % to +2.2 % | 5.2 % | 60.0 % |
+| views-2 (target) | bytes | 10 | -1.5 % | -3.0 % to +0.0 % | 4.0 % | 90.0 % |
+| views-20 (target) | bytes | 10 | -1.2 % | -2.4 % to -0.1 % | 0.5 % | 100.0 % |
+| views-100 (target) | bytes | 10 | -1.4 % | -2.6 % to -0.1 % | 0.4 % | 100.0 % |
+| pk~prebuilt | p50 | 5 | -1.5 % | -8.6 % to +1.0 % | 3.7 % | 80.0 % |
+| views-2~prebuilt | p50 | 5 | -7.8 % | -10.9 % to +2.9 % | 7.9 % | 80.0 % |
+| views-20~prebuilt | p50 | 5 | +1.3 % | -9.5 % to +3.2 % | 7.7 % | 40.0 % |
+| views-100~prebuilt | p50 | 5 | +0.1 % | -3.1 % to +1.8 % | 6.5 % | 40.0 % |
+
+- Rule, p50: not adopted. the gain is not larger than the difference of identical sources; targeted median gain 1.4 %, identical sources 12.2 %, 72.5 % of 40 targeted trials improved.
+- Rule, bytes: not adopted. the gain is not larger than the difference of identical sources; targeted median gain 1.4 %, identical sources 2.3 %, 87.5 % of 40 targeted trials improved.
+- Targets slower at p50 than identical sources differ: none.
+- Other fixtures slower at p50 than identical sources differ (44 compared): none.
+- Decision: not adopted.
+- **Not adopted, withdrawn.** The walk over two to four columns is too cheap for its repetition to matter. `adapters/jsvm/dbx.ts`, `ast/sql.ts` and `compiler/sql.ts` were restored from the `before` snapshot.
+
+### select-renderer: further candidate: renderer as a class
+
+- Files: `results/select-renderer.json`, `results/select-renderer.more.json`, `diagnostics/select-renderer.json`.
+- Change: `renderer()` in `compiler/sql.ts` became the class `Renderer`, so a compile creates one object instead of one closure per rendering function. No loop replaced a `map().join()`.
+- Stage share: New data against the rejection of `perf2-compile`: a probe that created four extra renderers per `pk` query added 48.5 KB and 0.016 ms, so one costs about 12 of 93 KB (13 %) and 0.004 of 0.078 ms. `perf2-compile` changed the loops too, was timed with a 1 ms clock and had no allocation figure. The probe was a short run (4 timing trials, 2 GC trials) and its files are not kept.
+- Environment: load limit 5; load average 3.28 at the start and 4.56 at the end, swap used 9,988 MB and 9,732 MB. `select-renderer.json` trials started at 3.1 to 4.6 and ended at up to 4.6, discarded none; `select-renderer.more.json` trials started at 4.1 to 4.6 and ended at up to 4.6, discarded none.
+
+| fixture | metric | trials | median change | range | identical sources | improved trials |
+|---|---|---:|---:|---:|---:|---:|
+| pk (target) | p50 | 10 | -2.9 % | -11.9 % to +2.6 % | 15.1 % | 90.0 % |
+| views-2 (target) | p50 | 10 | -1.7 % | -3.4 % to +10.7 % | 13.3 % | 90.0 % |
+| views-20 (target) | p50 | 10 | +2.5 % | -7.9 % to +6.2 % | 4.4 % | 40.0 % |
+| views-100 (target) | p50 | 10 | +0.0 % | -5.7 % to +2.3 % | 11.0 % | 50.0 % |
+| pk (target) | bytes | 5 | -11.0 % | -14.0 % to -8.3 % | 5.2 % | 100.0 % |
+| views-2 (target) | bytes | 5 | -7.3 % | -8.1 % to -5.2 % | 4.0 % | 100.0 % |
+| views-20 (target) | bytes | 5 | -5.6 % | -8.0 % to -3.9 % | 0.5 % | 100.0 % |
+| views-100 (target) | bytes | 5 | -3.6 % | -4.6 % to -1.6 % | 0.4 % | 100.0 % |
+| pk~compile | p50 | 5 | -5.4 % | -6.8 % to -3.8 % | 3.0 % | 100.0 % |
+| views-2~compile | p50 | 5 | -3.2 % | -6.0 % to -2.1 % | 19.6 % | 100.0 % |
+| views-20~compile | p50 | 5 | -2.4 % | -3.3 % to -0.8 % | 2.6 % | 100.0 % |
+| views-100~compile | p50 | 5 | -3.2 % | -6.1 % to -2.0 % | 10.0 % | 100.0 % |
+
+- Rule, p50: not adopted. the gain is not larger than the difference of identical sources; targeted median gain 0.9 %, identical sources 12.2 %, 67.5 % of 40 targeted trials improved.
+- Rule, bytes: adopted. the gain holds and no other fixture is repeatedly slower; targeted median gain 6.5 %, identical sources 2.3 %, 100.0 % of 20 targeted trials improved.
+- Targets slower at p50 than identical sources differ: none.
+- Other fixtures slower at p50 than identical sources differ (44 compared): none.
+- Decision: adopted (bytes).
+- **Adopted** on bytes. p50 shows no effect: `pk` -2.9 %, `views-20` +2.5 %, both inside the identical-source difference. It saves allocation, not time.
+
+### State after the read-path candidates
+
+Adopted: `select-convert-2`, `select-parts`, `select-slots`, `select-renderer`. Not adopted: `select-walk`. KB per operation from
+`diagnostics/select-read-path.json` (small scale, 5 trials of 4,000 operations, `GOGC=100`): the source of 56b5ec9 (`before` in the file)
+against this tree. e = estimated; builder, compile and conversion are derived from cells as in `select-baseline`.
+
+| | builder | compile | scan preparation | execution | conversion | full, before | full, now | `vanilla-plain` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `views-2` | 149 | 36 | 14 e | 22 e | 3 | 289 | 227 | 45 |
+| `views-100` | 182 | 98 | 13 e | 103 | 194 | 840 | 623 | 405 |
+| `pk` | 43 | 17 | - | - | - | 117 | 83 | 17 e |
+
+- Compile, scan preparation and conversion are no longer the largest causes. The builder allocates about two thirds of what `views-2` allocates
+  now and is the subject of the next candidates. No further read-path candidate was started, because no remaining stage in the compiler, the slot
+  analysis or the conversion names a cost of that size.
+- Last timing run with every fixture (`select-renderer.json`, small scale, 5 trials): `views-100` is 0.180 ms over `vanilla-plain` at p50 and
+  0.508 ms at the individual p95. This is not the budget verdict, which needs the final run at both scales.
+
+## Select builder candidates
+
+Judged like the read-path candidates, each against its own `before` snapshot and vanilla. Written down before the first candidate run:
+
+- Every candidate here removes objects allocated per chained call, so it is judged by p50 and by measured bytes per operation and adopted if one
+  of the two adopts it. A p50 slowdown of another fixture that a rerun repeats rejects it under both. (This list also
+  named a slower target as a rejection. The adoption rule has no such condition, so it was dropped; no target of a builder candidate was slower.)
+- Timing and bytes are measured as for the read-path candidates. Targets: `pk`, `rows-1-narrow`, `views-2` and `views-100`; the `~chain` cells show
+  the builder alone and decide nothing.
+- The identical-source difference in bytes of `rows-1-narrow` comes from `diagnostics/select-baseline-rows-1.json` (56b5ec9 twice), that of `pk`
+  from `diagnostics/select-baseline-reads.json`.
+
+### select-builder: (1) one object per builder, target on a shared prototype
+
+- Files: `results/select-builder.json`, `results/select-builder.more.json`, `diagnostics/select-builder.json`.
+- Change: Every builder of the DSL and of `createDbx` is one literal with its methods as prototype instead of an object copied from a temporary one. The selects of one `createDbx` call inherit their target from one frozen prototype object of that call, so `query` is their only own member; the symbol property with `$dbx`, which nothing read, is gone. A short probe compared the literal with `Object.create` plus an assignment: same bytes, slightly faster. Compounds use the same literal but keep their target as a symbol property; no fixture runs a compound, so that part has no figure of its own.
+- Stage share: The builder is 149 of 227 KB (66 %) of `views-2` in `diagnostics/select-read-path.json`.
+- Environment: load limit 5; load average 4.48 at the start and 4.16 at the end, swap used 9,253 MB and 9,090 MB. `select-builder.json` trials started at 3.3 to 4.9 and ended at up to 4.4, discarded none; `select-builder.more.json` trials started at 3.9 to 4.4 and ended at up to 4.4, discarded none.
+
+| fixture | metric | trials | median change | range | identical sources | improved trials |
+|---|---|---:|---:|---:|---:|---:|
+| pk (target) | p50 | 10 | -4.0 % | -6.0 % to -1.1 % | 15.1 % | 100.0 % |
+| rows-1-narrow (target) | p50 | 5 | -6.1 % | -7.4 % to -4.0 % | 3.3 % | 100.0 % |
+| views-2 (target) | p50 | 10 | -6.2 % | -26.7 % to -3.4 % | 13.3 % | 100.0 % |
+| views-100 (target) | p50 | 10 | -1.5 % | -11.7 % to +0.3 % | 11.0 % | 90.0 % |
+| pk (target) | bytes | 10 | -4.1 % | -10.3 % to -0.1 % | 5.2 % | 100.0 % |
+| rows-1-narrow (target) | bytes | 10 | -8.3 % | -11.1 % to -6.5 % | 5.9 % | 100.0 % |
+| views-2 (target) | bytes | 10 | -6.8 % | -8.9 % to -5.3 % | 4.0 % | 100.0 % |
+| views-100 (target) | bytes | 10 | -2.7 % | -3.9 % to -1.9 % | 0.4 % | 100.0 % |
+| pk~chain | p50 | 5 | -8.7 % | -10.0 % to -7.3 % | 1.9 % | 100.0 % |
+| views-2~chain | p50 | 5 | -9.0 % | -10.7 % to -8.2 % | 2.0 % | 100.0 % |
+| views-100~chain | p50 | 5 | -4.6 % | -12.6 % to +5.7 % | 8.2 % | 60.0 % |
+
+- Rule, p50: not adopted. the gain is not larger than the difference of identical sources; targeted median gain 5.0 %, identical sources 12.2 %, 97.1 % of 35 targeted trials improved.
+- Rule, bytes: adopted. the gain holds and no other fixture is repeatedly slower; targeted median gain 5.5 %, identical sources 4.6 %, 100.0 % of 40 targeted trials improved.
+- Targets slower at p50 than identical sources differ: none.
+- Other fixtures slower at p50 than identical sources differ (43 compared): none.
+- Decision: adopted (bytes).
+- **Adopted on bytes, then replaced by `select-builder-2`.** At p50 the targeted median gain stays inside the identical-source difference; only `rows-1-narrow` (-6.1 %) exceeds its own, and the `~chain` cells of `pk` and `views-2` take 9 % less time. This run held neither `adapter-dbx` nor `insert~chain`. The first final run did: the prototype that every `createDbx` call creates and freezes made `adapter-dbx` about 14 % and `insert~chain` 3 to 4 % slower than in 56b5ec9, in every trial at both scales.
+
+### select-transition: (2) node transitions without a patch object
+
+- Files: `results/select-transition.json`, `results/select-transition.more.json`, `results/select-transition.rerun.json`, `diagnostics/select-transition.json`.
+- Change: A chained call of a select copies its node with every member named (`copySelectNode`), sets the changed member and freezes the copy. `where` and `having` take the node of the new condition directly while the current one is empty; otherwise `and()` decides as before. A short probe compared the named copy with `Object.assign({}, node)`: it saved about twice as much. Compounds keep `patchNode`, because no fixture measures one.
+- Stage share: The chain still allocates 130 of 208 KB (62 %) of `views-2` after (1).
+- Environment: load limit 5; load average 2.98 at the start and 4.40 at the end, swap used 9,126 MB and 9,210 MB. `select-transition.json` trials started at 2.9 to 4.7 and ended at up to 4.7, discarded none; `select-transition.more.json` trials started at 3.4 to 4.0 and ended at up to 4.0, discarded none; `select-transition.rerun.json` trials started at 4.3 to 4.8 and ended at up to 5.4, discarded none.
+
+| fixture | metric | trials | median change | range | identical sources | improved trials |
+|---|---|---:|---:|---:|---:|---:|
+| pk (target) | p50 | 10 | -3.7 % | -9.9 % to +1.0 % | 15.1 % | 90.0 % |
+| rows-1-narrow (target) | p50 | 5 | -6.1 % | -7.7 % to -4.6 % | 3.3 % | 100.0 % |
+| views-2 (target) | p50 | 10 | -3.6 % | -6.4 % to +7.7 % | 13.3 % | 90.0 % |
+| views-100 (target) | p50 | 10 | -0.7 % | -2.8 % to +1.3 % | 11.0 % | 80.0 % |
+| pk (target) | bytes | 10 | -3.3 % | -9.6 % to +1.2 % | 5.2 % | 90.0 % |
+| rows-1-narrow (target) | bytes | 10 | -7.0 % | -11.0 % to -4.5 % | 5.9 % | 100.0 % |
+| views-2 (target) | bytes | 10 | -6.3 % | -7.3 % to -4.8 % | 4.0 % | 100.0 % |
+| views-100 (target) | bytes | 10 | -1.8 % | -3.6 % to -1.0 % | 0.4 % | 100.0 % |
+| pk~chain | p50 | 5 | -8.4 % | -10.1 % to -7.8 % | 1.9 % | 100.0 % |
+| views-2~chain | p50 | 5 | -9.1 % | -12.6 % to -6.8 % | 2.0 % | 100.0 % |
+| views-100~chain | p50 | 5 | -0.6 % | -3.4 % to +6.1 % | 8.2 % | 60.0 % |
+
+- Rule, p50: not adopted. the gain is not larger than the difference of identical sources; targeted median gain 3.7 %, identical sources 12.2 %, 88.6 % of 35 targeted trials improved.
+- Rule, bytes: adopted. the gain holds and no other fixture is repeatedly slower; targeted median gain 4.8 %, identical sources 4.6 %, 97.5 % of 40 targeted trials improved.
+- Targets slower at p50 than identical sources differ: none.
+- Other fixtures slower at p50 than identical sources differ (43 compared): `rows-100-wide` +4.2 % (identical 3.1 %, not repeated by the rerun).
+- Decision: adopted (bytes).
+- **Adopted** on bytes, by a narrow margin: 4.8 % against 4.6 %. At p50 the gain stays inside the identical-source difference; the `~chain` cells of `pk` and `views-2` take 8 to 9 % less time.
+
+### Deferred `.query`: (3) evaluated, not adopted, no run
+
+The DSL builder behind `.query` would be created at the first read instead of at the chained call.
+
+- `.query` must be the identical frozen object on every read and an own enumerable key of a frozen builder. A data property has to hold its object
+  when the builder is frozen, which is today's behaviour. A getter can be an own enumerable key, but returns the same object twice only if the
+  first one is stored somewhere: in a variable of its closure, on the prototype or in a `WeakMap`. Each of these is mutable state attached to a
+  builder, which this work does not allow. A getter without storage returns a new object per read.
+- The possible gain is small: creating the DSL builder once more per chained call added 4 KB to the 122 KB of `views-2~chain` (3 %, probe below), and
+  a getter would allocate a function per builder instead.
+- **Not adopted.** The property stays created at the chained call.
+
+### select-lists: further candidate: lists of a chain built once
+
+- Files: `results/select-lists.json`, `results/select-lists.more.json`, `diagnostics/select-lists.json`.
+- Change: `select()` collects the output keys and the item nodes in one pass into two arrays, instead of a `Set`, a mapped array and a copy of it. A new select shares one frozen empty list, built at module load, for its joins, groups and sorts. `groupBy` and `orderBy` append to one copy of the list instead of spreading a mapped one.
+- Stage share: New data: a probe ran single steps of the chain twice (5 GC trials, files not kept). Of the 122 KB of `views-2~chain`, starting the two selects up to `from()` takes 25 KB (20 %), copying nodes 16, creating conditions 14, the two `in()` nodes 8, appending to lists 7, the DSL builders 4 and the sorts 2. The start and the lists are the largest part without a contract on its objects.
+- Environment: load limit 5; load average 4.78 at the start and 4.29 at the end, swap used 9,170 MB and 9,103 MB. `select-lists.json` trials started at 3.2 to 4.9 and ended at up to 4.9, discarded none; `select-lists.more.json` trials started at 3.6 to 4.3 and ended at up to 4.3, discarded none.
+
+| fixture | metric | trials | median change | range | identical sources | improved trials |
+|---|---|---:|---:|---:|---:|---:|
+| pk (target) | p50 | 10 | -1.5 % | -11.3 % to +9.3 % | 15.1 % | 70.0 % |
+| rows-1-narrow (target) | p50 | 10 | -5.5 % | -10.9 % to +1.5 % | 3.3 % | 90.0 % |
+| views-2 (target) | p50 | 10 | -1.8 % | -4.7 % to +11.5 % | 13.3 % | 80.0 % |
+| views-100 (target) | p50 | 10 | -0.1 % | -3.7 % to +1.3 % | 11.0 % | 50.0 % |
+| pk (target) | bytes | 10 | -5.4 % | -10.1 % to +0.6 % | 5.2 % | 90.0 % |
+| rows-1-narrow (target) | bytes | 10 | -5.4 % | -9.6 % to -3.0 % | 5.9 % | 100.0 % |
+| views-2 (target) | bytes | 10 | -6.4 % | -8.1 % to -4.6 % | 4.0 % | 100.0 % |
+| views-100 (target) | bytes | 10 | -2.5 % | -3.4 % to -0.6 % | 0.4 % | 100.0 % |
+| pk~chain | p50 | 5 | -5.0 % | -6.2 % to -2.1 % | 1.9 % | 100.0 % |
+| views-2~chain | p50 | 5 | -6.7 % | -7.3 % to -5.5 % | 2.0 % | 100.0 % |
+| views-100~chain | p50 | 5 | -4.8 % | -6.6 % to +2.1 % | 8.2 % | 80.0 % |
+
+- Rule, p50: not adopted. the gain is not larger than the difference of identical sources; targeted median gain 1.6 %, identical sources 12.2 %, 72.5 % of 40 targeted trials improved.
+- Rule, bytes: adopted. the gain holds and no other fixture is repeatedly slower; targeted median gain 5.4 %, identical sources 4.6 %, 97.5 % of 40 targeted trials improved.
+- Targets slower at p50 than identical sources differ: none.
+- Other fixtures slower at p50 than identical sources differ (43 compared): none.
+- Decision: adopted (bytes).
+- **Adopted** on bytes. At p50 the gain stays inside the identical-source difference; the `~chain` cells take 5 to 7 % less time.
+
+### select-builder-2: (1) one object per builder, target on each select
+
+- Files: `results/select-builder-2.json`, `results/select-builder-2.more.json`, `diagnostics/select-builder-2.json`.
+- Change: Every select of `createDbx` is one frozen literal that carries its target under the symbol, as compounds already do, and `createDbx` creates no prototype object per call. The DSL builders keep the literal of `select-builder`, and the unread symbol property with `$dbx` stays gone. `before` is the source before `select-builder`, and `worktree` in these files is that source with this one change, so the gains of `select-transition` and `select-lists` are not counted here. `adapters/jsvm/dbx.ts` is identical to the final source.
+- Stage share: As for `select-builder`. New data: the slowdown of `adapter-dbx` and `insert~chain` in the first final run. Both cells are part of this run.
+- Environment: load limit 5; load average 2.00 at the start and 3.10 at the end, swap used 8,842 MB and 8,810 MB. `select-builder-2.json` trials started at 1.8 to 2.9 and ended at up to 2.9, discarded none; `select-builder-2.more.json` trials started at 2.5 to 3.0 and ended at up to 3.1, discarded none.
+
+| fixture | metric | trials | median change | range | identical sources | improved trials |
+|---|---|---:|---:|---:|---:|---:|
+| pk (target) | p50 | 10 | -4.1 % | -6.6 % to -2.8 % | 15.1 % | 100.0 % |
+| rows-1-narrow (target) | p50 | 5 | -6.8 % | -7.5 % to -5.8 % | 3.3 % | 100.0 % |
+| views-2 (target) | p50 | 10 | -5.0 % | -5.9 % to -3.5 % | 13.3 % | 100.0 % |
+| views-100 (target) | p50 | 10 | -1.0 % | -3.9 % to +9.7 % | 11.0 % | 80.0 % |
+| pk (target) | bytes | 10 | -4.0 % | -10.3 % to +0.8 % | 5.2 % | 90.0 % |
+| rows-1-narrow (target) | bytes | 10 | -10.0 % | -11.5 % to -6.9 % | 5.9 % | 100.0 % |
+| views-2 (target) | bytes | 10 | -6.6 % | -7.7 % to -4.8 % | 4.0 % | 100.0 % |
+| views-100 (target) | bytes | 10 | -2.3 % | -3.7 % to -0.4 % | 0.4 % | 100.0 % |
+| adapter-dbx | p50 | 5 | +1.4 % | -1.4 % to +1.6 % | 2.2 % | 40.0 % |
+| pk~chain | p50 | 5 | -10.0 % | -10.4 % to -9.9 % | 1.9 % | 100.0 % |
+| views-2~chain | p50 | 5 | -9.1 % | -9.4 % to -8.6 % | 2.0 % | 100.0 % |
+| insert~chain | p50 | 5 | +0.2 % | -0.4 % to +1.0 % | 2.8 % | 40.0 % |
+
+- Rule, p50: not adopted. the gain is not larger than the difference of identical sources; targeted median gain 4.5 %, identical sources 12.2 %, 94.3 % of 35 targeted trials improved.
+- Rule, bytes: adopted. the gain holds and no other fixture is repeatedly slower; targeted median gain 5.3 %, identical sources 4.6 %, 97.5 % of 40 targeted trials improved.
+- Targets slower at p50 than identical sources differ: none.
+- Other fixtures slower at p50 than identical sources differ (44 compared): none.
+- Decision: adopted (bytes).
+- **Adopted** on bytes, in place of `select-builder`. At p50 the targeted median gain stays inside the identical-source difference; the `~chain` cells of `pk` and `views-2` take 9 to 10 % less time. `adapter-dbx` (+1.4 %) and `insert~chain` (+0.2 %) no longer differ from the source before the change by more than identical sources do.
+
+### State after the builder candidates
+
+Adopted: `select-builder-2` (in place of `select-builder`), `select-transition`, `select-lists`. Not adopted: deferred `.query`. The table and the
+notes below were recorded with the first form of `select-builder`; the final record below holds the current source. KB per operation from
+`diagnostics/select-builder-path.json` (small scale, 5 trials of 4,000 operations, `GOGC=100`): the source before these candidates (`before` in
+the file) against this tree. e = estimated; builder, compile and conversion are derived from cells as in `select-baseline`.
+
+| | builder | compile | scan preparation | execution | conversion | full, before | full, now | `vanilla-plain` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `views-2` | 108 | 36 | 12 e | 21 e | 4 | 226 | 186 | 43 |
+| `views-100` | 139 | 100 | 13 e | 103 | 188 | 611 | 571 | 404 |
+| `pk` | 31 | 16 | - | - | - | 83 | 70 | 17 e |
+| `rows-1-narrow` | - | - | - | - | - | 98 | 76 | 17 e |
+
+- The three changes together save 38 of 147 KB (26 %) of `views-2~chain`. Each one alone is close to the identical-source difference in bytes, the
+  sum is not: -15 % for `pk`, -22 % for `rows-1-narrow`, -18 % for `views-2` and -7 % for `views-100`.
+- The builder is still the largest cause in `views-2`. What is left there is fixed by contract (one frozen node and one frozen builder pair per
+  chained call, conditions with their own `and`, `or` and `not`) or too small to show: the `in()` nodes take 8 KB in all and occur in no `pk` or
+  `rows-1-narrow`. So the second possible further candidate was not started.
+- Last timing run with every fixture (`select-lists.json`, small scale, 5 trials): `views-100` is 0.149 ms over `vanilla-plain` at p50 and 0.402 ms
+  at the individual p95, `views-2` 0.123 and 0.199 ms. This is not the budget verdict, which needs the final run at both scales.
+
+## select-final (after the select work)
+
+`results/select-final.json` and `diagnostics/select-final.json` compare the source of 56b5ec9 (`baseline`) with the final source (`worktree`), which
+holds the seven adopted changes above (`select-convert-2`, `select-parts`, `select-slots`, `select-renderer`, `select-builder-2`, `select-transition`,
+`select-lists`), and with both hand-written variants in the same trials. Both files replace a first final run, made with `select-builder` instead of
+`select-builder-2`. That run showed `adapter-dbx` and `insert~chain` slower than 56b5ec9, which its text did not say, because its lists left out the
+stage cells.
+
+- Command: `npm run perf -- --name select-final --variants baseline=git:56b5ec9,worktree,vanilla-native,vanilla-plain --sample-ms 5 --max-load 5`,
+  finished in one go. Every fixture, both scales, 5 paired trials of 200 samples and 200 individual executions, timing protocol 2, Go's default GC
+  setting (`GOGC` unset). The options are those of `select-baseline`.
+- Load limit: 5. Every trial started at 2.2 to 3.9 and ended at 2.2 to 3.9. Other programs of the user kept running. No test, build or benchmark of
+  this work did; the candidate command was run once, for about a second, between the first and
+  second small-scale trial or at the start of the second.
+- Load average at the start 2.85, at the end 2.70. Swap used at the start 8,810 MB, at the end 8,553 MB of 10,240 MB.
+- Discarded trials: none.
+- GC record: afterwards, small scale, 5 trials of 4,000 operations per cell, every fixture and the stage cells of the views fixtures.
+- Re-measured `~slots` cells: as in `select-baseline`, the four `~slots` cells of both files were measured again after the cell was corrected to
+  look up the helpers once per query (`npm run perf -- --name select-final-slots --into select-final.json --fixtures views-2~slots,views-20~slots,views-100~slots,views-100-json~slots
+  --variants baseline=git:56b5ec9,worktree,vanilla-native,vanilla-plain --sample-ms 5 --max-load 5 --cold-fixtures ""`, then `npm run gc -w tests/perf -- --name select-final-slots --into select-final.json`
+  with the same fixtures and variants). The package source is the one of the first run: the bundles of `baseline` and `worktree` grew by the same 1,239 bytes, which is the
+  corrected cell. Load limit 5; every trial started at 4.1 to 5.0 and ended at 4.1 to 8.4 (other work of the user began during the fifth small-scale trial; the vanilla-only busy test did not flag it); no trial
+  was discarded. The other cells and the derived conversion mix two runs as in `select-baseline`. The scan preparation of `worktree` is 0.010 ms instead of 0.008 ms,
+  its conversion 0.002 to 0.003 ms lower, and the figures of the residual cost below are those of the re-measured file.
+
+<!-- select-report:begin (generated by npm run report -w tests/perf; do not edit) -->
+
+Generated from `results/select-final.json` (created 2026-12-11T03:32:40.242Z, protocol 2, 5 paired trials of 200 samples and
+200 individual executions), `diagnostics/select-final.json` (5 trials of 4,000 operations, `GOGC=100`) and, for the difference of identical
+sources, `results/select-baseline.json`. `baseline` is the source of commit 56b5ec9, `worktree` the final source. Times are ms per operation. p50 is a
+percentile of batch means, individual p95 one of single executions. Overhead is over `vanilla-plain`. Cells with several figures
+list them as baseline / worktree / vanilla-plain, or baseline / worktree for an overhead.
+Trials repeated because vanilla-plain itself was slowed by the machine: none.
+
+#### Budget verdict
+
+| target for `views-100` | scale | overhead, baseline | overhead, worktree | limit | verdict |
+|---|---|---:|---:|---:|---|
+| p50 | small | 0.272 | 0.128 | 0.200 | met |
+| individual p95 | small | 0.578 | 0.350 | 0.500 | met |
+| p50 | large | 0.264 | 0.131 | 0.200 | met |
+| individual p95 | large | 0.671 | 0.315 | 0.500 | met |
+
+All targets met.
+
+#### Regression check against the baseline source
+
+Median paired change; a slowdown larger than the largest difference of two identical sources in one trial is a regression.
+
+| fixture | scale | p50 change (trial range) | identical sources | individual p95 change (trial range) | identical sources | verdict |
+|---|---|---:|---:|---:|---:|---|
+| bulk-insert-bind | small | +0.8 % (-5.2 % to +1.2 %) | 6.5 % | -11.8 % (-13.4 % to +7.4 %) | 31.4 % | no regression |
+| json-rows-insert-7 | small | -3.7 % (-5.8 % to -2.2 %) | 9.7 % | +9.3 % (-0.6 % to +12.6 %) | 23.6 % | no regression |
+| in-100 | small | -13.4 % (-17.7 % to -11.1 %) | 5.4 % | -35.4 % (-39.4 % to -29.6 %) | 14.7 % | no regression |
+| bulk-insert-bind | large | -0.5 % (-4.7 % to +0.8 %) | 7.5 % | +9.5 % (-31.5 % to +15.5 %) | 61.5 % | no regression |
+| json-rows-insert-7 | large | -2.0 % (-3.6 % to -1.2 %) | 5.1 % | -12.6 % (-24.1 % to -0.7 %) | 24.7 % | no regression |
+| in-100 | large | -12.9 % (-14.9 % to -11.5 %) | 8.5 % | -13.7 % (-27.4 % to -11.1 %) | 6.4 % | no regression |
+
+Every fixture at p50, stage cells included, small scale, beyond the difference of identical sources (in brackets). Slower, a regression: none.
+Faster: in-100 -13.4 % (5.4 %), pk -23.8 % (15.1 %), pk-vary -23.0 % (11.6 %), shape-vary -23.2 % (8.0 %), in-1 -23.0 % (13.0 %), in-2 -21.9 % (10.6 %), in-20 -23.1 % (9.5 %), rows-1-narrow -25.4 % (3.3 %), rows-10-narrow -23.2 % (14.3 %), rows-100-narrow -20.1 % (9.2 %), rows-1-wide -25.8 % (5.7 %), rows-10-wide -21.7 % (9.9 %), rows-100-wide -10.3 % (3.1 %), nullable -19.1 % (5.1 %), left-join -17.4 % (12.4 %), aggregate -21.9 % (21.5 %), raw-condition -13.2 % (7.9 %), keyset -16.1 % (10.3 %), keyset-bounded -16.0 % (8.9 %), derived-count -17.3 % (14.2 %), cross-join -21.0 % (4.5 %), partial-index -20.4 % (11.8 %), insert -4.2 % (4.0 %), dbx-exp -5.2 % (5.0 %), detail -17.6 % (3.4 %), views-2 -21.4 % (13.3 %), views-20 -23.4 % (4.4 %), views-100 -17.4 % (11.0 %), views-100-json -19.2 % (10.9 %), verify -22.5 % (2.7 %), asset-patch -15.5 % (1.7 %), claim -14.5 % (13.2 %), pk~chain -21.5 % (1.9 %), pk~compile -31.1 % (3.0 %), pk~prebuilt -31.4 % (3.7 %), rows-100-wide~chain -18.5 % (1.2 %), rows-100-wide~compile -21.5 % (5.0 %), rows-100-wide~prebuilt -12.4 % (9.1 %), views-2~chain -23.3 % (2.0 %), views-2~compile -27.9 % (19.6 %), views-2~slots -42.9 % (5.2 %), views-2~prebuilt -27.9 % (7.9 %), views-20~chain -18.6 % (4.1 %), views-20~compile -23.1 % (2.6 %), views-20~slots -41.3 % (8.3 %), views-20~prebuilt -23.6 % (7.7 %), views-100~chain -15.5 % (8.2 %), views-100~compile -14.1 % (10.0 %), views-100~prebuilt -14.5 % (6.5 %), views-100~slots -40.2 % (3.3 %), views-100-json~chain -11.8 % (5.9 %), views-100-json~compile -23.7 % (5.6 %), views-100-json~slots -40.2 % (8.7 %), views-100-json~prebuilt -15.3 % (5.9 %), insert~compile -8.5 % (2.8 %).
+
+Every fixture at p50, stage cells included, large scale, beyond the difference of identical sources (in brackets). Slower, a regression: none.
+Faster: in-100 -12.9 % (8.5 %), pk -23.8 % (0.7 %), pk-vary -23.2 % (18.8 %), shape-vary -23.4 % (1.6 %), in-1 -23.0 % (2.3 %), in-2 -22.6 % (1.0 %), in-20 -21.6 % (6.5 %), rows-1-narrow -25.6 % (1.2 %), rows-10-narrow -24.0 % (0.7 %), rows-100-narrow -19.3 % (1.2 %), rows-1-wide -23.2 % (3.1 %), rows-10-wide -21.4 % (11.8 %), rows-100-wide -10.0 % (8.0 %), nullable -22.4 % (3.3 %), left-join -19.1 % (3.0 %), aggregate -20.5 % (13.0 %), raw-condition -13.5 % (1.0 %), keyset -16.4 % (15.0 %), keyset-bounded -16.4 % (2.0 %), derived-count -17.8 % (1.9 %), cross-join -20.5 % (6.5 %), partial-index -19.5 % (2.1 %), insert -6.7 % (2.9 %), transaction -5.5 % (3.9 %), dbx-exp -6.5 % (5.4 %), detail -21.9 % (1.9 %), views-2 -21.4 % (12.4 %), views-20 -22.8 % (2.1 %), views-100 -14.8 % (8.0 %), views-100-json -14.7 % (5.0 %), verify -22.7 % (17.1 %), asset-patch -14.9 % (12.0 %), claim -14.1 % (13.0 %), pk~chain -21.7 % (1.7 %), pk~compile -31.5 % (1.1 %), pk~prebuilt -30.8 % (7.6 %), rows-100-wide~chain -17.9 % (2.5 %), rows-100-wide~compile -21.7 % (2.7 %), views-2~chain -23.6 % (1.9 %), views-2~compile -27.6 % (2.0 %), views-2~slots -39.8 % (3.1 %), views-2~prebuilt -27.7 % (3.2 %), views-20~chain -18.6 % (1.2 %), views-20~compile -23.6 % (1.0 %), views-20~slots -41.5 % (21.7 %), views-20~prebuilt -22.4 % (4.6 %), views-100~chain -18.6 % (8.7 %), views-100~compile -14.5 % (8.3 %), views-100~prebuilt -15.5 % (7.4 %), views-100~slots -40.3 % (3.8 %), views-100-json~chain -18.8 % (5.4 %), views-100-json~compile -19.7 % (4.4 %), views-100-json~slots -42.3 % (2.6 %), views-100-json~prebuilt -17.2 % (3.9 %), insert~compile -9.0 % (1.6 %).
+
+#### Every fixture, small scale
+
+| fixture | p50 | p50 overhead | individual p95 | individual p95 overhead | throughput (operations/s) |
+|---|---:|---:|---:|---:|---:|
+| pk | 0.083 / 0.063 / 0.019 | 0.064 / 0.044 | 0.164 / 0.063 / 0.036 | 0.128 / 0.027 | 12451 / 16440 / 49223 |
+| pk-vary | 0.084 / 0.065 / 0.020 | 0.064 / 0.044 | 0.120 / 0.072 / 0.026 | 0.094 / 0.046 | 12336 / 16160 / 47260 |
+| shape-vary | 0.079 / 0.060 / 0.018 | 0.060 / 0.042 | 0.104 / 0.090 / 0.036 | 0.068 / 0.054 | 13164 / 17294 / 52193 |
+| in-1 | 0.091 / 0.070 / 0.019 | 0.072 / 0.051 | 0.096 / 0.135 / 0.028 | 0.068 / 0.107 | 11291 / 14848 / 48735 |
+| in-2 | 0.099 / 0.077 / 0.026 | 0.073 / 0.052 | 0.194 / 0.090 / 0.034 | 0.160 / 0.056 | 10457 / 13540 / 37286 |
+| in-20 | 0.171 / 0.132 / 0.082 | 0.090 / 0.050 | 0.301 / 0.153 / 0.088 | 0.213 / 0.065 | 6112 / 7241 / 11611 |
+| in-100 | 0.437 / 0.380 / 0.317 | 0.120 / 0.063 | 0.777 / 0.502 / 0.345 | 0.432 / 0.157 | 2259 / 2495 / 3001 |
+| rows-1-narrow | 0.090 / 0.067 / 0.020 | 0.070 / 0.048 | 0.175 / 0.073 / 0.036 | 0.139 / 0.037 | 11419 / 15504 / 48636 |
+| rows-10-narrow | 0.104 / 0.080 / 0.031 | 0.073 / 0.049 | 0.201 / 0.086 / 0.051 | 0.150 / 0.035 | 9888 / 13147 / 30515 |
+| rows-100-narrow | 0.232 / 0.185 / 0.138 | 0.094 / 0.047 | 0.435 / 0.219 / 0.158 | 0.277 / 0.061 | 4448 / 5532 / 6813 |
+| rows-1-wide | 0.184 / 0.136 / 0.048 | 0.136 / 0.088 | 0.361 / 0.151 / 0.056 | 0.305 / 0.095 | 5618 / 6991 / 19699 |
+| rows-10-wide | 0.246 / 0.193 / 0.112 | 0.134 / 0.081 | 0.341 / 0.225 / 0.122 | 0.219 / 0.103 | 4233 / 4950 / 8398 |
+| rows-100-wide | 0.827 / 0.744 / 0.739 | 0.088 / 0.005 | 1.410 / 1.305 / 1.259 | 0.151 / 0.046 | 1255 / 1312 / 1280 |
+| nullable | 0.122 / 0.099 / 0.046 | 0.077 / 0.053 | 0.138 / 0.101 / 0.053 | 0.085 / 0.048 | 8500 / 10467 / 20698 |
+| left-join | 0.155 / 0.128 / 0.060 | 0.095 / 0.068 | 0.188 / 0.147 / 0.068 | 0.120 / 0.079 | 6765 / 7993 / 15842 |
+| aggregate | 0.144 / 0.114 / 0.034 | 0.111 / 0.080 | 0.307 / 0.137 / 0.052 | 0.255 / 0.085 | 7197 / 9181 / 28273 |
+| raw-condition | 0.207 / 0.180 / 0.122 | 0.085 / 0.058 | 0.283 / 0.242 / 0.182 | 0.101 / 0.060 | 4655 / 5287 / 8066 |
+| keyset | 0.159 / 0.134 / 0.081 | 0.078 / 0.053 | 0.311 / 0.204 / 0.114 | 0.197 / 0.090 | 6496 / 7791 / 12011 |
+| keyset-bounded | 0.160 / 0.133 / 0.045 | 0.115 / 0.088 | 0.343 / 0.205 / 0.051 | 0.292 / 0.154 | 6496 / 7798 / 21158 |
+| derived-count | 0.215 / 0.178 / 0.069 | 0.146 / 0.109 | 0.407 / 0.273 / 0.074 | 0.333 / 0.199 | 4832 / 5815 / 13903 |
+| cross-join | 0.184 / 0.146 / 0.087 | 0.096 / 0.059 | 0.206 / 0.162 / 0.093 | 0.113 / 0.069 | 5689 / 6595 / 10888 |
+| partial-index | 0.123 / 0.099 / 0.030 | 0.093 / 0.069 | 0.253 / 0.190 / 0.057 | 0.196 / 0.133 | 8359 / 10537 / 31646 |
+| insert | 0.065 / 0.063 / 0.034 | 0.032 / 0.029 | 0.062 / 0.064 / 0.033 | 0.029 / 0.031 | 15197 / 15912 / 29501 |
+| update | 0.055 / 0.053 / 0.019 | 0.036 / 0.034 | 0.053 / 0.079 / 0.019 | 0.034 / 0.060 | 18245 / 19148 / 52686 |
+| delete | 0.047 / 0.045 / 0.023 | 0.024 / 0.022 | 0.067 / 0.054 / 0.022 | 0.045 / 0.032 | 20953 / 22228 / 43760 |
+| bulk-insert-json | 0.308 / 0.308 / 0.159 | 0.149 / 0.150 | 0.530 / 0.530 / 0.159 | 0.371 / 0.371 | 3339 / 3329 / 6527 |
+| bulk-insert-bind | 0.306 / 0.310 / 0.227 | 0.080 / 0.083 | 0.587 / 0.509 / 0.380 | 0.207 / 0.129 | 3322 / 3319 / 4517 |
+| json-rows-insert-7 | 0.403 / 0.392 / 0.228 | 0.175 / 0.164 | 0.632 / 0.695 / 0.230 | 0.402 / 0.465 | 2565 / 2618 / 4500 |
+| json-rows-insert | 0.335 / 0.326 / 0.177 | 0.158 / 0.149 | 0.562 / 0.505 / 0.193 | 0.369 / 0.312 | 3056 / 3126 / 5351 |
+| json-rows-update | 0.399 / 0.391 / 0.267 | 0.132 / 0.124 | 0.502 / 0.445 / 0.293 | 0.209 / 0.152 | 2484 / 2534 / 3580 |
+| transaction | 0.122 / 0.117 / 0.051 | 0.071 / 0.066 | 0.164 / 0.129 / 0.053 | 0.111 / 0.076 | 8236 / 8540 / 18497 |
+| record-create | 0.062 / 0.063 / 0.045 | 0.017 / 0.018 | 0.059 / 0.062 / 0.042 | 0.017 / 0.020 | 15983 / 15907 / 22136 |
+| record-update | 0.071 / 0.072 / 0.055 | 0.016 / 0.017 | 0.074 / 0.073 / 0.059 | 0.015 / 0.014 | 13590 / 13520 / 17628 |
+| record-save | 0.049 / 0.050 / 0.032 | 0.018 / 0.018 | 0.050 / 0.048 / 0.036 | 0.014 / 0.012 | 20390 / 20412 / 31547 |
+| record-sql-read | 0.189 / 0.186 / 0.105 | 0.083 / 0.080 | 0.337 / 0.318 / 0.123 | 0.214 / 0.195 | 5505 / 5611 / 9151 |
+| dbx-exp | 0.118 / 0.112 / 0.096 | 0.023 / 0.016 | 0.122 / 0.140 / 0.137 | -0.015 / 0.003 | 8382 / 8572 / 9979 |
+| detail | 0.127 / 0.104 / 0.035 | 0.092 / 0.069 | 0.129 / 0.100 / 0.038 | 0.091 / 0.062 | 8195 / 9984 / 27298 |
+| views-2 | 0.215 / 0.170 / 0.054 | 0.161 / 0.116 | 0.408 / 0.257 / 0.059 | 0.349 / 0.198 | 4804 / 6160 / 17530 |
+| views-20 | 0.343 / 0.263 / 0.153 | 0.189 / 0.110 | 0.610 / 0.372 / 0.165 | 0.445 / 0.207 | 3054 / 3658 / 6183 |
+| views-100 | 0.842 / 0.697 / 0.570 | 0.272 / 0.128 | 1.364 / 1.136 / 0.786 | 0.578 / 0.350 | 1224 / 1369 / 1657 |
+| views-100-json | 0.757 / 0.611 / 0.471 | 0.286 / 0.140 | 1.245 / 0.817 / 0.504 | 0.741 / 0.313 | 1374 / 1556 / 2043 |
+| verify | 0.171 / 0.133 / 0.041 | 0.131 / 0.092 | 0.313 / 0.141 / 0.045 | 0.268 / 0.096 | 6039 / 7843 / 23519 |
+| asset-patch | 0.149 / 0.126 / 0.044 | 0.105 / 0.082 | 0.174 / 0.122 / 0.046 | 0.128 / 0.076 | 6876 / 8132 / 21839 |
+| claim | 0.156 / 0.133 / 0.044 | 0.112 / 0.089 | 0.285 / 0.153 / 0.044 | 0.241 / 0.109 | 6550 / 7690 / 22346 |
+
+#### Every fixture, large scale
+
+| fixture | p50 | p50 overhead | individual p95 | individual p95 overhead | throughput (operations/s) |
+|---|---:|---:|---:|---:|---:|
+| pk | 0.083 / 0.064 / 0.019 | 0.064 / 0.044 | 0.115 / 0.066 / 0.037 | 0.078 / 0.029 | 12282 / 16286 / 48350 |
+| pk-vary | 0.085 / 0.065 / 0.021 | 0.064 / 0.045 | 0.154 / 0.067 / 0.025 | 0.129 / 0.042 | 12114 / 15862 / 45885 |
+| shape-vary | 0.080 / 0.061 / 0.019 | 0.061 / 0.042 | 0.105 / 0.070 / 0.030 | 0.075 / 0.040 | 12927 / 17016 / 49397 |
+| in-1 | 0.092 / 0.071 / 0.020 | 0.071 / 0.050 | 0.184 / 0.080 / 0.025 | 0.159 / 0.055 | 11131 / 14604 / 46913 |
+| in-2 | 0.100 / 0.078 / 0.026 | 0.074 / 0.052 | 0.194 / 0.083 / 0.048 | 0.146 / 0.035 | 10287 / 13226 / 35656 |
+| in-20 | 0.176 / 0.139 / 0.086 | 0.090 / 0.053 | 0.202 / 0.152 / 0.095 | 0.107 / 0.057 | 5910 / 6962 / 11027 |
+| in-100 | 0.466 / 0.405 / 0.339 | 0.128 / 0.067 | 0.730 / 0.612 / 0.371 | 0.359 / 0.241 | 2137 / 2353 / 2815 |
+| rows-1-narrow | 0.090 / 0.067 / 0.020 | 0.071 / 0.048 | 0.167 / 0.070 / 0.024 | 0.143 / 0.046 | 11300 / 15394 / 47882 |
+| rows-10-narrow | 0.105 / 0.080 / 0.032 | 0.073 / 0.048 | 0.186 / 0.092 / 0.041 | 0.145 / 0.051 | 9785 / 13042 / 30081 |
+| rows-100-narrow | 0.232 / 0.191 / 0.138 | 0.094 / 0.053 | 0.477 / 0.251 / 0.151 | 0.326 / 0.100 | 4409 / 5429 / 6777 |
+| rows-1-wide | 0.185 / 0.141 / 0.049 | 0.137 / 0.092 | 0.316 / 0.160 / 0.056 | 0.260 / 0.104 | 5569 / 6902 / 19465 |
+| rows-10-wide | 0.247 / 0.197 / 0.113 | 0.134 / 0.084 | 0.399 / 0.219 / 0.128 | 0.271 / 0.091 | 4203 / 4895 / 8321 |
+| rows-100-wide | 0.828 / 0.740 / 0.750 | 0.077 / -0.010 | 1.447 / 1.301 / 1.262 | 0.185 / 0.039 | 1246 / 1296 / 1267 |
+| nullable | 0.124 / 0.096 / 0.047 | 0.076 / 0.049 | 0.233 / 0.107 / 0.054 | 0.179 / 0.053 | 8341 / 10297 / 20068 |
+| left-join | 0.158 / 0.129 / 0.063 | 0.095 / 0.066 | 0.252 / 0.137 / 0.073 | 0.179 / 0.064 | 6607 / 7814 / 15113 |
+| aggregate | 0.143 / 0.116 / 0.035 | 0.108 / 0.081 | 0.290 / 0.178 / 0.043 | 0.247 / 0.135 | 7037 / 9009 / 27216 |
+| raw-condition | 0.209 / 0.180 / 0.122 | 0.087 / 0.058 | 0.309 / 0.247 / 0.183 | 0.126 / 0.064 | 4622 / 5268 / 8037 |
+| keyset | 0.160 / 0.135 / 0.725 | -0.565 / -0.590 | 0.299 / 0.181 / 1.327 | -1.028 / -1.146 | 6344 / 7649 / 1374 |
+| keyset-bounded | 0.161 / 0.135 / 0.046 | 0.115 / 0.089 | 0.315 / 0.257 / 0.053 | 0.262 / 0.204 | 6379 / 7662 / 20409 |
+| derived-count | 0.219 / 0.180 / 0.071 | 0.147 / 0.108 | 0.387 / 0.237 / 0.079 | 0.308 / 0.158 | 4734 / 5698 / 13395 |
+| cross-join | 0.192 / 0.153 / 0.096 | 0.096 / 0.058 | 0.213 / 0.170 / 0.108 | 0.105 / 0.062 | 5390 / 6226 / 9930 |
+| partial-index | 0.126 / 0.100 / 0.031 | 0.095 / 0.069 | 0.229 / 0.192 / 0.036 | 0.193 / 0.156 | 8110 / 10393 / 30603 |
+| insert | 0.061 / 0.059 / 0.028 | 0.033 / 0.030 | 0.063 / 0.058 / 0.028 | 0.035 / 0.030 | 15840 / 17193 / 34753 |
+| update | 0.056 / 0.053 / 0.019 | 0.036 / 0.034 | 0.099 / 0.065 / 0.026 | 0.073 / 0.039 | 18019 / 19031 / 50637 |
+| delete | 0.048 / 0.046 / 0.023 | 0.024 / 0.022 | 0.056 / 0.057 / 0.032 | 0.024 / 0.025 | 20046 / 21196 / 42638 |
+| bulk-insert-json | 0.314 / 0.313 / 0.163 | 0.151 / 0.150 | 0.527 / 0.528 / 0.167 | 0.360 / 0.361 | 3284 / 3280 / 6430 |
+| bulk-insert-bind | 0.316 / 0.316 / 0.232 | 0.084 / 0.084 | 0.514 / 0.563 / 0.391 | 0.123 / 0.172 | 3269 / 3267 / 4442 |
+| json-rows-insert-7 | 0.405 / 0.400 / 0.220 | 0.185 / 0.180 | 0.708 / 0.659 / 0.242 | 0.466 / 0.417 | 2520 / 2575 / 4458 |
+| json-rows-insert | 0.343 / 0.334 / 0.184 | 0.159 / 0.150 | 0.588 / 0.513 / 0.204 | 0.384 / 0.309 | 2999 / 3079 / 5283 |
+| json-rows-update | 0.397 / 0.387 / 0.281 | 0.116 / 0.106 | 0.454 / 0.434 / 0.304 | 0.150 / 0.130 | 2432 / 2492 / 3512 |
+| transaction | 0.119 / 0.113 / 0.047 | 0.073 / 0.066 | 0.187 / 0.124 / 0.054 | 0.133 / 0.070 | 8490 / 8926 / 21073 |
+| record-create | 0.054 / 0.053 / 0.035 | 0.019 / 0.018 | 0.056 / 0.060 / 0.039 | 0.017 / 0.021 | 19162 / 19171 / 29115 |
+| record-update | 0.074 / 0.075 / 0.057 | 0.017 / 0.018 | 0.085 / 0.103 / 0.065 | 0.020 / 0.038 | 13120 / 13179 / 17201 |
+| record-save | 0.052 / 0.052 / 0.033 | 0.019 / 0.018 | 0.054 / 0.058 / 0.036 | 0.018 / 0.022 | 19523 / 19453 / 29449 |
+| record-sql-read | 0.195 / 0.192 / 0.110 | 0.084 / 0.082 | 0.350 / 0.326 / 0.126 | 0.224 / 0.200 | 5313 / 5393 / 8686 |
+| dbx-exp | 0.117 / 0.112 / 0.092 | 0.025 / 0.019 | 0.123 / 0.117 / 0.098 | 0.025 / 0.019 | 8728 / 8933 / 10559 |
+| detail | 0.130 / 0.102 / 0.037 | 0.093 / 0.065 | 0.167 / 0.107 / 0.046 | 0.121 / 0.061 | 8004 / 9689 / 26342 |
+| views-2 | 0.221 / 0.174 / 0.058 | 0.164 / 0.116 | 0.418 / 0.188 / 0.066 | 0.352 / 0.122 | 4728 / 6004 / 16678 |
+| views-20 | 0.355 / 0.275 / 0.165 | 0.190 / 0.110 | 0.600 / 0.399 / 0.179 | 0.421 / 0.220 | 2942 / 3512 / 5860 |
+| views-100 | 0.873 / 0.740 / 0.610 | 0.264 / 0.131 | 1.503 / 1.147 / 0.832 | 0.671 / 0.315 | 1156 / 1287 / 1572 |
+| views-100-json | 0.755 / 0.656 / 0.508 | 0.246 / 0.148 | 1.322 / 0.821 / 0.564 | 0.758 / 0.257 | 1294 / 1466 / 1909 |
+| verify | 0.172 / 0.136 / 0.043 | 0.129 / 0.093 | 0.351 / 0.152 / 0.047 | 0.304 / 0.105 | 5930 / 7659 / 22574 |
+| asset-patch | 0.155 / 0.134 / 0.050 | 0.105 / 0.084 | 0.192 / 0.133 / 0.056 | 0.136 / 0.077 | 6446 / 7512 / 18045 |
+| claim | 0.176 / 0.153 / 0.064 | 0.112 / 0.089 | 0.233 / 0.165 / 0.071 | 0.162 / 0.094 | 5746 / 6477 / 14889 |
+
+#### Stages, small scale (ms, p50)
+
+| fixture | variant | builder | compile | scan preparation | execution | conversion | full |
+|---|---|---:|---:|---:|---:|---:|---:|
+| views-2 | baseline | 0.085 | 0.051 | 0.017 | 0.037 | 0.011 | 0.215 |
+| views-2 | worktree | 0.065 | 0.032 | 0.010 | 0.037 | 0.005 | 0.170 |
+| views-20 | baseline | 0.097 | 0.060 | 0.017 | 0.085 | 0.055 | 0.343 |
+| views-20 | worktree | 0.077 | 0.041 | 0.010 | 0.085 | 0.030 | 0.263 |
+| views-100 | baseline | 0.142 | 0.094 | 0.017 | 0.298 | 0.214 | 0.842 |
+| views-100 | worktree | 0.115 | 0.081 | 0.010 | 0.298 | 0.140 | 0.697 |
+| views-100-json | baseline | 0.158 | 0.052 | 0.017 | 0.243 | 0.195 | 0.757 |
+| views-100-json | worktree | 0.132 | 0.018 | 0.010 | 0.243 | 0.159 | 0.611 |
+
+| cost of the query pair over 2, 20 and 100 ids | variant | builder | compile | scan preparation | execution | conversion | full | vanilla-plain | overhead |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| fixed (ms) | baseline | 0.084 | 0.050 | 0.017 | 0.031 | 0.010 | 0.209 | 0.046 | 0.163 |
+| fixed (ms) | worktree | 0.065 | 0.031 | 0.010 | 0.031 | 0.002 | 0.157 | 0.046 | 0.111 |
+| per id (us) | baseline | 0.58 | 0.44 | 0.00 | 2.67 | 2.05 | 6.35 | 5.24 | 1.10 |
+| per id (us) | worktree | 0.50 | 0.50 | 0.00 | 2.67 | 1.38 | 5.39 | 5.24 | 0.15 |
+
+#### Stages, large scale (ms, p50)
+
+| fixture | variant | builder | compile | scan preparation | execution | conversion | full |
+|---|---|---:|---:|---:|---:|---:|---:|
+| views-2 | baseline | 0.086 | 0.050 | 0.017 | 0.039 | 0.011 | 0.221 |
+| views-2 | worktree | 0.066 | 0.033 | 0.010 | 0.039 | 0.004 | 0.174 |
+| views-20 | baseline | 0.099 | 0.062 | 0.017 | 0.089 | 0.052 | 0.355 |
+| views-20 | worktree | 0.078 | 0.043 | 0.010 | 0.089 | 0.031 | 0.275 |
+| views-100 | baseline | 0.141 | 0.103 | 0.017 | 0.311 | 0.210 | 0.873 |
+| views-100 | worktree | 0.108 | 0.094 | 0.010 | 0.311 | 0.135 | 0.740 |
+| views-100-json | baseline | 0.163 | 0.048 | 0.018 | 0.253 | 0.224 | 0.755 |
+| views-100-json | worktree | 0.123 | 0.037 | 0.010 | 0.252 | 0.151 | 0.656 |
+
+| cost of the query pair over 2, 20 and 100 ids | variant | builder | compile | scan preparation | execution | conversion | full | vanilla-plain | overhead |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| fixed (ms) | baseline | 0.086 | 0.050 | 0.017 | 0.034 | 0.009 | 0.215 | 0.049 | 0.166 |
+| fixed (ms) | worktree | 0.067 | 0.031 | 0.010 | 0.034 | 0.003 | 0.161 | 0.049 | 0.112 |
+| per id (us) | baseline | 0.56 | 0.53 | 0.00 | 2.77 | 2.02 | 6.60 | 5.61 | 0.99 |
+| per id (us) | worktree | 0.41 | 0.63 | 0.00 | 2.78 | 1.33 | 5.79 | 5.61 | 0.18 |
+
+#### Allocation, small scale (KB per operation)
+
+| fixture | baseline | worktree | vanilla-native | vanilla-plain | collections per 1,000 operations, baseline / worktree / vanilla-plain |
+|---|---:|---:|---:|---:|---:|
+| pk | 115.4 | 71.4 | 16.1 e | 17.6 e | 14.5 / 7.75 / 1.75 |
+| pk-vary | 116.8 | 68.9 | 15.4 e | 17.6 e | 12 / 7.25 / 1.75 |
+| shape-vary | 113.5 | 69.2 | 15.1 e | 17.3 e | 11.75 / 7.25 / 1.75 |
+| in-1 | 130.2 | 79.7 | 15.4 e | 17.6 e | 13.5 / 8.5 / 1.75 |
+| in-2 | 134.0 | 81.3 | 15.4 e | 18.7 e | 13.75 / 8.5 / 2 |
+| in-20 | 193.9 | 125.5 | 33.4 | 56.2 | 20.25 / 13.25 / 5.75 |
+| in-100 | 457.7 | 313.1 | 103.9 | 217.1 | 45.25 / 31.25 / 21.25 |
+| rows-1-narrow | 130.9 | 79.3 | 17.3 e | 17.6 e | 13.5 / 8.25 / 1.75 |
+| rows-10-narrow | 148.6 | 89.3 | 17.6 e | 28.2 | 15.5 / 9 / 2.75 |
+| rows-100-narrow | 335.9 | 194.2 | 30.2 | 130.3 | 33 / 19.25 / 12.75 |
+| rows-1-wide | 226.7 | 135.0 | 32.8 | 36.2 | 23.25 / 14 / 3.75 |
+| rows-10-wide | 289.2 | 189.9 | 40.8 | 89.2 | 29 / 19 / 9 |
+| rows-100-wide | 897.8 | 708.4 | 131.8 | 607.0 | 87 / 68.75 / 58.5 |
+| nullable | 155.3 | 98.2 | 22.5 e | 34.2 | 15.75 / 10.25 / 3.5 |
+| left-join | 185.7 | 126.3 | 27.6 | 40.8 | 19 / 13 / 4.25 |
+| aggregate | 210.6 | 143.1 | 19.6 e | 25.3 | 21 / 14.25 / 2.5 |
+| raw-condition | 207.1 | 135.4 | 17.9 e | 38.4 | 20.5 / 13.5 / 3.75 |
+| keyset | 233.1 | 162.7 | 19.9 e | 41.0 | 23.5 / 16.5 / 4 |
+| keyset-bounded | 233.4 | 163.7 | 14.7 e | 34.8 | 23.5 / 16.5 / 3.75 |
+| derived-count | 259.5 | 182.7 | 38.0 | 37.4 | 26.25 / 18.5 / 4 |
+| cross-join | 208.6 | 141.7 | 40.3 | 58.2 | 21 / 14.5 / 6 |
+| partial-index | 181.7 | 122.5 | 15.1 e | 25.6 | 18.5 / 12.5 / 2.5 |
+| insert | 61.2 | 48.6 | 7.7 e | 7.7 e | 6 / 4.75 / 0.75 |
+| update | 84.2 | 74.2 | 12.8 e | 12.8 e | 8.25 / 7.25 / 1.25 |
+| delete | 66.8 | 56.9 | 13.1 e | 15.7 e | 6.5 / 5.5 / 1.5 |
+| bulk-insert-json | 288.4 | 277.2 | 112.5 | 111.0 | 28.75 / 27.75 / 11.25 |
+| bulk-insert-bind | 287.2 | 277.2 | 183.7 | 182.9 | 28.5 / 28 / 19.25 |
+| json-rows-insert-7 | 367.6 | 342.0 | 102.7 | 102.4 | 35.75 / 33.25 / 10 |
+| json-rows-insert | 318.0 | 294.4 | 97.8 | 97.3 | 31 / 28.75 / 9.5 |
+| json-rows-update | 280.0 | 252.7 | 71.7 | 73.7 | 27.5 / 24.75 / 7.25 |
+| transaction | 140.4 | 117.9 | 26.7 e | 27.0 e | 13.25 / 11 / 2.5 |
+| record-create | 55.1 | 55.1 | 21.1 e | 26.2 | 5.25 / 5.5 / 2.5 |
+| record-update | 61.8 | 62.6 | 27.3 | 34.7 | 5.75 / 5.75 / 3.25 |
+| record-save | 63.3 | 61.3 | 28.2 | 35.5 | 6 / 5.75 / 3.25 |
+| record-sql-read | 234.9 | 222.6 | 106.5 | 105.5 | 22.25 / 21 / 10.25 |
+| dbx-exp | 127.3 | 114.7 | 91.9 | 90.9 | 12.25 / 11 / 8.75 |
+| detail | 166.2 | 109.9 | 21.1 e | 23.6 e | 16 / 10.75 / 2.25 |
+| views-2 | 300.3 | 192.5 | 39.5 | 44.6 | 29 / 18.75 / 4.25 |
+| views-20 | 415.5 | 272.5 | 72.5 | 114.5 | 40.25 / 26.25 / 11 |
+| views-100 | 897.7 | 594.8 | 199.2 | 409.2 | 83 / 56 / 38 |
+| views-100-json | 771.0 | 468.6 | 80.0 | 289.0 | 70.5 / 43.25 / 25.75 |
+| verify | 242.2 | 150.8 | 34.4 | 36.1 | 23.75 / 14.75 / 3.5 |
+| asset-patch | 199.5 | 141.4 | 33.0 | 33.2 | 19.25 / 13.5 / 3 |
+| claim | 213.0 | 156.8 | 32.4 | 33.2 | 20.75 / 15.25 / 3 |
+
+| fixture | variant | builder | compile | scan preparation | execution | conversion | full |
+|---|---|---:|---:|---:|---:|---:|---:|
+| views-2 | baseline | - | 77.0 | 33.6 | 23.0 e | 6.9 e | 300.3 |
+| views-2 | worktree | - | 32.2 | 13.2 e | 21.4 e | 9.3 e | 192.5 |
+| views-20 | baseline | 164.4 e | 89.8 | 33.6 | 38.4 | 80.2 | 415.5 |
+| views-20 | worktree | 120.2 e | 45.7 | 15.4 e | 38.4 | 44.4 e | 272.5 |
+| views-100 | baseline | 188.0 e | 137.6 | 33.6 | 103.3 | 398.4 | 897.7 |
+| views-100 | worktree | 143.2 e | 93.1 | 15.4 e | 101.7 | 212.3 e | 594.8 |
+| views-100-json | baseline | 183.3 e | 75.0 | 35.5 | 43.7 | 396.4 | 771.0 |
+| views-100-json | worktree | 140.6 e | 32.0 | 15.4 e | 43.4 | 209.2 e | 468.6 |
+
+e = estimated (fewer than 10 collections in a trial, or derived from such a cell). Builder, compile and conversion are derived from cells in both stage tables.
+
+<!-- select-report:end -->
+
+### Reading the select-final run
+
+- **Both targets for `views-100` are met at both scales.** The p50 overhead is below 0.200 ms in each of the ten trials (0.115 to 0.144 ms).
+- The individual p95 varies more. The verdict compares medians over the trials (0.350 and 0.315 ms); trial by trial the overhead is 0.315 to
+  0.592 ms at the small scale, with one of five trials above 0.500 ms, and 0.172 to 0.472 ms at the large scale.
+- No other fixture exceeds 0.200 ms at p50 or 0.500 ms at the individual p95. `json-rows-insert-7`, which missed the p50 limit in earlier runs, is
+  at 0.164 and 0.180 ms, but the baseline source is under it here too (0.175 and 0.185 ms): the change is noise.
+- **No fixture and no stage cell is slower than 56b5ec9 at p50** beyond the difference of identical sources. `createDbx` alone (`adapter-dbx`) changes
+  by -1.5 to +1.0 % in the ten trials and `insert~chain` by -0.6 to +0.6 %: the slowdown of the first final run is gone.
+- `bulk-insert-bind`, `json-rows-insert-7` and `in-100` show no regression; `in-100` is 13 % faster. The threshold is the largest difference of
+  identical sources in one trial, and its price is that smaller changes go unreported: below about 11 to 13 % at p50 on the full views fixtures, and
+  below 24 to 62 % at the individual p95 of the two inserts.
+- `keyset` at the large scale compares different SQL: pb-query adds the outer bound, the hand-written query does not, hence the negative overhead.
+  `keyset-bounded` is the equal comparison.
+
+#### Residual cost
+
+- The fixed overhead of the query pair fell from 0.163 to 0.111 ms (small) and from 0.166 to 0.112 ms (large), the overhead per id from 1.10 to
+  0.15 us and from 0.99 to 0.18 us.
+- What remains is mostly the builder: 0.065 ms of the fixed 0.111 ms, then compile with 0.031 ms and scan preparation with 0.010 ms. The
+  hand-written query has no such stages.
+- `views-100` allocates 595 KB instead of 898 KB per operation, the hand-written pair 409 KB. The largest part of the difference left is the
+  builder (143 KB), then compile (93 KB). The conversion allocates 212 KB against 210 KB in the hand-written query (`vanilla-plain` minus
+  `vanilla-native`), so nothing of note is left there.
+- Not adopted: `select-walk` (gain inside the difference of identical sources) and deferred `.query` (needs stored mutable state to return one
+  object). Adopted by the rule and then replaced by a later form: `select-convert` and `select-builder`. Their entries above hold the figures.

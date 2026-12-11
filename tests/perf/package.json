@@ -6,6 +6,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "perf": "node --import ./src/register-ts.mjs src/perf.ts",
     "test:integration": "vitest run",
+    "gc": "node --import ./src/register-ts.mjs src/gc.ts",
     "candidate": "node --import ./src/register-ts.mjs src/candidate.ts",
     "report": "node --import ./src/register-ts.mjs src/report.ts"
   },

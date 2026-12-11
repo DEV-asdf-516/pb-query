@@ -1,7 +1,8 @@
-// npm run perf -- --name <run> [--variants <list>] [--fixtures <list>] [--scales small,large] [--resume] [--max-minutes <n>] [--candidate]
+// npm run perf -- --name <run> [--variants <list>] [--fixtures <list>] [--scales small,large] [--resume] [--max-minutes <n>] [--candidate] [--into <file> [--re-measure <reason>]]
 // Writes tests/perf/results/<run>.json (results/candidates/<run>.json with --candidate) when the run satisfies the results contract, otherwise .build/<run>.json.
 // --into <results/ path> re-measures the chosen fixtures of an existing file: the new cells replace the old ones (same scale, fixture and variant),
-// the file keeps its name, createdAt and environment, and a reMeasured entry records the run.
+// the file keeps its name, createdAt and environment, and a reMeasured entry records the run. Other sources, settings or another environment
+// than the file need --re-measure <reason>; the entry then lists the differences.
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { cpus, loadavg, platform, release, arch, totalmem } from "node:os";
@@ -24,9 +25,23 @@ import {
   post,
   startScale,
   type ScaleName,
-  type Variant,
 } from "./harness.js";
-import { busyTrials, deriveStages, httpSummary, summarize, trialOf, validateResults, type Cell, type Results } from "./results.js";
+import { goRuntime, requireAllVariants, requireResumable, requireSameOrReason, type MeasuredIdentity } from "./identity.js";
+import {
+  busyTrials,
+  compareWithVanilla,
+  deriveSelectStages,
+  deriveStages,
+  differencesFrom,
+  httpSummary,
+  identityOfResults,
+  mergeResults,
+  summarize,
+  trialOf,
+  validateResults,
+  type Cell,
+  type Results,
+} from "./results.js";
 
 const { values: args } = parseArgs({
   options: {
@@ -44,6 +59,7 @@ const { values: args } = parseArgs({
     resume: { type: "boolean", default: false },
     candidate: { type: "boolean", default: false },
     into: { type: "string" },
+    "re-measure": { type: "string" },
     "max-minutes": { type: "string" },
     "max-load": { type: "string" },
   },
@@ -51,6 +67,8 @@ const { values: args } = parseArgs({
 
 if (args.name === undefined || !/^[a-z0-9][a-z0-9.-]*$/.test(args.name)) throw new Error("--name <run> is required ([a-z0-9.-])");
 const name = args.name;
+const reason = args["re-measure"];
+if (reason !== undefined && (args.into === undefined || reason.trim() === "")) throw new Error("--re-measure <reason> needs --into and a reason");
 const config = {
   variants: args.variants,
   fixtures: args.fixtures.split(","),
@@ -78,25 +96,72 @@ interface TimeOutput {
 
 interface State {
   config: typeof config;
+  identity?: MeasuredIdentity;
   startedAt: string;
   environment?: Awaited<ReturnType<typeof environmentProbe>>;
   units: Record<string, unknown>;
   discarded?: NonNullable<Results["discardedTrials"]>;
+  load?: NonNullable<Results["load"]>;
 }
 
-const partialPath = join(perfRoot, ".build", `${name}.partial.json`);
-await mkdir(join(perfRoot, ".build"), { recursive: true });
-let state: State = { config, startedAt: new Date().toISOString(), units: {} };
-if (args.resume && existsSync(partialPath)) {
-  state = JSON.parse(await readFile(partialPath, "utf8")) as State;
-  if (JSON.stringify(state.config) !== JSON.stringify(config)) throw new Error(`--resume needs the same options as the interrupted run: ${JSON.stringify(state.config)}`);
-  console.log(`resuming ${name}: ${Object.keys(state.units).length} units done`);
-}
-const save = () => writeFile(partialPath, JSON.stringify(state));
+// The GC diagnostic sets GODEBUG; a timing run must not inherit it.
+delete process.env.GODEBUG;
 
 const specs = parseVariants(config.variants);
 const variantNames = specs.map((spec) => spec.name);
 const built = await buildVariants(specs);
+const cpu = cpus();
+const protocol: Results["protocol"] = {
+  version: 2,
+  singlesPerTrial: config.singles,
+  trials: config.trials,
+  samplesPerTrial: config.samples,
+  sampleTargetMs: config.sampleMs,
+  warmupMs: config.warmupMs,
+  httpRequestsPerTrial: config.httpRequests,
+  concurrency: 1,
+  coldFixtures: config.coldFixtures,
+  order: "per scale and trial: one server without --dev; per fixture the variants run back to back, rotated by trial",
+};
+
+const environment: Omit<Results["environment"], "sqlite" | "timerResolutionMs" | "clockReadUs"> = {
+  treeCommit: await git("rev-parse", "HEAD"),
+  treeDirty: (await git("status", "--porcelain")) !== "",
+  variants: built.variants,
+  harnessSha256: built.harnessSha256,
+  runtimeBundleBytes: built.runtimeBytes,
+  pocketbase: pinned.version,
+  node: process.version,
+  esbuild: esbuildVersion,
+  os: `${platform()} ${release()} ${arch()}`,
+  cpu: { model: cpu[0]?.model ?? "unknown", cores: cpu.length },
+  goRuntime: goRuntime(),
+  memoryBytes: totalmem(),
+  allocation: "not measured: the PocketBase JSVM exposes no heap or allocation counters to hooks",
+  scales: Object.fromEntries(config.scales.map((scale) => [scale, { ...SCALES[scale] }])),
+  bundle: { ...BUNDLE_SETTINGS },
+};
+const identity = identityOfResults({ environment, protocol });
+
+const readResults = async (path: string) => JSON.parse(await readFile(join(perfRoot, "results", path), "utf8")) as Results;
+if (args.into !== undefined) {
+  const existing = await readResults(args.into);
+  const planned = config.scales.flatMap((scale) => config.fixtures.flatMap((fixture) => variantNames.map((variant) => ({ scale, fixture, variant }))));
+  requireAllVariants(args.into, existing.cells, planned);
+  requireSameOrReason(args.into, differencesFrom(existing, { environment, protocol }), reason);
+}
+
+const partialPath = join(perfRoot, ".build", `${name}.partial.json`);
+await mkdir(join(perfRoot, ".build"), { recursive: true });
+let state: State = { config, identity, startedAt: new Date().toISOString(), units: {} };
+if (args.resume && existsSync(partialPath)) {
+  state = JSON.parse(await readFile(partialPath, "utf8")) as State;
+  if (JSON.stringify(state.config) !== JSON.stringify(config)) throw new Error(`--resume needs the same options as the interrupted run: ${JSON.stringify(state.config)}`);
+  requireResumable(state.identity, identity);
+  console.log(`resuming ${name}: ${Object.keys(state.units).length} units done`);
+}
+const save = () => writeFile(partialPath, JSON.stringify(state));
+
 const rotate = <T>(list: T[], by: number) => list.map((_, i) => list[(i + by) % list.length] as T);
 
 async function checkUnit(scale: ScaleName) {
@@ -154,6 +219,7 @@ async function waitForIdle(unit: string) {
 
 async function timeUnit(scale: ScaleName, trial: number) {
   await waitForIdle(`time:${scale}:${trial}`);
+  const start = loadavg()[0] as number;
   const server = await startScale(scale, built.hooksDir, false);
   try {
     const timing: Record<string, TimeOutput> = {};
@@ -184,6 +250,8 @@ async function timeUnit(scale: ScaleName, trial: number) {
         http[`${fixture}|${variant}`] = samples;
       }
     }
+    const limit = args["max-load"] === undefined ? null : Number(args["max-load"]);
+    state.load = [...(state.load ?? []), { scale, trial, limit, start, end: loadavg()[0] as number }];
     return { timing, http };
   } finally {
     await server.stop();
@@ -278,55 +346,29 @@ for (const scale of config.scales) {
     }
   }
 }
-for (const cell of cells) {
-  const vanilla = cells.find((c) => c.scale === cell.scale && c.fixture === cell.fixture && c.variant === "vanilla-plain");
-  if (cell.variant.startsWith("vanilla") || cell.p50Ms === undefined || vanilla?.p50Ms === undefined || vanilla.p95Ms === undefined) continue;
-  cell.overVanillaPlain = { p50Ms: Math.round((cell.p50Ms - vanilla.p50Ms) * 10_000) / 10_000, p95Ms: Math.round(((cell.p95Ms ?? 0) - vanilla.p95Ms) * 10_000) / 10_000 };
-}
+compareWithVanilla(cells);
 
 const cold = Array.from({ length: config.trials }, (_, trial) => state.units[`cold:${trial}`] as ColdOutput).flat();
 const pbQueryVariants = built.variants.filter((variant) => variant.kind === "pb-query").map((variant) => variant.name);
-const cpu = cpus();
 const results: Results = {
   schemaVersion: 1,
   name,
   ...(args.candidate ? { candidate: true } : {}),
   createdAt: new Date().toISOString(),
   environment: {
-    treeCommit: await git("rev-parse", "HEAD"),
-    treeDirty: (await git("status", "--porcelain")) !== "",
-    variants: built.variants.map((variant: Variant) => variant),
-    runtimeBundleBytes: built.runtimeBytes,
-    pocketbase: pinned.version,
+    ...environment,
     sqlite: state.environment?.sqlite ?? "",
-    node: process.version,
-    esbuild: esbuildVersion,
-    os: `${platform()} ${release()} ${arch()}`,
-    cpu: { model: cpu[0]?.model ?? "unknown", cores: cpu.length },
-    memoryBytes: totalmem(),
-    allocation: "not measured: the PocketBase JSVM exposes no heap or allocation counters to hooks",
     timerResolutionMs: state.environment?.timerResolutionMs ?? Number.NaN,
     ...(state.environment === undefined ? {} : { clockReadUs: state.environment.clockReadUs }),
-    scales: Object.fromEntries(config.scales.map((scale) => [scale, { ...SCALES[scale] }])),
-    bundle: { ...BUNDLE_SETTINGS },
   },
-  protocol: {
-    version: 2,
-    singlesPerTrial: config.singles,
-    trials: config.trials,
-    samplesPerTrial: config.samples,
-    sampleTargetMs: config.sampleMs,
-    warmupMs: config.warmupMs,
-    httpRequestsPerTrial: config.httpRequests,
-    concurrency: 1,
-    coldFixtures: config.coldFixtures,
-    order: "per scale and trial: one server without --dev; per fixture the variants run back to back, rotated by trial",
-  },
+  protocol,
   fixtures: FIXTURES.filter((fixture) => config.fixtures.includes(fixture.id)),
   cells,
   cold,
   ...(state.discarded === undefined ? {} : { discardedTrials: state.discarded }),
   stages: deriveStages(cells, pbQueryVariants, config.scales),
+  selectStages: deriveSelectStages(cells, pbQueryVariants, config.scales),
+  ...(state.load === undefined ? {} : { load: state.load }),
   vm: {
     distinctRuntimes: vmIds.size,
     requests,
@@ -335,39 +377,7 @@ const results: Results = {
   },
 };
 
-/** The existing file with this run's cells swapped in; every other cell, the environment and createdAt stay as recorded. */
-async function mergeInto(path: string, run: Results): Promise<Results> {
-  const existing = JSON.parse(await readFile(join(perfRoot, "results", path), "utf8")) as Results;
-  if (existing.protocol.version !== run.protocol.version) throw new Error(`--into ${path}: recorded under another timing protocol; its cells must not be mixed with this run`);
-  const merged = existing.cells.map((cell) => run.cells.find((c) => c.scale === cell.scale && c.fixture === cell.fixture && c.variant === cell.variant) ?? cell);
-  // A file recorded before a fixture existed (the jsonRows fixtures arrived after post-d1) keeps its fixture list; only those cells are skipped.
-  const unmatched = run.cells.filter(
-    (c) => existing.fixtures.some((f) => f.id === c.fixture) && !existing.cells.some((cell) => cell.scale === c.scale && cell.fixture === c.fixture && cell.variant === c.variant),
-  );
-  if (unmatched.length > 0) throw new Error(`--into ${path}: cells without a counterpart: ${unmatched.map((c) => `${c.scale}/${c.fixture}/${c.variant}`).join(", ")}`);
-  for (const cell of merged) {
-    const vanilla = merged.find((c) => c.scale === cell.scale && c.fixture === cell.fixture && c.variant === "vanilla-plain");
-    if (cell.variant.startsWith("vanilla") || cell.p50Ms === undefined || vanilla?.p50Ms === undefined || vanilla.p95Ms === undefined) continue;
-    cell.overVanillaPlain = { p50Ms: Math.round((cell.p50Ms - vanilla.p50Ms) * 10_000) / 10_000, p95Ms: Math.round(((cell.p95Ms ?? 0) - vanilla.p95Ms) * 10_000) / 10_000 };
-  }
-  const existingPbQuery = existing.environment.variants.filter((variant) => variant.kind === "pb-query").map((variant) => variant.name);
-  const reMeasured = [
-    ...(existing.reMeasured ?? []),
-    {
-      run: name,
-      createdAt: run.createdAt,
-      reason: "fixtures re-measured with the same timing protocol",
-      fixtures: config.fixtures.filter((fixture) => existing.fixtures.some((f) => f.id === fixture)),
-      scales: config.scales,
-      trials: config.trials,
-      samplesPerTrial: config.samples,
-      variants: run.environment.variants,
-    },
-  ];
-  return { ...existing, cells: merged, stages: deriveStages(merged, existingPbQuery, Object.keys(existing.environment.scales)), reMeasured } as Results;
-}
-
-const output = args.into === undefined ? results : await mergeInto(args.into, results);
+const output = args.into === undefined ? results : mergeResults(args.into, await readResults(args.into), results, reason);
 const problems = validateResults(output);
 const resultsDir = args.candidate ? join(perfRoot, "results", "candidates") : join(perfRoot, "results");
 const target = problems.length === 0 ? (args.into === undefined ? join(resultsDir, `${name}.json`) : join(perfRoot, "results", args.into)) : join(perfRoot, ".build", `${name}.json`);

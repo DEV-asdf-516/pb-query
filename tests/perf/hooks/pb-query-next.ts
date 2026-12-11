@@ -1,9 +1,10 @@
 // pb-query fixtures that need the APIs added after 0.1.0 (jsonRows, derived tables, crossJoin, the bounded keyset,
 // createRecordSql, dbxExp and update() of a loaded Record). Only variants whose source has these APIs bundle this entry;
 // 0.1.0 and the earlier snapshots bundle pb-query.ts alone and report these fixtures as unsupported.
+import * as sqlAst from "pb-query/ast/sql";
 import { createRecordSql, createRecords, dbxExp, type JsvmDbx, type JsvmRecordSqlApp, type JsvmWritableRecord } from "pb-query/jsvm";
 import { count, fn, jsonRows, keyset, scalar, select } from "pb-query/sql";
-import { EVENTS, ITEMS, OWNERS, app, db, fixtures as base } from "./pb-query.js";
+import { EVENTS, ITEMS, OWNERS, app, db, fixtures as base, viewsChains, viewsStages, type ViewsChains } from "./pb-query.js";
 import { BULK_ROWS, EVENT_TIME, bulkEventId, bulkRow, itemId, itemIds, keysetCursor, ownerId, ownerNumber, resets, writtenBulkRows, type Ctx, type Fixtures } from "./shared.js";
 
 interface LoadingApp {
@@ -125,23 +126,98 @@ const fixtures: Fixtures = {
 
 // inJson() is newer than the other APIs of this file, so earlier snapshots report this fixture as unsupported.
 if ("inJson" in ITEMS.id) {
-  fixtures["views-100-json"] = {
-    run: (ctx, i) => {
-      const ids = itemIds(ctx.scale, 100, i);
-      const dbx = db(ctx);
-      const items = dbx.select(ITEMS.id, ITEMS.views).from(ITEMS).where(ITEMS.id.inJson(ids)).orderBy(ITEMS.id.asc());
-      const counts = dbx
+  const jsonChains: ViewsChains = (ctx, ids) => {
+    const dbx = db(ctx);
+    return {
+      items: dbx.select(ITEMS.id, ITEMS.views).from(ITEMS).where(ITEMS.id.inJson(ids)).orderBy(ITEMS.id.asc()),
+      counts: dbx
         .select(EVENTS.item, count().as("n"))
         .from(EVENTS)
         .where(EVENTS.item.inJson(ids).and(EVENTS.kind.eq("view")))
         .groupBy(EVENTS.item)
-        .orderBy(EVENTS.item.asc());
-      return { items: items.fetch(), counts: counts.fetch() };
+        .orderBy(EVENTS.item.asc()),
+    };
+  };
+  fixtures["views-100-json"] = {
+    run: (ctx, i) => {
+      const chains = jsonChains(ctx, itemIds(ctx.scale, 100, i));
+      return { items: chains.items.fetch(), counts: chains.counts.fetch() };
+    },
+  };
+  Object.assign(fixtures, viewsStages("views-100-json", 100, jsonChains), slotsCell("views-100-json", 100, jsonChains));
+}
+for (const size of [2, 20, 100]) Object.assign(fixtures, slotsCell(`views-${size}`, size, viewsChains));
+
+/**
+ * Scan preparation of both prebuilt nodes as the adapter does it per query: the helper lookup, the variant's own slot
+ * analysis and the scan shape with its scannable-or-positional key decision. A source without that analysis has no cell.
+ * The key test repeats the one in the adapter, which exports nothing for measurement.
+ */
+const SCANNABLE_KEY = /^[a-z][0-9_]*(?:[A-Z]?[a-z][A-Za-z0-9_]*)?$/;
+const isScannable = (key: string) => key !== "oAuth2" && SCANNABLE_KEY.test(key);
+
+function resolveHelpers() {
+  if (
+    typeof DynamicModel === "undefined" ||
+    typeof arrayOf === "undefined" ||
+    typeof nullString === "undefined" ||
+    typeof nullInt === "undefined" ||
+    typeof nullFloat === "undefined" ||
+    typeof nullBool === "undefined"
+  ) {
+    throw new Error("createDbx needs the PocketBase JSVM globals DynamicModel, arrayOf, nullString, nullInt, nullFloat and nullBool");
+  }
+  return { nullString, nullInt, nullFloat, nullBool };
+}
+
+function slotsCell(fixture: string, size: number, build: ViewsChains): Fixtures {
+  if (!("querySlots" in sqlAst)) return {};
+  const { querySlots } = sqlAst;
+  return {
+    [`${fixture}~slots`]: {
+      prepare: (ctx) => {
+        const chains = build(ctx, itemIds(ctx.scale, size, 0));
+        return [chains.items.query.node, chains.counts.query.node];
+      },
+      run: (_ctx, _i, nodes) => {
+        const slotValue = (helpers: ReturnType<typeof resolveHelpers>, { type, nullable }: { type: string; nullable: boolean }) => {
+          switch (type) {
+            case "NUMERIC":
+              return nullable ? helpers.nullFloat() : -0;
+            case "INTEGER":
+              return nullable ? helpers.nullInt() : 0;
+            case "BOOLEAN":
+              return nullable ? helpers.nullBool() : false;
+            default:
+              return nullable ? helpers.nullString() : "";
+          }
+        };
+        return (nodes as Parameters<typeof querySlots>[0][]).map((node) => {
+          const helpers = resolveHelpers();
+          const slots = querySlots(node);
+          const shape: Record<string, unknown> = {};
+          for (const [key, slot] of slots) {
+            if (isScannable(key)) {
+              shape[key] = slotValue(helpers, slot);
+              continue;
+            }
+            const positional: Record<string, unknown> = {};
+            slots.forEach(([, s], i) => (positional[`c${i}`] = slotValue(helpers, s)));
+            return { shape: positional, keys: slots.map(([k]) => k) };
+          }
+          return { shape };
+        });
+      },
     },
   };
 }
 
+declare const DynamicModel: unknown;
 declare const Record: new (collection: unknown) => JsvmWritableRecord;
 declare const arrayOf: (model: JsvmWritableRecord) => ArrayLike<JsvmWritableRecord>;
+declare const nullString: () => unknown;
+declare const nullFloat: () => unknown;
+declare const nullInt: () => unknown;
+declare const nullBool: () => unknown;
 
 export { fixtures };

@@ -465,6 +465,7 @@ export function createVanilla(plain: boolean): Fixtures {
         ),
     },
     "views-2": views(2),
+    "views-20": views(20),
     "views-100": views(100),
     "views-100-json": {
       run: (ctx, i) => {

@@ -16,6 +16,7 @@ interface Request {
   warmupMs?: number;
   singles?: number;
   i?: number;
+  operations?: number;
 }
 
 type Loader = (bundle: string) => VariantModule;
@@ -229,6 +230,28 @@ function once(ctx: Ctx, loader: Loader, request: Request) {
   return { status: "ok", opMs, requireMs: loaded.requireMs, evaluatedNow: loaded.evaluatedNow, vm: loaded.vm };
 }
 
+/** Operations between two resets of a writing fixture in the GC diagnostic. */
+const RESET_EVERY = 100;
+
+/**
+ * Runs a fixed number of operations for the GC diagnostic, without clock readings. A fixture that writes is prepared and reset
+ * once per RESET_EVERY operations, so its figures hold that share of both; other fixtures are prepared once.
+ */
+function operations(ctx: Ctx, loader: Loader, request: Request) {
+  const { fixture } = load(loader, request);
+  if (fixture === undefined) return { status: "unsupported" };
+  const from = request.i ?? 0;
+  const end = from + (request.operations ?? 0);
+  const size = fixture.reset === undefined ? end - from : RESET_EVERY;
+  for (let start = from; start < end; start += size) {
+    const stop = Math.min(start + size, end);
+    const state = fixture.prepare?.(ctx, start, stop);
+    for (let i = start; i < stop; i++) fixture.run(ctx, i, state);
+    fixture.reset?.(ctx, start, stop);
+  }
+  return { status: "ok", operations: end - from };
+}
+
 function environment(app: { db(): RawDb }) {
   const rows = arrayOf(new DynamicModel({ version: "" }));
   app.db().newQuery("SELECT sqlite_version() AS version").bind({}).all(rows);
@@ -270,6 +293,8 @@ export function handle(app: unknown, dbx: unknown, loader: Loader, action: strin
         return time(ctx, loader, request);
       case "once":
         return once(ctx, loader, request);
+      case "operations":
+        return operations(ctx, loader, request);
       case "env":
         return environment(app as { db(): RawDb });
       default:

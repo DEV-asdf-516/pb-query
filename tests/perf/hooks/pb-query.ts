@@ -31,6 +31,9 @@ import {
   type Fixtures,
 } from "./shared.js";
 
+declare const DynamicModel: new (shape: Record<string, unknown>) => Record<string, unknown>;
+declare const arrayOf: (model: Record<string, unknown>) => ArrayLike<Record<string, unknown>>;
+
 interface TransactionalApp {
   runInTransaction(fn: (txApp: JsvmApp) => void): void;
 }
@@ -142,6 +145,42 @@ const views = (size: number): Fixture => ({
   run: (ctx, i) => {
     const chains = viewsChains(ctx, itemIds(ctx.scale, size, i));
     return { items: chains.items.fetch(), counts: chains.counts.fetch() };
+  },
+});
+
+type ViewsChains = (ctx: Ctx, ids: string[]) => ReturnType<typeof viewsChains>;
+
+/** The stage cells of one views fixture that need no package internal; the slots cell is in pb-query-next.ts. */
+const viewsStages = (fixture: string, size: number, build: ViewsChains): Fixtures => ({
+  [`${fixture}~chain`]: { run: (ctx, i) => build(ctx, itemIds(ctx.scale, size, i)) },
+  [`${fixture}~compile`]: {
+    run: (ctx, i) => {
+      const chains = build(ctx, itemIds(ctx.scale, size, i));
+      return [chains.items.query.compile(), chains.counts.query.compile()];
+    },
+  },
+  [`${fixture}~exec`]: {
+    prepare: (ctx) => {
+      const chains = build(ctx, itemIds(ctx.scale, size, 0));
+      // The scan shapes are prepared too: building them is scan preparation, which the slots cell measures.
+      return [
+        { ...chains.items.query.compile(), shape: { id: "", views: -0 } },
+        { ...chains.counts.query.compile(), shape: { item: "", n: 0 } },
+      ];
+    },
+    run: (ctx, _i, compiled) =>
+      (compiled as { sql: string; params: Record<string, unknown>; shape: Record<string, unknown> }[]).map(({ sql, params, shape }) => {
+        const rows = arrayOf(new DynamicModel(shape));
+        app(ctx).db().newQuery(sql).bind(params).all(rows);
+        return rows;
+      }),
+  },
+  [`${fixture}~prebuilt`]: {
+    prepare: (ctx) => build(ctx, itemIds(ctx.scale, size, 0)),
+    run: (_ctx, _i, chains) => {
+      const prebuilt = chains as ReturnType<typeof viewsChains>;
+      return { items: prebuilt.items.fetch(), counts: prebuilt.counts.fetch() };
+    },
   },
 });
 
@@ -312,6 +351,7 @@ const fixtures: Fixtures = {
         .fetchFirst(),
   },
   "views-2": views(2),
+  "views-20": views(20),
   "views-100": views(100),
   verify: {
     run: (ctx, i) => {
@@ -356,20 +396,11 @@ const fixtures: Fixtures = {
   "rows-100-wide~chain": { run: (ctx, i) => wideRows(ctx, 100, i) },
   "rows-100-wide~compile": { run: (ctx, i) => wideRows(ctx, 100, i).query.compile() },
   "rows-100-wide~prebuilt": { prepare: (ctx) => wideRows(ctx, 100, 0), run: (_ctx, _i, chain) => (chain as ReturnType<typeof wideRows>).fetch() },
-  "views-100~chain": { run: (ctx, i) => viewsChains(ctx, itemIds(ctx.scale, 100, i)) },
-  "views-100~compile": {
-    run: (ctx, i) => {
-      const chains = viewsChains(ctx, itemIds(ctx.scale, 100, i));
-      return [chains.items.query.compile(), chains.counts.query.compile()];
-    },
-  },
-  "views-100~prebuilt": {
-    prepare: (ctx) => viewsChains(ctx, itemIds(ctx.scale, 100, 0)),
-    run: (_ctx, _i, chains) => {
-      const prebuilt = chains as ReturnType<typeof viewsChains>;
-      return { items: prebuilt.items.fetch(), counts: prebuilt.counts.fetch() };
-    },
-  },
+  ...viewsStages("views-2", 2, viewsChains),
+  ...viewsStages("views-20", 20, viewsChains),
+  ...viewsStages("views-100", 100, viewsChains),
+  "views-2~ids": { run: (ctx, i) => itemIds(ctx.scale, 2, i) },
+  "views-20~ids": { run: (ctx, i) => itemIds(ctx.scale, 20, i) },
   "views-100~ids": { run: (ctx, i) => itemIds(ctx.scale, 100, i) },
   "views-100~in": {
     run: (ctx, i) => {
@@ -402,4 +433,4 @@ const fixtures: Fixtures = {
   },
 };
 
-export { EVENTS, ITEMS, OWNERS, app, db, fixtures };
+export { EVENTS, ITEMS, OWNERS, app, db, fixtures, viewsChains, viewsStages, type ViewsChains };

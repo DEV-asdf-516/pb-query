@@ -49,6 +49,7 @@ export const FIXTURES: readonly FixtureInfo[] = [
   { id: "dbx-exp", kind: "record", since: "next", description: "Native recordQuery with a dbxExp condition, 10 native Records" },
   { id: "detail", kind: "consumer", description: "Detail read: one item joined with its owner" },
   { id: "views-2", kind: "consumer", description: "Views: item rows and grouped view counts for 2 ids (2 queries)" },
+  { id: "views-20", kind: "consumer", description: "Views: item rows and grouped view counts for 20 ids (2 queries)" },
   { id: "views-100", kind: "consumer", description: "Views: item rows and grouped view counts for 100 ids (2 queries)" },
   { id: "views-100-json", kind: "consumer", since: "next", description: "views-100 with inJson(): each id list is one JSON binding (2 queries)" },
   { id: "verify", kind: "consumer", description: "Verify: unused token lookup then owner lookup (2 queries)" },
@@ -63,11 +64,30 @@ export const FIXTURES: readonly FixtureInfo[] = [
   { id: "rows-100-wide~chain", kind: "stage", description: "rows-100-wide: createDbx and DSL chain" },
   { id: "rows-100-wide~compile", kind: "stage", description: "rows-100-wide: chain and compile" },
   { id: "rows-100-wide~prebuilt", kind: "stage", description: "rows-100-wide: fetch on a prebuilt chain" },
+  { id: "views-2~ids", kind: "stage", description: "views-2: building the 2 ids only (input, not pb-query)" },
+  { id: "views-2~chain", kind: "stage", description: "views-2: ids, createDbx and both chains" },
+  { id: "views-2~compile", kind: "stage", description: "views-2: both chains and compiles" },
+  { id: "views-2~slots", kind: "stage", since: "next", description: "views-2: helper lookup, projection slots and scan shapes of both prebuilt nodes" },
+  { id: "views-2~exec", kind: "stage", description: "views-2: both statements from compiled SQL into native rows, no conversion" },
+  { id: "views-2~prebuilt", kind: "stage", description: "views-2: both fetches on prebuilt chains" },
+  { id: "views-20~ids", kind: "stage", description: "views-20: building the 20 ids only (input, not pb-query)" },
+  { id: "views-20~chain", kind: "stage", description: "views-20: ids, createDbx and both chains" },
+  { id: "views-20~compile", kind: "stage", description: "views-20: both chains and compiles" },
+  { id: "views-20~slots", kind: "stage", since: "next", description: "views-20: helper lookup, projection slots and scan shapes of both prebuilt nodes" },
+  { id: "views-20~exec", kind: "stage", description: "views-20: both statements from compiled SQL into native rows, no conversion" },
+  { id: "views-20~prebuilt", kind: "stage", description: "views-20: both fetches on prebuilt chains" },
   { id: "views-100~chain", kind: "stage", description: "views-100: createDbx and both chains" },
   { id: "views-100~compile", kind: "stage", description: "views-100: both chains and compiles" },
   { id: "views-100~prebuilt", kind: "stage", description: "views-100: both fetches on prebuilt chains" },
   { id: "views-100~ids", kind: "stage", description: "views-100: building the 100 ids only (input, not pb-query)" },
   { id: "views-100~in", kind: "stage", description: "views-100: ids and the two 100-value IN conditions" },
+  { id: "views-100~slots", kind: "stage", since: "next", description: "views-100: helper lookup, projection slots and scan shapes of both prebuilt nodes" },
+  { id: "views-100~exec", kind: "stage", description: "views-100: both statements from compiled SQL into native rows, no conversion" },
+  { id: "views-100-json~chain", kind: "stage", since: "next", description: "views-100-json: ids, createDbx and both chains" },
+  { id: "views-100-json~compile", kind: "stage", since: "next", description: "views-100-json: both chains and compiles" },
+  { id: "views-100-json~slots", kind: "stage", since: "next", description: "views-100-json: helper lookup, projection slots and scan shapes of both prebuilt nodes" },
+  { id: "views-100-json~exec", kind: "stage", since: "next", description: "views-100-json: both statements from compiled SQL into native rows, no conversion" },
+  { id: "views-100-json~prebuilt", kind: "stage", since: "next", description: "views-100-json: both fetches on prebuilt chains" },
   { id: "bulk-insert-bind~rows", kind: "stage", description: "bulk-insert-bind: building the 20 input rows only (input, not pb-query)" },
   { id: "bulk-insert-bind~chain", kind: "stage", description: "bulk-insert-bind: rows, createDbx and values()" },
   { id: "bulk-insert-bind~compile", kind: "stage", description: "bulk-insert-bind: values() and compile" },
@@ -78,5 +98,13 @@ export const FIXTURES: readonly FixtureInfo[] = [
 
 /** Representative fixtures that have ~chain, ~compile and ~prebuilt stage cells. */
 export const STAGED = ["pk", "rows-100-wide", "views-100", "insert"] as const;
+
+/** Select fixtures split into builder, compile, scan preparation, execution and conversion, with the cell that builds their ids. */
+export const SELECT_STAGED = [
+  { id: "views-2", ids: "views-2~ids", size: 2 },
+  { id: "views-20", ids: "views-20~ids", size: 20 },
+  { id: "views-100", ids: "views-100~ids", size: 100 },
+  { id: "views-100-json", ids: "views-100~ids", size: 100 },
+] as const;
 
 export const FIXTURE_IDS = FIXTURES.map((fixture) => fixture.id);

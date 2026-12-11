@@ -1,4 +1,5 @@
-import { FIXTURES, STAGED, type FixtureInfo } from "./fixtures.js";
+import { identityDifferences, requireAllVariants, requireSameOrReason, type MeasuredIdentity } from "./identity.js";
+import { FIXTURES, SELECT_STAGED, STAGED, type FixtureInfo } from "./fixtures.js";
 
 export type CellStatus = "ok" | "unsupported" | "differing";
 
@@ -48,7 +49,9 @@ export interface Results {
   environment: {
     treeCommit: string;
     treeDirty: boolean;
-    variants: { name: string; kind: "pb-query" | "vanilla"; source: string; commit: string; dirty?: boolean; bundleBytes: number }[];
+    variants: { name: string; kind: "pb-query" | "vanilla"; source: string; commit: string; dirty?: boolean; sourceSha256?: string; bundleBytes: number }[];
+    /** Hash of the measuring code, hooks, seeding and server start; absent in files written before it existed. */
+    harnessSha256?: string;
     runtimeBundleBytes: number;
     pocketbase: string;
     sqlite: string;
@@ -56,6 +59,8 @@ export interface Results {
     esbuild: string;
     os: string;
     cpu: { model: string; cores: number };
+    /** GOGC, GOMEMLIMIT and GOMAXPROCS of the PocketBase process; absent in files written before it was stored. */
+    goRuntime?: string;
     memoryBytes: number;
     allocation: string;
     timerResolutionMs: number;
@@ -81,13 +86,55 @@ export interface Results {
   cells: Cell[];
   cold: { fixture: string; variant: string; trial: number; httpMs: number; requireMs: number; opMs: number; evaluatedNow: boolean; secondEvaluatedNow: boolean }[];
   stages: Record<string, Record<string, Record<string, Record<string, number>>>>;
+  /** Stage figures of the views fixtures, for runs that measured their stage cells (DES-002 of the select work). */
+  selectStages?: SelectStages;
+  /** One entry per timing trial: the --max-load limit it waited for (null without one) and the one-minute load average around it. */
+  load?: { scale: string; trial: number; limit: number | null; start: number; end: number }[];
   vm: { distinctRuntimes: number; requests: number; evaluatedRequests: number; requireCacheScope: string };
   /** Cells removed from a withdrawn candidate's file because they were measured under an earlier write protocol and cannot be re-measured. */
   omittedCells?: { fixtures: string[]; reason: string };
   /** Timing trials measured again because the machine was busy: judged on vanilla-plain only, see busyTrials. */
   discardedTrials?: { scale: string; trial: number; vanillaRatio: number }[];
   /** Later runs of some fixtures that replaced cells of this file (perf.ts --into). */
-  reMeasured?: { run: string; createdAt: string; reason: string; fixtures: string[]; scales: string[]; trials: number; samplesPerTrial: number; variants: Results["environment"]["variants"] }[];
+  reMeasured?: {
+    run: string;
+    createdAt: string;
+    reason: string;
+    fixtures: string[];
+    scales: string[];
+    trials: number;
+    samplesPerTrial: number;
+    variants: Results["environment"]["variants"];
+    harnessSha256?: string;
+    pocketbase?: string;
+    node?: string;
+    os?: string;
+    cpu?: string;
+    goRuntime?: string;
+    settings?: Record<string, string | number | undefined>;
+    scaleSettings?: Record<string, Record<string, number>>;
+    differences?: string[];
+    load?: Results["load"];
+    discardedTrials?: Results["discardedTrials"];
+  }[];
+}
+
+/** "measured": the p50 of the one cell in `from`. "derived": the first cell in `from` minus the others (plus those marked +), or a fit over them. */
+export interface StageFigure {
+  ms: number;
+  kind: "measured" | "derived";
+  from: string[];
+}
+
+export interface SelectStages {
+  [scale: string]: {
+    [variant: string]: {
+      /** Per fixture: builder, compile, scanPrep, exec, convert and full. A stage whose cell the variant lacks is absent. */
+      fixtures: Record<string, Record<string, StageFigure>>;
+      /** Per stage, for full, vanillaPlain and overhead: least-squares line over 2, 20 and 100 ids, per pair of queries. */
+      cost: Record<string, { fixed: StageFigure; perId: StageFigure }>;
+    };
+  };
 }
 
 const round = (value: number) => Math.round(value * 10_000) / 10_000;
@@ -166,6 +213,60 @@ export function deriveStages(cells: Cell[], variants: string[], scales: string[]
         };
       }
       stages[scale][variant] = perVariant;
+    }
+  }
+  return stages;
+}
+
+/** Stage figures of every select fixture, and their fixed and per-id cost. Scales, variants and stages without cells are left out. */
+export function deriveSelectStages(cells: Cell[], variants: string[], scales: string[]): SelectStages {
+  const stages: SelectStages = {};
+  for (const scale of scales) {
+    const p50 = (fixture: string, variant: string) => cells.find((c) => c.scale === scale && c.fixture === fixture && c.variant === variant)?.p50Ms ?? Number.NaN;
+    for (const variant of variants) {
+      const fixtures: Record<string, Record<string, StageFigure>> = {};
+      for (const { id, ids } of SELECT_STAGED) {
+        const minus = (first: string, ...others: string[]): StageFigure => ({
+          ms: round(others.reduce((ms, cell) => ms - p50(cell, variant), p50(first, variant))),
+          kind: others.length === 0 ? "measured" : "derived",
+          from: [first, ...others],
+        });
+        const conversion = minus(`${id}~prebuilt`, `${id}~compile`, `${id}~slots`, `${id}~exec`);
+        const figures: Record<string, StageFigure> = {
+          builder: minus(`${id}~chain`, ids),
+          compile: minus(`${id}~compile`, `${id}~chain`),
+          scanPrep: minus(`${id}~slots`),
+          exec: minus(`${id}~exec`),
+          // prebuilt - (compile - chain) - slots - exec
+          convert: { ...conversion, ms: round(conversion.ms + p50(`${id}~chain`, variant)), from: [...conversion.from, `+${id}~chain`] },
+          full: minus(id),
+        };
+        const known = Object.entries(figures).filter(([, figure]) => Number.isFinite(figure.ms));
+        if (known.length > 0) fixtures[id] = Object.fromEntries(known);
+      }
+      const bound = SELECT_STAGED.filter(({ id }) => id !== "views-100-json");
+      const fit = (value: (id: string) => number, from: string[]) => {
+        const points = bound.map(({ id, size }) => ({ x: size, y: value(id) }));
+        const meanX = points.reduce((sum, { x }) => sum + x, 0) / points.length;
+        const meanY = points.reduce((sum, { y }) => sum + y, 0) / points.length;
+        const slope = points.reduce((sum, { x, y }) => sum + (x - meanX) * (y - meanY), 0) / points.reduce((sum, { x }) => sum + (x - meanX) ** 2, 0);
+        return {
+          fixed: { ms: round(meanY - slope * meanX), kind: "derived" as const, from },
+          // Two more digits than other figures: a per-id cost is a few microseconds.
+          perId: { ms: Math.round(slope * 1_000_000) / 1_000_000 + 0, kind: "derived" as const, from },
+        };
+      };
+      const sizes = bound.map(({ id }) => id);
+      const cost = Object.fromEntries(
+        Object.entries({
+          ...Object.fromEntries(
+            ["builder", "compile", "scanPrep", "exec", "convert", "full"].map((stage) => [stage, fit((id) => fixtures[id]?.[stage]?.ms ?? Number.NaN, sizes.map((id) => `${id}:${stage}`))]),
+          ),
+          vanillaPlain: fit((id) => p50(id, "vanilla-plain"), sizes.map((id) => `${id}:vanilla-plain`)),
+          overhead: fit((id) => p50(id, variant) - p50(id, "vanilla-plain"), sizes.map((id) => `${id}:overhead`)),
+        }).filter(([, { fixed, perId }]) => Number.isFinite(fixed.ms) && Number.isFinite(perId.ms)),
+      );
+      if (Object.keys(fixtures).length > 0) (stages[scale] ??= {})[variant] = { fixtures, cost };
     }
   }
   return stages;
@@ -269,4 +370,94 @@ export function validateOrder(files: Results[], isAncestor: (older: string, newe
     for (const other of files) if (!(ANCHORS as readonly string[]).includes(other.name)) later(anchor, other);
   }
   return problems;
+}
+
+/** The part of a file that is known before a run measures anything. */
+export interface RunConditions {
+  environment: Pick<Results["environment"], "variants" | "harnessSha256" | "pocketbase" | "node" | "os" | "cpu" | "goRuntime" | "scales">;
+  protocol: Results["protocol"];
+}
+
+/** The identity of a file's own run; the settings leave out the number of trials, which a further run may change. */
+export function identityOfResults({ environment, protocol }: RunConditions): MeasuredIdentity {
+  return {
+    variants: environment.variants,
+    harnessSha256: environment.harnessSha256,
+    pocketbase: environment.pocketbase,
+    node: environment.node,
+    os: environment.os,
+    cpu: environment.cpu.model,
+    goRuntime: environment.goRuntime,
+    scaleSettings: environment.scales,
+    settings: {
+      protocol: protocol.version,
+      samplesPerTrial: protocol.samplesPerTrial,
+      sampleTargetMs: protocol.sampleTargetMs,
+      warmupMs: protocol.warmupMs,
+      singlesPerTrial: protocol.singlesPerTrial,
+      httpRequestsPerTrial: protocol.httpRequestsPerTrial,
+    },
+  };
+}
+
+/** What --into would mix: sources, harness, environment, settings and the number of trials. */
+export function differencesFrom(existing: Results, run: RunConditions): string[] {
+  const trials = existing.protocol.trials === run.protocol.trials ? [] : [`trials: ${existing.protocol.trials} -> ${run.protocol.trials}`];
+  return [...identityDifferences(identityOfResults(existing), identityOfResults(run)), ...trials];
+}
+
+/** Sets the cost over vanilla-plain of every pb-query cell. */
+export function compareWithVanilla(cells: Cell[]): void {
+  for (const cell of cells) {
+    const vanilla = cells.find((c) => c.scale === cell.scale && c.fixture === cell.fixture && c.variant === "vanilla-plain");
+    if (cell.variant.startsWith("vanilla") || cell.p50Ms === undefined || vanilla?.p50Ms === undefined || vanilla.p95Ms === undefined) continue;
+    cell.overVanillaPlain = { p50Ms: round(cell.p50Ms - vanilla.p50Ms), p95Ms: round((cell.p95Ms ?? 0) - vanilla.p95Ms) };
+  }
+}
+
+/** The existing file with this run's cells swapped in; every other cell, the environment and createdAt stay as recorded. */
+export function mergeResults(path: string, existing: Results, run: Results, reason?: string): Results {
+  if (existing.protocol.version !== run.protocol.version) throw new Error(`--into ${path}: recorded under another timing protocol; its cells must not be mixed with this run`);
+  requireAllVariants(path, existing.cells, run.cells);
+  const differences = differencesFrom(existing, run);
+  requireSameOrReason(path, differences, reason);
+  const cells = existing.cells.map((cell) => run.cells.find((c) => c.scale === cell.scale && c.fixture === cell.fixture && c.variant === cell.variant) ?? cell);
+  // A file recorded before a fixture existed (the jsonRows fixtures arrived after post-d1) keeps its fixture list; only those cells are skipped.
+  const unmatched = run.cells.filter(
+    (c) => existing.fixtures.some((f) => f.id === c.fixture) && !existing.cells.some((cell) => cell.scale === c.scale && cell.fixture === c.fixture && cell.variant === c.variant),
+  );
+  if (unmatched.length > 0) throw new Error(`--into ${path}: cells without a counterpart: ${unmatched.map((c) => `${c.scale}/${c.fixture}/${c.variant}`).join(", ")}`);
+  compareWithVanilla(cells);
+  const pbQueryVariants = existing.environment.variants.filter((variant) => variant.kind === "pb-query").map((variant) => variant.name);
+  const scales = Object.keys(existing.environment.scales);
+  const { harnessSha256, goRuntime, pocketbase, node, os, cpu, variants } = run.environment;
+  const { settings } = identityOfResults(run);
+  const entry: NonNullable<Results["reMeasured"]>[number] = {
+    run: run.name,
+    createdAt: run.createdAt,
+    reason: reason ?? "fixtures re-measured with the same timing protocol",
+    fixtures: run.fixtures.map(({ id }) => id).filter((fixture) => existing.fixtures.some((f) => f.id === fixture)),
+    scales: Object.keys(run.environment.scales),
+    trials: run.protocol.trials,
+    samplesPerTrial: run.protocol.samplesPerTrial,
+    variants,
+    ...(harnessSha256 === undefined ? {} : { harnessSha256 }),
+    pocketbase,
+    node,
+    os,
+    cpu: cpu.model,
+    ...(goRuntime === undefined ? {} : { goRuntime }),
+    ...(settings === undefined ? {} : { settings }),
+    scaleSettings: run.environment.scales,
+    ...(differences.length === 0 ? {} : { differences }),
+    ...(run.load === undefined ? {} : { load: run.load }),
+    ...(run.discardedTrials === undefined ? {} : { discardedTrials: run.discardedTrials }),
+  };
+  return {
+    ...existing,
+    cells,
+    stages: deriveStages(cells, pbQueryVariants, scales),
+    ...(existing.selectStages === undefined ? {} : { selectStages: deriveSelectStages(cells, pbQueryVariants, scales) }),
+    reMeasured: [...(existing.reMeasured ?? []), entry],
+  };
 }
