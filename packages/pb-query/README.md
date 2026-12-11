@@ -219,6 +219,33 @@ routerAdd("GET", "/api/report", (e) => {
   you already hold (`e.record`, `e.auth`, a `createRecordSql` result) without reading it again. It throws
   `PbQueryError` before `set`/`save` when the record's collection is not `C`, then runs `app.save` with validation and
   hooks on the app you passed (`txApp` inside a transaction). File fields stay excluded from writes.
+- `create` and `update` take an optional last argument `{ returning }` that chooses the result. The save itself is the
+  same in every mode: same `set` calls, one `app.save`, same validation, hooks, SQL and rollback.
+
+| `returning` | result | use it when |
+| --- | --- | --- |
+| `"plain"` (default) | plain object, `ReadOf<C>`: JSON parsed, multi values as arrays, no hidden fields | you read the saved values or send them as JSON |
+| `"native"` | the saved native Record itself, `JsvmWritableRecord` | you pass the Record on to PocketBase (another save, `e.json`) |
+| `"none"` | `undefined` | you ignore the result |
+
+```ts
+const records = createRecords(app);
+
+const post = records.create(POSTS, { title: "a" }); // plain, as before
+records.update(POSTS, post.id, { score: 2 }, { returning: "none" });
+const native = records.update(POSTS, post.id, { score: 3 }, { returning: "native" });
+records.update(POSTS, native, { published: true }, { returning: "none" }); // no re-read
+```
+
+- Building the plain object reads every field of the saved record through the JSVM, so its cost grows with the number of
+  fields. `"native"` and `"none"` skip it: measured 21 to 34 % less time per write with 5 fields and 31 to 47 % less with
+  21 fields ([tests/perf/RESULTS.md](../../tests/perf/RESULTS.md)). Existing calls need no change: switch a write to
+  `"none"` when its result is unused, to `"native"` when native code uses the Record next, and keep the default where the
+  plain object is read.
+- A native Record has PocketBase's own API and serialization, not those of the plain object: `get*()` reads hidden fields
+  too, and what `e.json` shows follows PocketBase's rules. Do not use it to hide fields.
+- The result type follows a literal mode. A mode known only at runtime gives the union of the possible results. An
+  unknown mode or option is a type error and throws `PbQueryError` before anything is read, set or saved.
 
 ### Native Records: createRecordSql and dbxExp
 
@@ -256,7 +283,8 @@ app
   written for).
 
 Access modes: `createRecordSql` results and Record-backed saves (`update(C, record, data)`) work on native Records;
-`createDbx` SQL selects and `createRecords` reads return plain objects, as before.
+`createDbx` SQL selects and `createRecords` reads return plain objects, as before. When a read needs the native Record,
+use `createRecordSql`: it skips the plain conversion.
 
 ### SQL through createDbx
 

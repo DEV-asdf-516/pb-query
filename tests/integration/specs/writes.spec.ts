@@ -81,6 +81,8 @@ describe("Record writes, guarded SQL writes and transactions on PocketBase 0.40.
         updated: { title: `${bundler}-cycle-renamed` },
         remaining: 0,
       });
+      expect(await route(bundler, "record-returning", `${bundler}-returning`)).toEqual({ none: true, same: true, title: `${bundler}-returning-again`, saved: 2 });
+      expect(await marked(`${bundler}-returning`)).toBe(true);
       expect(await route(bundler, "record-invalid")).toMatchObject({ message: expect.stringContaining("title") });
 
       expect(await route(bundler, "sql-insert", `${bundler}-sql`)).toEqual({ inserted: 2 });

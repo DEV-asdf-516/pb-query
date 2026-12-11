@@ -6,6 +6,7 @@ import {
   FIXED_ITEM,
   bulkEventId,
   bulkRow,
+  createdItemId,
   createdOwnerId,
   deletedEventId,
   insertedEventId,
@@ -18,11 +19,15 @@ import {
   ownerId,
   ownerNumber,
   rawPattern,
+  recordResets,
   resets,
   tokenNumber,
   tokenValue,
   txEventId,
+  wideItem,
+  widePatch,
   writtenBulkRows,
+  writtenRecord,
   type Ctx,
   type Fixture,
   type Fixtures,
@@ -52,6 +57,8 @@ interface NativeRecord {
   set(name: string, value: unknown): void;
   getString(name: string): string;
   getFloat(name: string): number;
+  getBool(name: string): boolean;
+  getStringSlice(name: string): ArrayLike<string>;
 }
 
 interface App {
@@ -63,6 +70,7 @@ interface App {
   runInTransaction(fn: (txApp: App) => void): void;
   findCachedCollectionByNameOrId(name: string): { id: string; name: string };
   findRecordById(collection: string, id: string): NativeRecord;
+  findRecordsByFilter(collection: string, filter: string, sort: string, limit: number, offset: number, params: Record<string, unknown>): ArrayLike<NativeRecord>;
   save(record: NativeRecord): void;
 }
 
@@ -252,7 +260,116 @@ export function createVanilla(plain: boolean): Fixtures {
     };
   };
 
+  const itemOf = (record: NativeRecord) => {
+    if (!plain) return record;
+    const collection = record.collection();
+    const payload = record.getString("payload");
+    const stored = record.getStringSlice("tags");
+    const tags: string[] = [];
+    for (let t = 0; t < stored.length; t++) tags.push(stored[t] as string);
+    return {
+      collectionId: collection.id,
+      collectionName: collection.name,
+      id: record.getString("id"),
+      code: record.getString("code"),
+      title: record.getString("title"),
+      body: record.getString("body"),
+      score: record.getFloat("score"),
+      rank: record.getFloat("rank"),
+      active: record.getBool("active"),
+      status: record.getString("status"),
+      tags,
+      owner: record.getString("owner"),
+      payload: payload === "" ? null : (JSON.parse(payload) as unknown),
+      link: record.getString("link"),
+      contact: record.getString("contact"),
+      starts: record.getString("starts"),
+      note: record.getString("note"),
+      views: record.getFloat("views"),
+      weight: record.getFloat("weight"),
+      flag: record.getBool("flag"),
+      category: record.getString("category"),
+      created: record.getString("created"),
+      updated: record.getString("updated"),
+    };
+  };
+  const converted = (native: ArrayLike<NativeRecord>, convert: (record: NativeRecord) => unknown) => {
+    if (!plain) return native;
+    const out: unknown[] = [];
+    for (let r = 0; r < native.length; r++) out.push(convert(native[r] as NativeRecord));
+    return out;
+  };
+
+  /** Record writes per schema and result: none returns nothing, native the saved Record, plain what pb-query builds from it (the Record itself in vanilla-native). */
+  const recordWrites: Fixtures = {};
+  const writeSchemas = [
+    { suffix: "", collection: "pf_owners", resets: recordResets.narrow, convert: ownerOf, createdId: createdOwnerId, existingId: (ctx: Ctx, i: number) => ownerId(ownerNumber(ctx.scale, i)), full: (i: number) => ({ id: createdOwnerId(i), name: `created ${i}`, tier: i % 5 }), patch: (i: number) => ({ name: `renamed ${i}` }) },
+    { suffix: "-wide", collection: "pf_items", resets: recordResets.wide, convert: itemOf, createdId: createdItemId, existingId: (ctx: Ctx, i: number) => itemId(itemNumber(ctx.scale, i)), full: wideItem, patch: widePatch },
+  ];
+  for (const schema of writeSchemas) {
+    const { collection, existingId } = schema;
+    const results: Record<string, (record: NativeRecord) => unknown> = { "": schema.convert, "-native": (record) => record, "-none": () => undefined };
+    for (const mode of Object.keys(results)) {
+      const result = results[mode] as (record: NativeRecord) => unknown;
+      const save = (target: App, record: NativeRecord, data: Record<string, unknown>) => {
+        for (const key of Object.keys(data)) record.set(key, data[key]);
+        target.save(record);
+        return result(record);
+      };
+      const existing = { reset: schema.resets.updated, verify: (ctx: Ctx, i: number) => writtenRecord(ctx, collection, existingId(ctx, i)) };
+      recordWrites[`record-create${schema.suffix}${mode}`] = {
+        run: (ctx, i) => save(app(ctx), new Record(app(ctx).findCachedCollectionByNameOrId(collection)), schema.full(i)),
+        reset: schema.resets.created,
+        verify: (ctx, i) => writtenRecord(ctx, collection, schema.createdId(i)),
+      };
+      recordWrites[`record-update${schema.suffix}${mode}`] = { run: (ctx, i) => save(app(ctx), app(ctx).findRecordById(collection, existingId(ctx, i)), schema.patch(i)), ...existing };
+      recordWrites[`record-save${schema.suffix}${mode}`] = {
+        prepare: (ctx, from, to) => {
+          const loaded: NativeRecord[] = [];
+          for (let i = from; i < to; i++) loaded.push(app(ctx).findRecordById(collection, existingId(ctx, i)));
+          return { from, loaded };
+        },
+        run: (ctx, i, state) => {
+          const { from, loaded } = state as { from: number; loaded: NativeRecord[] };
+          return save(app(ctx), loaded[i - from] as NativeRecord, schema.patch(i));
+        },
+        ...existing,
+      };
+      recordWrites[`record-tx${schema.suffix}${mode}`] = {
+        run: (ctx, i) => {
+          let saved: unknown;
+          app(ctx).runInTransaction((txApp) => {
+            saved = save(txApp, txApp.findRecordById(collection, existingId(ctx, i)), schema.patch(i));
+          });
+          return saved;
+        },
+        ...existing,
+      };
+    }
+  }
+  const find = (ctx: Ctx, collection: string, filter: string, sort: string, limit: number, params: Record<string, unknown>) =>
+    app(ctx).findRecordsByFilter(collection, filter, sort, limit, 0, params);
+  const firstOf = (native: ArrayLike<NativeRecord>, convert: (record: NativeRecord) => unknown) => (native.length === 0 ? null : convert(native[0] as NativeRecord));
+  const itemsFrom = (ctx: Ctx, i: number) => find(ctx, "pf_items", "id >= {:id}", "id", 100, { id: itemId((itemNumber(ctx.scale, i) % 500) + 1) });
+
   return {
+    ...recordWrites,
+    "record-find-1": { run: (ctx, i) => firstOf(find(ctx, "pf_owners", "id = {:id}", "", 1, { id: ownerId(ownerNumber(ctx.scale, i)) }), ownerOf) },
+    "record-find-1-wide": { run: (ctx, i) => firstOf(find(ctx, "pf_items", "id = {:id}", "", 1, { id: itemId(itemNumber(ctx.scale, i)) }), itemOf) },
+    "record-find-100": { run: (ctx) => converted(find(ctx, "pf_owners", "", "id", 100, {}), ownerOf) },
+    "record-find-100-wide": { run: (ctx, i) => converted(itemsFrom(ctx, i), itemOf) },
+    "record-find-100-select": {
+      run: (ctx, i) => converted(itemsFrom(ctx, i), (record) => ({ id: record.getString("id"), title: record.getString("title"), score: record.getFloat("score") })),
+    },
+    "record-sql-1": {
+      run: (ctx, i) =>
+        records(
+          app(ctx)
+            .recordQuery("pf_owners")
+            .andWhere(dbx(ctx).exp("[[pf_owners.id]] = {:p0}", { p0: ownerId(ownerNumber(ctx.scale, i)) }))
+            .limit(1),
+        )[0] ?? null,
+    },
     noop,
     pk: { run: (ctx) => pk(ctx, FIXED_ITEM) },
     "pk-vary": { run: (ctx, i) => pk(ctx, itemId(itemNumber(ctx.scale, i))) },

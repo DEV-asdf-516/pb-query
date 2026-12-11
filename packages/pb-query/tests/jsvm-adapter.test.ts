@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NoRowsError, PbQueryError, TooManyRowsError } from "../src/index.js";
-import { createRecords, type JsvmField, type JsvmRecord, type JsvmRecordsApp, type JsvmWritableRecord, type RecordConstructor } from "../src/jsvm.js";
+import { createRecords, type JsvmField, type JsvmRecord, type JsvmRecordsApp, type JsvmWritableRecord, type JsvmWriteOptions, type RecordConstructor } from "../src/jsvm.js";
 import { MEMBERS, POSTS } from "./record-fixture.js";
 
 type Values = Record<string, unknown>;
@@ -9,10 +9,20 @@ function field(name: string, type: string, options: { multi?: boolean; hidden?: 
   return { getName: () => name, type: () => type, getHidden: () => options.hidden === true, isMultiple: () => options.multi === true };
 }
 
+const nativeCollections = new WeakMap<JsvmField[], ReturnType<JsvmRecord["collection"]>>();
+
+/** Records loaded with one schema share one native collection, as in PocketBase; another field array is another schema. */
+function nativeCollection(name: string, fields: JsvmField[], list: ReturnType<JsvmRecord["collection"]>["fields"]): ReturnType<JsvmRecord["collection"]> {
+  const known = nativeCollections.get(fields) ?? { id: `id_${name}`, name, fields: list };
+  nativeCollections.set(fields, known);
+  return known;
+}
+
 function nativeRecord(collection: string, fields: JsvmField[], values: Values, expanded: Record<string, JsvmRecord | JsvmRecord[]> = {}): JsvmRecord {
   const list = Object.assign([...fields], { getByName: (name: string) => fields.find((f) => f.getName() === name) });
+  const native = nativeCollection(collection, fields, list);
   return {
-    collection: () => ({ id: `id_${collection}`, name: collection, fields: list }),
+    collection: () => native,
     get: (name) => values[name],
     getString: (name) => String(values[name] ?? ""),
     getFloat: (name) => Number(values[name] ?? 0),
@@ -122,6 +132,42 @@ describe("createRecords (JSVM)", () => {
       },
     ]);
     expect(calls).toEqual([["findRecordsByFilter", "posts", "", "", 0, 0, {}]]);
+  });
+
+  it("reads the field metadata of each collection once per query, for main and expanded records", () => {
+    const reads: Record<string, number> = { posts: 0, members: 0 };
+    const counting = (collection: "posts" | "members", fields: JsvmField[]): JsvmField[] =>
+      fields.map((f) => ({
+        ...f,
+        type: () => {
+          reads[collection] = (reads[collection] as number) + 1;
+          return f.type();
+        },
+      }));
+    const members = counting("members", memberFields);
+    const posts = counting("posts", postFields);
+    const row = (id: string, author: string) =>
+      nativeRecord("posts", posts, { id, title: id, tags: [], editors: [], meta: "" }, { author: nativeRecord("members", members, { id: author, nickname: author }) });
+    const query = createRecords(stubApp([row("a", "m1"), row("b", "m2"), row("c", "m3")]).app).from(POSTS).expand(POSTS.author);
+    const items = query.fetchAll();
+    expect(items.map((item) => [item.id, item.expand?.author?.nickname])).toEqual([
+      ["a", "m1"],
+      ["b", "m2"],
+      ["c", "m3"],
+    ]);
+    const visible = { posts: postFields.length, members: 2 };
+    expect(reads).toEqual(visible);
+    query.fetchAll();
+    expect(reads).toEqual({ posts: 2 * visible.posts, members: 2 * visible.members });
+  });
+
+  it("applies the hidden flags of each record's own schema when one collection id comes in two versions", () => {
+    const hiddenTitle = postFields.map((f) => (f.getName() === "title" ? field("title", "text", { hidden: true }) : f));
+    const row = (id: string, fields: JsvmField[]) => nativeRecord("posts", fields, { id, title: `title ${id}`, tags: [], editors: [], meta: "" });
+    const titles = (...versions: JsvmField[][]) =>
+      createRecords(stubApp(versions.map((fields, i) => row(String(i), fields))).app).from(POSTS).fetchAll().map((item) => item.title);
+    expect(titles(postFields, hiddenTitle, postFields)).toEqual(["title 0", undefined, "title 2"]);
+    expect(titles(hiddenTitle, postFields, hiddenTitle)).toEqual([undefined, "title 1", undefined]);
   });
 
   it("fetchFirst and fetchOne use limits 1 and 2", () => {
@@ -235,6 +281,124 @@ describe("createRecords (JSVM)", () => {
       const member: JsvmWritableRecord = { ...ann, set: (name, value) => calls.push(["set", name, value]) };
       expect(() => createRecords(app).update(POSTS, member, { title: "x" })).toThrow(PbQueryError);
       expect(calls).toEqual([]);
+    });
+
+    describe("returning", () => {
+      /** A writable app whose Records count every read; `conversion` counts only what the plain conversion uses. */
+      const countingStub = () => {
+        const calls: string[] = [];
+        const conversion = { fields: 0, meta: 0, get: 0 };
+        const natives: JsvmWritableRecord[] = [];
+        const counted = <T extends object>(target: T, names: readonly string[], key: "meta" | "get"): T =>
+          new Proxy(target, {
+            get(object, name, receiver) {
+              if (names.includes(String(name))) conversion[key]++;
+              return Reflect.get(object, name, receiver) as unknown;
+            },
+          });
+        const fields = postFields.map((f) => counted(f, ["getName", "type", "getHidden", "isMultiple"], "meta"));
+        const writable = (id: string): JsvmWritableRecord => {
+          const values: Values = { id, title: "old", score: 1, published: false, tags: ["news"], author: "", editors: [], meta: '{"views":1}' };
+          const base = nativeRecord("posts", fields, values);
+          const record: JsvmWritableRecord = {
+            ...base,
+            collection: () => {
+              const collection = base.collection();
+              return {
+                id: collection.id,
+                name: collection.name,
+                get fields() {
+                  conversion.fields++;
+                  return collection.fields;
+                },
+              };
+            },
+            set: (name, value) => {
+              calls.push(`set ${name}`);
+              values[name] = value;
+            },
+          };
+          const native = counted(record, ["get", "getString", "getFloat", "getBool", "getStringSlice"], "get");
+          natives.push(native);
+          return native;
+        };
+        const app: JsvmRecordsApp = {
+          findRecordsByFilter: unused,
+          expandRecords: unused,
+          delete: unused,
+          findCachedCollectionByNameOrId: (name) => {
+            calls.push(`collection ${name}`);
+            return { name };
+          },
+          findRecordById: (name, id) => {
+            calls.push(`find ${name} ${id}`);
+            return writable(id);
+          },
+          save: () => {
+            calls.push("save");
+          },
+        };
+        const Record = function () {
+          calls.push("new Record");
+          return writable("new");
+        } as unknown as RecordConstructor;
+        return { app, calls, conversion, natives, writable, records: createRecords(app, { helpers: { Record } }) };
+      };
+      type Stub = ReturnType<typeof countingStub>;
+
+      const operations: [string, (stub: Stub, options: JsvmWriteOptions | undefined) => unknown, string[]][] = [
+        ["create", ({ records }, options) => records.create(POSTS, { title: "x" }, options), ["collection posts", "new Record", "set title", "save"]],
+        ["update by id", ({ records }, options) => records.update(POSTS, "p1", { title: "x" }, options), ["find posts p1", "set title", "save"]],
+        ["update of a loaded Record", ({ records, writable }, options) => records.update(POSTS, writable("p1"), { title: "x" }, options), ["set title", "save"]],
+      ];
+
+      describe.each(operations)("%s", (_, run, expected) => {
+        it.each([undefined, {}, { returning: undefined }, { returning: "plain" }] as const)("converts to the same plain record with options %j", (options) => {
+          const stub = countingStub();
+          expect(run(stub, options)).toMatchObject({ collectionId: "id_posts", collectionName: "posts", title: "x", tags: ["news"], meta: { views: 1 } });
+          expect(stub.calls).toEqual(expected);
+          expect(stub.conversion.fields).toBe(1);
+        });
+
+        it("returns the saved native Record itself without any conversion call", () => {
+          const stub = countingStub();
+          const returned = run(stub, { returning: "native" });
+          expect(stub.natives).toHaveLength(1);
+          expect(returned).toBe(stub.natives[0]);
+          expect(stub.calls).toEqual(expected);
+          expect(stub.conversion).toEqual({ fields: 0, meta: 0, get: 0 });
+        });
+
+        it("returns undefined without any conversion call for none", () => {
+          const stub = countingStub();
+          expect(run(stub, { returning: "none" })).toBeUndefined();
+          expect(stub.calls).toEqual(expected);
+          expect(stub.conversion).toEqual({ fields: 0, meta: 0, get: 0 });
+        });
+
+        it.each(["plain", "native", "none"] as const)("propagates a failing save unchanged and converts nothing for %s", (returning) => {
+          const stub = countingStub();
+          const failure = new Error("validation_required");
+          stub.app.save = () => {
+            throw failure;
+          };
+          expect(() => run(stub, { returning })).toThrow(failure);
+          expect(stub.conversion).toEqual({ fields: 0, meta: 0, get: 0 });
+        });
+
+        it.each([{ returning: "record" }, { returning: null }, { returning: "toString" }, { returning: 1 }, { returnin: "none" }, { returning: "none", extra: 1 }, [], ["none"], null, "none", true])("rejects options %j before any native call", (options) => {
+          const stub = countingStub();
+          expect(() => run(stub, options as never)).toThrow(PbQueryError);
+          expect(stub.calls).toEqual([]);
+        });
+      });
+
+      it.each(["plain", "native", "none"] as const)("rejects a loaded Record of another collection before set and save for %s", (returning) => {
+        const { records, calls } = countingStub();
+        const member: JsvmWritableRecord = { ...ann, set: () => calls.push("set") };
+        expect(() => records.update(POSTS, member, { title: "x" }, { returning })).toThrow(PbQueryError);
+        expect(calls).toEqual([]);
+      });
     });
 
     it("propagates validation errors from app.save unchanged", () => {

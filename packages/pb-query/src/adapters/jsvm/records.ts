@@ -33,8 +33,14 @@ export interface JsvmFieldsList {
   getByName(name: string): JsvmField | null | undefined;
 }
 
+interface JsvmCollection {
+  readonly id: string;
+  readonly name: string;
+  readonly fields: JsvmFieldsList;
+}
+
 export interface JsvmRecord {
-  collection(): { readonly id: string; readonly name: string; readonly fields: JsvmFieldsList };
+  collection(): JsvmCollection;
   get(name: string): unknown;
   getString(name: string): string;
   getFloat(name: string): number;
@@ -90,6 +96,31 @@ export function recordConstructor(injected: RecordConstructor | undefined): Reco
 export type JsvmCreateOf<C> = CreateOf<C, "file">;
 export type JsvmUpdateOf<C> = UpdateOf<C, "file">;
 
+export type JsvmReturning = "plain" | "native" | "none";
+
+export interface JsvmWriteOptions {
+  /** "plain" (default): the saved record as a plain object. "native": the saved native Record itself. "none": nothing. */
+  readonly returning?: JsvmReturning | undefined;
+}
+
+interface SavedByReturning<C> {
+  plain: ReadOf<C>;
+  native: JsvmWritableRecord;
+  none: void;
+}
+
+type ReturningOf<O> = O extends { readonly returning?: JsvmReturning | undefined }
+  ? "returning" extends keyof O
+    ? (undefined extends O["returning"] ? "plain" : never) | NonNullable<O["returning"]>
+    : "plain"
+  : "plain";
+
+/** An argument of a generic type is not checked for excess properties, so an unknown option of O gets the type never; the write rejects it too. */
+type OnlyWriteOptions<O> = O extends object ? (Exclude<keyof O, keyof JsvmWriteOptions> extends never ? O : { readonly [K in Exclude<keyof O, keyof JsvmWriteOptions>]: never }) : O;
+
+/** What a write with options O returns: one type per literal mode, the union of the possible ones for a mode known only at runtime. */
+export type JsvmSaved<C, O> = SavedByReturning<C>[ReturningOf<O>];
+
 export interface JsvmListResult<T> {
   page: number;
   perPage: number;
@@ -119,8 +150,15 @@ export interface SyncRecords {
     ...fields: S
   ): { from<C extends AnyRecordCollection>(collection: C & Within<S[number], AliasOf<C>>): SyncRecordQuery<C, S, unknown> };
   from<C extends AnyRecordCollection>(collection: C): SyncRecordQuery<C, undefined, unknown>;
+  create<C extends WritableCollection, const O extends JsvmWriteOptions | undefined>(collection: C, data: JsvmCreateOf<C>, options: O & OnlyWriteOptions<O>): JsvmSaved<C, O>;
   create<C extends WritableCollection>(collection: C, data: JsvmCreateOf<C>): ReadOf<C>;
   /** record: an id, read with findRecordById, or an already loaded native Record of C, saved without a re-read. */
+  update<C extends WritableCollection, const O extends JsvmWriteOptions | undefined>(
+    collection: C,
+    record: string | JsvmWritableRecord,
+    data: JsvmUpdateOf<C>,
+    options: O & OnlyWriteOptions<O>,
+  ): JsvmSaved<C, O>;
   update<C extends WritableCollection>(collection: C, record: string | JsvmWritableRecord, data: JsvmUpdateOf<C>): ReadOf<C>;
   delete<C extends WritableCollection>(collection: C, id: string): void;
 }
@@ -159,19 +197,39 @@ function selectedObject(record: JsvmRecord, fields: readonly FieldNode[]): Plain
   return out;
 }
 
-function fullObject(record: JsvmRecord): Plain {
+type VisibleFields = { name: string; kind: string; multi: boolean }[];
+
+/**
+ * The visible fields per native collection, kept for one query so its records do not each read them through the JSVM again.
+ * Not keyed by collection id: a collection saved between the find and an expand gives the expanded records another schema under the
+ * same id. A list, because the JSVM wraps the collection anew on each call: === compares the native object, a Map key does not.
+ */
+type FieldCache = { collection: JsvmCollection; visible: VisibleFields }[];
+
+/** Without a cache the field list is not built: a single record would never reuse it. */
+function fullObject(record: JsvmRecord, cache?: FieldCache): Plain {
   const collection = record.collection();
   const out: Plain = { collectionId: collection.id, collectionName: collection.name };
+  const known = cache?.find((entry) => entry.collection === collection)?.visible;
+  if (known !== undefined) {
+    for (const { name, kind, multi } of known) out[name] = readValue(record, name, kind, multi);
+    return out;
+  }
+  const visible: VisibleFields | undefined = cache && [];
   for (const field of toArray(collection.fields)) {
     if (field.getHidden()) continue;
     const name = field.getName();
-    out[name] = readValue(record, name, field.type(), field.isMultiple?.() === true);
+    const kind = field.type();
+    const multi = field.isMultiple?.() === true;
+    out[name] = readValue(record, name, kind, multi);
+    visible?.push({ name, kind, multi });
   }
+  if (visible !== undefined) cache?.push({ collection, visible });
   return out;
 }
 
 /** backRelationMulti: the first segment is a via(relation) back-relation, which is no field of the record's collection. */
-function attachExpand(target: Plain, record: JsvmRecord, segments: readonly string[], select: readonly FieldNode[], backRelationMulti?: boolean): void {
+function attachExpand(target: Plain, record: JsvmRecord, segments: readonly string[], select: readonly FieldNode[], cache: FieldCache | undefined, backRelationMulti?: boolean): void {
   const [segment, ...rest] = segments as [string, ...string[]];
   const multi = backRelationMulti ?? record.collection().fields.getByName(segment)?.isMultiple?.() === true;
   const natives = multi ? toArray(record.expandedAll(segment)) : [record.expandedOne(segment)].filter((r): r is JsvmRecord => r != null);
@@ -180,18 +238,18 @@ function attachExpand(target: Plain, record: JsvmRecord, segments: readonly stri
   const existing = expand[segment];
   const previous = (multi ? (existing as Plain[] | undefined) : existing === undefined ? undefined : [existing as Plain]) ?? [];
   const children = natives.map((native, i) => {
-    const base = select.length === 0 ? fullObject(native) : rest.length === 0 ? selectedObject(native, select) : {};
+    const base = select.length === 0 ? fullObject(native, cache) : rest.length === 0 ? selectedObject(native, select) : {};
     const child: Plain = { ...base, ...previous[i] };
-    if (rest.length > 0) attachExpand(child, native, rest, select);
+    if (rest.length > 0) attachExpand(child, native, rest, select, cache);
     return child;
   });
   expand[segment] = multi ? children : children[0];
 }
 
-function toPlain(record: JsvmRecord, select: readonly FieldNode[], expands: readonly ExpandNode[]): Plain {
-  const out = select.length === 0 ? fullObject(record) : selectedObject(record, select);
+function toPlain(record: JsvmRecord, select: readonly FieldNode[], expands: readonly ExpandNode[], cache: FieldCache | undefined): Plain {
+  const out = select.length === 0 ? fullObject(record, cache) : selectedObject(record, select);
   if (expands.length > 0) out.expand = {};
-  for (const e of expands) attachExpand(out, record, e.path, e.select, e.backRelationMulti);
+  for (const e of expands) attachExpand(out, record, e.path, e.select, cache, e.backRelationMulti);
   return out;
 }
 
@@ -202,7 +260,8 @@ function wrap(app: JsvmRecordsApp, query: AnyQuery): SyncRecordQuery<AnyRecordCo
     const { collection, filter, params, sort, expand } = compileRecordQuery(query);
     const records = app.findRecordsByFilter(collection, filter, sort, limit, offset, params);
     if (expand !== "") app.expandRecords(records, expand.split(","), null);
-    return toArray(records).map((record) => toPlain(record, query.node.select, query.node.expand));
+    const cache: FieldCache | undefined = records.length > 1 || expand !== "" ? [] : undefined;
+    return toArray(records).map((record) => toPlain(record, query.node.select, query.node.expand, cache));
   };
   return Object.freeze({
     query,
@@ -227,10 +286,21 @@ function wrap(app: JsvmRecordsApp, query: AnyQuery): SyncRecordQuery<AnyRecordCo
   }) as unknown as SyncRecordQuery<AnyRecordCollection, undefined, unknown>;
 }
 
-function saved(app: JsvmRecordsApp, record: JsvmWritableRecord, data: Record<string, unknown>): Plain {
+function returningOf(options: JsvmWriteOptions | undefined): JsvmReturning {
+  if (options === undefined) return "plain";
+  if (typeof options !== "object" || options === null || Array.isArray(options)) throw new PbQueryError("write options must be an object such as { returning: \"none\" }");
+  const unknown = Object.keys(options).find((key) => key !== "returning");
+  if (unknown !== undefined) throw new PbQueryError(`unknown write option ${unknown}; the only option is returning`);
+  const { returning = "plain" } = options;
+  if (returning !== "plain" && returning !== "native" && returning !== "none") throw new PbQueryError('returning must be "plain", "native" or "none"');
+  return returning;
+}
+
+function saved(app: JsvmRecordsApp, record: JsvmWritableRecord, data: Record<string, unknown>, returning: JsvmReturning): Plain | JsvmWritableRecord | undefined {
   for (const [key, value] of Object.entries(data)) record.set(key, value);
   app.save(record);
-  return fullObject(record);
+  if (returning === "none") return undefined;
+  return returning === "native" ? record : fullObject(record);
 }
 
 export function createRecords(app: JsvmRecordsApp, options?: RecordsOptions): SyncRecords {
@@ -239,17 +309,19 @@ export function createRecords(app: JsvmRecordsApp, options?: RecordsOptions): Sy
     select: (...fields: AnyField[]) =>
       Object.freeze({ from: (collection: AnyRecordCollection) => wrap(app, start.select(...fields).from(collection as never) as AnyQuery) }),
     from: (collection: AnyRecordCollection) => wrap(app, start.from(collection) as AnyQuery),
-    create: (collection: WritableCollection, data: Record<string, unknown>) => {
+    create: (collection: WritableCollection, data: Record<string, unknown>, writeOptions?: JsvmWriteOptions) => {
+      const returning = returningOf(writeOptions);
       const NativeRecord = recordConstructor(options?.helpers?.Record);
       const record = new NativeRecord(app.findCachedCollectionByNameOrId(collection[META].name));
-      return saved(app, record, data);
+      return saved(app, record, data, returning);
     },
-    update: (collection: WritableCollection, record: string | JsvmWritableRecord, data: Record<string, unknown>) => {
+    update: (collection: WritableCollection, record: string | JsvmWritableRecord, data: Record<string, unknown>, writeOptions?: JsvmWriteOptions) => {
+      const returning = returningOf(writeOptions);
       const name = collection[META].name;
-      if (typeof record === "string") return saved(app, app.findRecordById(name, record), data);
+      if (typeof record === "string") return saved(app, app.findRecordById(name, record), data, returning);
       const actual = record.collection().name;
       if (actual !== name) throw new PbQueryError(`update(): the record belongs to ${actual}, not ${name}`);
-      return saved(app, record, data);
+      return saved(app, record, data, returning);
     },
     delete: (collection: WritableCollection, id: string) => {
       app.delete(app.findRecordById(collection[META].name, id));

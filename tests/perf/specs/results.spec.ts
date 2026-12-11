@@ -2,11 +2,12 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { relativePairs } from "../src/candidate.js";
 import { FIXTURE_IDS, FIXTURES, SELECT_STAGED } from "../src/fixtures.js";
 import type { GcRecord } from "../src/gc.js";
 import { perfRoot, repoRoot } from "../src/harness.js";
-import { PAIRED_MARKERS, SELECT_MARKERS, renderPairedReport, renderReport, renderSelectReport, reportIn } from "../src/report.js";
-import { busyTrials, deriveSelectStages, mergeResults, validateOrder, validateResults, type Cell, type Results, type StageFigure } from "../src/results.js";
+import { PAIRED_MARKERS, RECORDS_MARKERS, SELECT_MARKERS, renderPairedReport, renderRecordsReport, renderReport, renderSelectReport, reportIn } from "../src/report.js";
+import { busyTrials, deriveSelectStages, mergeResults, percentile, validateOrder, validateResults, type Cell, type Results, type StageFigure } from "../src/results.js";
 
 const resultsDir = join(perfRoot, "results");
 const files = readdirSync(resultsDir)
@@ -38,7 +39,19 @@ const ADDED_FOR_SELECT = [
   "views-100~exec",
   ...["chain", "compile", "slots", "exec", "prebuilt"].map((stage) => `views-100-json~${stage}`),
 ];
-const FINAL_V2_FIXTURES = FIXTURE_IDS.filter((fixture) => !ADDED_AFTER_FINAL_V2.includes(fixture) && !ADDED_FOR_SELECT.includes(fixture));
+/** Added after select-final.json, for the Record work: the write modes, the wide and transaction writes and the reads. */
+const ADDED_FOR_RECORDS = [
+  ...["create", "update", "save"].flatMap((operation) => ["-native", "-none", "-wide", "-wide-native", "-wide-none"].map((suffix) => `record-${operation}${suffix}`)),
+  ...["", "-native", "-none", "-wide", "-wide-native", "-wide-none"].map((suffix) => `record-tx${suffix}`),
+  ...["1", "1-wide", "100", "100-wide", "100-select"].map((read) => `record-find-${read}`),
+  "record-sql-1",
+  ...["record-find-1", "record-find-100-wide"].flatMap((read) => ["chain", "compile", "prebuilt"].map((stage) => `${read}~${stage}`)),
+  "record-sql-1~chain",
+  "record-sql-1~prebuilt",
+];
+/** Not read from select-final.json: a fixture missing there must fail the checks below. */
+const SELECT_FIXTURES = FIXTURE_IDS.filter((fixture) => !ADDED_FOR_RECORDS.includes(fixture));
+const FINAL_V2_FIXTURES = SELECT_FIXTURES.filter((fixture) => !ADDED_AFTER_FINAL_V2.includes(fixture) && !ADDED_FOR_SELECT.includes(fixture));
 const FINAL_FIXTURES = FINAL_V2_FIXTURES.filter((fixture) => !ADDED_FOR_PROTOCOL_2.includes(fixture));
 const CANDIDATE_FIXTURES = FINAL_FIXTURES.filter((fixture) => !ADDED_FOR_FINAL.includes(fixture));
 const resultsMd = readFileSync(join(perfRoot, "RESULTS.md"), "utf8");
@@ -234,7 +247,7 @@ describe("committed perf results", () => {
     expect(run.protocol).toMatchObject({ version: 2, trials: 5, samplesPerTrial: 200, singlesPerTrial: 200 });
     for (const scale of ["small", "large"]) {
       const cell = (fixture: string, variant: string) => run.cells.find((c) => c.scale === scale && c.fixture === fixture && c.variant === variant);
-      expect(FIXTURE_IDS.filter((fixture) => cell(fixture, "worktree")?.status !== "ok" || cell(fixture, "baseline")?.status !== "ok"), scale).toEqual([]);
+      expect(SELECT_FIXTURES.filter((fixture) => cell(fixture, "worktree")?.status !== "ok" || cell(fixture, "baseline")?.status !== "ok"), scale).toEqual([]);
       for (const { id } of SELECT_STAGED) {
         const stages = run.selectStages?.[scale]?.worktree?.fixtures[id];
         expect(Object.keys(stages ?? {}), `${scale} ${id}`).toEqual(["builder", "compile", "scanPrep", "exec", "convert", "full"]);
@@ -250,6 +263,76 @@ describe("committed perf results", () => {
     expect(entry).toContain(`Discarded trials: ${run.discardedTrials === undefined ? "none" : run.discardedTrials.map(({ scale, trial }) => `${scale} ${trial}`).join(", ")}.`);
   });
 
+  it("include the Record runs: one source twice as baseline, and a final run of every Record fixture that RESULTS.md reports", () => {
+    const [baseline, final] = ["records-baseline", "records-final"].map((name) => files.find((file) => file.name === name)) as [Results, Results];
+    const [first, second] = baseline.environment.variants;
+    expect(first?.sourceSha256).toBe(second?.sourceSha256);
+    expect(final.environment.variants[0]).toMatchObject({ name: "baseline", sourceSha256: first?.sourceSha256 });
+    const recorded = FIXTURE_IDS.filter((fixture) => fixture.startsWith("record-"));
+    for (const scale of ["small", "large"]) {
+      expect(recorded.filter((fixture) => final.cells.find((c) => c.scale === scale && c.fixture === fixture && c.variant === "worktree")?.status !== "ok"), scale).toEqual([]);
+    }
+    expect(reportIn(resultsMd, RECORDS_MARKERS)).toBe(renderRecordsReport(final, baseline));
+  });
+
+  it("include the reads of the adopted cache, records-cache-3, against the source of the Record baseline at both scales", () => {
+    const [baseline, run] = ["records-baseline", "records-cache-3"].map((name) => files.find((file) => file.name === name)) as [Results, Results];
+    expect(run).toBeDefined();
+    const variants = ["before", "worktree", "vanilla-native", "vanilla-plain"];
+    expect(run.environment.variants.map((variant) => variant.name)).toEqual(variants);
+    expect(run.environment.variants[0]?.sourceSha256).toBe(baseline.environment.variants[0]?.sourceSha256);
+    expect(run.environment.variants[1]?.sourceSha256).not.toBe(run.environment.variants[0]?.sourceSha256);
+    expect(run.protocol).toMatchObject({ version: 2, trials: 5, samplesPerTrial: 200, singlesPerTrial: 200 });
+
+    const cell = (scale: string, fixture: string, variant: string) => run.cells.find((c) => c.scale === scale && c.fixture === fixture && c.variant === variant);
+    for (const scale of ["small", "large"]) {
+      for (const read of ["1", "1-wide", "100", "100-wide", "100-select"]) {
+        for (const variant of variants) {
+          const found = cell(scale, `record-find-${read}`, variant);
+          expect(found?.status, `${scale} ${read} ${variant}`).toBe("ok");
+          expect(found?.trials, `${scale} ${read} ${variant}`).toHaveLength(5);
+        }
+      }
+    }
+
+    const entry = resultsMd.slice(resultsMd.indexOf("### records-cache-3:")).split("\n### ")[0] as string;
+    // The adoption rule, checked in candidate.spec.ts, reads the small scale only.
+    const [narrow, wide] = ["record-find-100", "record-find-100-wide"].map((fixture) => {
+      const p50s = (variant: string) => (cell("large", fixture, variant) as Cell).trials.map((trial) => percentile(trial.elapsedMs, 0.5) / trial.batch);
+      return (-100 * percentile(relativePairs(fixture, p50s("before"), p50s("worktree")), 0.5)).toFixed(1);
+    });
+    expect(entry).toContain(`At the large scale the median gains are ${narrow} and ${wide} %.`);
+    const fieldReads = (scale: string) => ["record-find-100", "record-find-100-wide"].map((fixture) => cell(scale, fixture, "worktree")?.counters?.fieldReads);
+    expect(fieldReads("small")).toEqual(fieldReads("large"));
+    expect(entry).toContain(`The metadata calls stay at ${fieldReads("small").join(" and ")}.`);
+  });
+
+  describe("what a returning mode saves, after a re-measurement", () => {
+    const [baseline, final] = ["records-baseline", "records-final"].map((name) => files.find((file) => file.name === name)) as [Results, Results];
+    const again = (...fixtures: string[]): Results => ({
+      ...final,
+      name: "again",
+      fixtures: final.fixtures.filter(({ id }) => fixtures.includes(id)),
+      cells: final.cells.filter(({ fixture }) => fixtures.includes(fixture)),
+    });
+    const merged = (...runs: Results[]) => runs.reduce((existing, run) => mergeResults("x.json", existing, run), final);
+
+    it("refuses to pair trials of different runs, also when their sources and settings are the same", () => {
+      const apart = /record-create and record-create-none were measured in different runs/;
+      expect(() => renderRecordsReport(merged(again("record-create-none")), baseline)).toThrow(apart);
+      expect(() => renderRecordsReport(merged(again("record-create", "record-create-native"), again("record-create-none")), baseline)).toThrow(apart);
+    });
+
+    it("pairs a write and its modes that were re-measured together", () => {
+      expect(renderRecordsReport(merged(again("record-create", "record-create-native", "record-create-none")), baseline)).toBe(renderRecordsReport(final, baseline));
+    });
+
+    it("refuses an unequal number of trials", () => {
+      const cells = final.cells.map((cell) => (cell.fixture === "record-create-native" && cell.variant === "worktree" ? { ...cell, trials: cell.trials.slice(1) } : cell));
+      expect(() => renderRecordsReport({ ...final, cells }, baseline)).toThrow(/5 and 4 trials cannot be paired/);
+    });
+  });
+
   describe("the final run of the select work", () => {
     const run = files.find((file) => file.name === "select-final") as Results;
     const gc = JSON.parse(readFileSync(join(perfRoot, "diagnostics", "select-final.json"), "utf8")) as GcRecord;
@@ -262,9 +345,10 @@ describe("committed perf results", () => {
       expect(run.environment.variants[1]?.source).toBe("worktree");
       expect(run.protocol.version).toBe(2);
       expect(run.protocol.trials).toBeGreaterThanOrEqual(5);
+      expect(run.fixtures.map(({ id }) => id)).toEqual(SELECT_FIXTURES);
       const stages = FIXTURES.filter((fixture) => fixture.kind === "stage").map((fixture) => fixture.id);
       for (const scale of ["small", "large"]) {
-        for (const fixture of FIXTURE_IDS) {
+        for (const fixture of SELECT_FIXTURES) {
           // The hand-written variants have no pb-query stages.
           for (const variant of stages.includes(fixture) ? variants.slice(0, 2) : variants) {
             const found = cell(scale, fixture, variant);
@@ -281,7 +365,7 @@ describe("committed perf results", () => {
       expect(gc).toMatchObject({ gogc: "100", diagnosisOnly: false });
       expect(gc.variants.map((variant) => variant.name)).toEqual(variants);
       const recorded = new Set(gc.cells.filter((c) => c.status === "ok" && c.variant === "worktree").map((c) => c.fixture));
-      expect(FIXTURES.filter((fixture) => !["stage", "floor"].includes(fixture.kind) && !recorded.has(fixture.id))).toEqual([]);
+      expect(run.fixtures.filter((fixture) => !["stage", "floor"].includes(fixture.kind) && !recorded.has(fixture.id))).toEqual([]);
     });
 
     it("lists a slower stage cell among the slower fixtures", () => {

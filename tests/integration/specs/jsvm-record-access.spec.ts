@@ -12,6 +12,7 @@ const hooksSource = fileURLToPath(new URL("../hooks/", import.meta.url));
 describe("R6/R8/D5: loaded Record saves, native Record queries and dbxExp on PocketBase 0.40.6", () => {
   let server: Awaited<ReturnType<typeof startPocketBase>>;
   let bundleDir: string;
+  let docId: string;
 
   /** Fetches a path and returns the raw body and the --dev logged statements that touch the fixture or _collections. */
   const logged = async (path: string, init?: RequestInit): Promise<{ text: string; status: number; statements: string[] }> => {
@@ -24,7 +25,7 @@ describe("R6/R8/D5: loaded Record saves, native Record queries and dbxExp on Poc
       .slice(start)
       .split("\n")
       .map((line) => /^\[[\d.]+ms\] (.+)$/.exec(line)?.[1] ?? "")
-      .filter((sql) => /ra_items|_collections/.test(sql));
+      .filter((sql) => /ra_items|ra_docs|_collections/.test(sql));
     return { text, status: response.status, statements };
   };
   const route = async <T>(name: string, init?: RequestInit) => {
@@ -54,6 +55,30 @@ describe("R6/R8/D5: loaded Record saves, native Record queries and dbxExp on Poc
         { name: "score", type: "number" },
       ],
     });
+    await superuser.collections.create({
+      name: "ra_docs",
+      type: "base",
+      fields: [
+        { name: "title", type: "text", required: true },
+        { name: "data", type: "json" },
+        { name: "tags", type: "select", values: ["a", "b", "c"], maxSelect: 3 },
+        { name: "starts", type: "date" },
+        { name: "stamp", type: "text" },
+        { name: "secret", type: "text", hidden: true },
+      ],
+    });
+    const nodes = await superuser.collections.create({
+      name: "ra_nodes",
+      type: "base",
+      fields: [
+        { name: "title", type: "text", required: true },
+        { name: "secret", type: "text" },
+      ],
+    });
+    await superuser.collections.update(nodes.id, { fields: [...nodes.fields, { name: "parent", type: "relation", collectionId: nodes.id, maxSelect: 1 }] });
+    const parent = await superuser.collection("ra_nodes").create({ title: "parent", secret: "parent secret" });
+    for (const title of ["child-1", "child-2"]) await superuser.collection("ra_nodes").create({ title, secret: `${title} secret`, parent: parent.id });
+    docId = (await superuser.collection("ra_docs").create({ title: "doc", secret: "hush" })).id;
     for (const [title, score] of [
       ["u-1", 1],
       ["u-2", 2],
@@ -130,5 +155,84 @@ describe("R6/R8/D5: loaded Record saves, native Record queries and dbxExp on Poc
     expect(body.inside).toEqual({ score: 99, created: 1 });
     expect(body.rolledBack).toBe(true);
     expect(body.after).toEqual({ score: 4, created: 0 });
+  });
+
+  it.each([
+    ["hide", true],
+    ["show", false],
+  ] as const)("applies the schema each Record was loaded with when the collection changes between find and expand (%s)", async (change, hidden) => {
+    interface Node {
+      secret?: string;
+      expand: { parent: { title: string; secret?: string } };
+    }
+    const { body } = await route<{ items: Node[]; sameWithinFind: boolean; sameAcrossChange: boolean }>(`snapshots~${change}`);
+    expect(body).toMatchObject({ sameWithinFind: true, sameAcrossChange: false });
+    expect(body.items).toHaveLength(2);
+    for (const item of body.items) {
+      expect(item.expand.parent.title).toBe("parent");
+      expect("secret" in item).toBe(hidden);
+      expect("secret" in item.expand.parent).toBe(!hidden);
+    }
+  });
+
+  describe("returning", () => {
+    interface Returned {
+      kind: "plain" | "native" | "undefined";
+      hooks: number;
+      value?: Record<string, unknown>;
+      sameAsLoaded?: boolean;
+      secret?: string;
+    }
+    const writes = [
+      ["create", ["INSERT"], "created"],
+      ["update-id", ["SELECT", "UPDATE"], "updated"],
+      ["update-loaded", ["SELECT", "UPDATE"], "updated"],
+    ] as const;
+
+    describe.each(writes)("%s", (write, expectedStatements, verb) => {
+      const save = (mode: string) => route<Returned>(`returning~${mode}~${write}~${docId}~${write}-${mode}`);
+      const stored = async (title: string) => {
+        const superuser = new PocketBase(server.url);
+        await superuser.collection("_superusers").authWithPassword(SUPERUSER.email, SUPERUSER.password);
+        return superuser.collection("ra_docs").getFirstListItem(superuser.filter("title = {:title}", { title }));
+      };
+      const written = (title: string) => ({ title, data: { n: 1, list: ["x", "y"] }, tags: ["a", "c"], starts: "2026-01-02 03:04:05.000Z", stamp: `${verb} ${title}` });
+
+      it.each(["omitted", "plain"])("%s returns the plain record with hook changes, JSON and multi values but no hidden field", async (mode) => {
+        const { body, statements } = await save(mode);
+        expect(body).toMatchObject({ kind: "plain", hooks: 1 });
+        expect(body.value).toEqual({ ...written(`${write}-${mode}`), collectionId: expect.any(String), collectionName: "ra_docs", id: expect.any(String) });
+        expect(verbs(statements)).toEqual(expectedStatements);
+      });
+
+      it("native returns the saved Record itself with the same statements and hooks", async () => {
+        const { body, statements } = await save("native");
+        const { secret, ...visible } = body.value as Record<string, unknown>;
+        expect(body).toMatchObject({ kind: "native", hooks: 1, sameAsLoaded: write === "update-loaded", secret: write === "create" ? "" : "hush" });
+        expect(secret).toBeUndefined();
+        expect(visible).toMatchObject(written(`${write}-native`));
+        expect(verbs(statements)).toEqual(expectedStatements);
+        expect(await stored(`${write}-native`)).toMatchObject(written(`${write}-native`));
+      });
+
+      it("none returns undefined and stores the same record with the same statements and hooks", async () => {
+        const { body, statements } = await save("none");
+        expect(body).toEqual({ kind: "undefined", hooks: 1 });
+        expect(verbs(statements)).toEqual(expectedStatements);
+        expect(await stored(`${write}-none`)).toMatchObject(written(`${write}-none`));
+      });
+    });
+
+    it("validation errors, rollback and rejected options are the same in every mode", async () => {
+      const results = [];
+      for (const mode of ["plain", "native", "none"]) results.push((await route<Record<string, unknown>>(`failing~${mode}~${docId}`)).body);
+      const [plain, ...others] = results;
+      for (const other of others) expect(other).toEqual(plain);
+      expect(plain).toMatchObject({ hooksAfterInvalid: 0, inside: 2, rolledBack: true, after: 0, badOptions: "PbQueryError" });
+      for (const error of Object.values((plain as { invalid: Record<string, { name: string; message: string }> }).invalid)) {
+        expect(error.name).not.toBe("none");
+        expect(error.message.toLowerCase()).toContain("title");
+      }
+    });
   });
 });

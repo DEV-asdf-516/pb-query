@@ -114,11 +114,22 @@ export function isSameSource(first: Variant | undefined, second: Variant | undef
   return bytes / perFile > 0 && Number.isInteger(bytes / perFile);
 }
 
+/** The last run that replaced a cell of the named variants of one fixture; undefined when the record's own run measured them. */
+function replacingRun<T extends ReMeasuredIdentity>(reMeasured: T[] | undefined, fixture: string, names: string[], scale?: string): T | undefined {
+  const covers = ({ fixtures, scales, variants }: T) =>
+    fixtures.includes(fixture) && (scale === undefined || scales === undefined || scales.includes(scale)) && variants.some(({ name }) => names.includes(name));
+  return reMeasured?.filter(covers).at(-1);
+}
+
+/** Throws when cells of two fixtures come from different runs: trial i of one then ran on another server than trial i of the other, whatever their settings. */
+export function requireSameRun(reMeasured: ReMeasuredIdentity[] | undefined, fixtures: [string, string], names: string[], scale: string): void {
+  const [first, second] = fixtures.map((fixture) => replacingRun(reMeasured, fixture, names, scale));
+  if (first !== second) throw new Error(`${scale}: ${fixtures.join(" and ")} were measured in different runs, so their trials are not paired; re-measure them together`);
+}
+
 /** What the cells of the named variants of one fixture were measured with: the last run that replaced any of them, otherwise the record's own run. */
 export function identityOfCells(record: MeasuredIdentity, reMeasured: ReMeasuredIdentity[] | undefined, fixture: string, names: string[], scale?: string): MeasuredIdentity {
-  const covers = ({ fixtures, scales, variants }: ReMeasuredIdentity) =>
-    fixtures.includes(fixture) && (scale === undefined || scales === undefined || scales.includes(scale)) && variants.some(({ name }) => names.includes(name));
-  const entry = reMeasured?.filter(covers).at(-1);
+  const entry = replacingRun(reMeasured, fixture, names, scale);
   if (entry === undefined) return record;
   const apart = names.filter((name) => !entry.variants.some((variant) => variant.name === name));
   if (apart.length > 0) throw new Error(`${fixture}: ${apart.join(", ")} was not re-measured together with the other variant, so their trials are not paired`);

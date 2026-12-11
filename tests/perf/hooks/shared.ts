@@ -41,6 +41,7 @@ export const bulkEventId = (i: number) => `b${pad(i)}`;
 export const deletedEventId = (i: number) => `d${pad(i)}`;
 export const txEventId = (i: number) => `x${pad(i)}`;
 export const createdOwnerId = (i: number) => `r${pad(i)}`;
+export const createdItemId = (i: number) => `w${pad(i)}`;
 
 export const FIXED_ITEM = itemId(42);
 export const BULK_ROWS = 20;
@@ -147,6 +148,68 @@ export const resets = {
     }
   },
 };
+
+/** A full pf_items record: JSON, a multi-value select, a relation and a date next to the plain fields. */
+export const wideItem = (i: number) => ({
+  id: createdItemId(i),
+  code: `W${pad(i)}`,
+  title: `created ${i}`,
+  body: `Body of created ${i}`,
+  score: i % 100,
+  rank: i % 50,
+  active: true,
+  status: "live" as const,
+  tags: ["a", "c"] as ("a" | "c")[],
+  owner: ownerId(1 + (i % 100)),
+  payload: { n: i, label: `p${i}`, parts: [1, 2, 3] },
+  link: `https://example.test/${i}`,
+  contact: `item${i}@example.test`,
+  starts: EVENT_TIME,
+  note: "n",
+  views: i % 7,
+  weight: 0.5,
+  flag: true,
+  category: "cat1",
+});
+
+export const widePatch = (i: number) => ({ title: `renamed ${i}`, tags: ["a", "c"] as ("a" | "c")[], payload: { n: i, parts: [1, 2, 3] } });
+
+/** Resets of the Record write fixtures: the seeded values of the migration for the columns an operation changes. */
+export const recordResets = {
+  narrow: { created: resets.createdOwners, updated: resets.renamedOwners },
+  wide: {
+    created: (ctx: Ctx, from: number, to: number) => rangeDelete(ctx, "pf_items", createdItemId(from), createdItemId(to)),
+    updated: (ctx: Ctx, from: number, to: number) => {
+      for (let i = from; i < to; i++) {
+        exec(
+          ctx,
+          `UPDATE pf_items SET title = printf('Item %d', CAST(substr(id, 2) AS INTEGER)),
+             tags = CASE CAST(substr(id, 2) AS INTEGER) % 2 WHEN 0 THEN '["a"]' ELSE '["b","c"]' END,
+             payload = CASE WHEN CAST(substr(id, 2) AS INTEGER) % 10 = 0
+               THEN json_object('n', CAST(substr(id, 2) AS INTEGER), 'label', printf('p%d', CAST(substr(id, 2) AS INTEGER))) ELSE NULL END
+           WHERE id = {:id}`,
+          { id: itemId(itemNumber(ctx.scale, i)) },
+        );
+      }
+    },
+  },
+};
+
+const STORED = {
+  pf_owners: "id, name, tier",
+  pf_items: "id, code, title, body, score, rank, active, status, tags, owner, payload, link, contact, starts, note, views, weight, flag, category",
+};
+
+/** The stored row of one record without its autodate columns, as one JSON text. */
+export function writtenRecord(ctx: Ctx, table: string, id: string): string {
+  const rows = arrayOf(new DynamicModel({ line: "" }));
+  (ctx.app as { db(): RawDb })
+    .db()
+    .newQuery(`SELECT json_array(${STORED[table as keyof typeof STORED]}) AS line FROM ${table} WHERE id = {:id}`)
+    .bind({ id })
+    .all(rows);
+  return String((rows[0] as { line: string }).line);
+}
 
 /** The timer/loop floor every module carries so instrumentation cost is measured with the same protocol. */
 export const noop: Fixture = { run: () => null };

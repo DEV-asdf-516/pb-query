@@ -2156,3 +2156,299 @@ e = estimated (fewer than 10 collections in a trial, or derived from such a cell
   `vanilla-native`), so nothing of note is left there.
 - Not adopted: `select-walk` (gain inside the difference of identical sources) and deferred `.query` (needs stored mutable state to return one
   object). Adopted by the rule and then replaced by a later form: `select-convert` and `select-builder`. Their entries above hold the figures.
+
+## records (Record write results and Record reads)
+
+Two changes of the JSVM Record adapter: `create` and `update` take `{ returning: "plain" | "native" | "none" }`, and a `createRecords` read of
+several records reads the field metadata of a collection once per query. All runs: timing protocol 2, 5 paired trials unless noted, `--sample-ms 5
+--max-load 6`, one run at a time with no test or build of this work beside it, except type checks and runs of one unit-test file during
+`records-baseline` and `records-cache`. `records-cache-3` is the exception: `--max-load 8`, on a desktop in use. Only that run repeated trials.
+
+| run | variants | scales | load at the start of a trial |
+|---|---|---|---|
+| `records-baseline` | d41cca8 twice (`baseline`, `worktree`): the difference of identical sources | small, large | 2.9 to 5.9 |
+| `records-cache` | `before` (returning only), `worktree` (first form of the cache) | small | 4.0 to 5.9 |
+| `records-cache-2`, `.rerun` (10 trials) | `before` (returning only), `worktree` (adopted form) | small | 2.9 to 4.6 |
+| `records-final` | `baseline` (d41cca8), `worktree` (`returning` and the adopted cache, keyed by collection id) | small, large | 2.7 to 5.8 |
+| `records-cache-3` | `before` (d41cca8), `worktree` (final source: cache keyed by the native collection), five reads only | small, large | 6.4 to 7.9 |
+
+`records-final` was measured before two later changes: the cache key, and the check that rejects unknown write options. Only the reads were measured
+again (`records-cache-3`); the write figures below are those of the earlier source. After `records-cache-3` only the static type of the write options
+changed; the compiled code is the same.
+
+Every run also holds both hand-written variants. `narrow` is `pf_owners` (5 visible fields), `wide` is `pf_items` (21, with JSON and a multi-value select).
+
+### Reading the records runs
+
+- **`native` and `none` are faster than the plain write of d41cca8 in every trial, at both scales**: 0.015 to 0.020 ms (21 to 34 %) on the narrow
+  schema, 0.064 to 0.081 ms (31 to 47 %) on the wide one. They make no conversion call; the one Record call left in `record-save-*` is the check
+  that a loaded Record belongs to the collection.
+- **Left over hand-written code that returns the same**: 0.001 to 0.021 ms for `native` and `none`. The plain write stays 0.017 to 0.071 ms
+  over a hand-written conversion, which knows the fields and reads no metadata.
+- The default plain write did not change: no write is slower than d41cca8 beyond the difference of identical sources.
+- **Reads of 100 records take 54 to 58 % less time.** The conversion was 7.0 of 7.6 ms on the wide schema: each record read the metadata
+  of all fields again, 6,700 calls for 100 records. Now it is 67 calls and 2.6 ms; the hand-written conversion takes 1.8 ms.
+- These reads still miss the p50 budget (the larger of 0.200 ms and 10 %): `record-find-100` by 0.238 and 0.250 ms overhead,
+  `record-find-100-wide` by 0.869 and 0.822 ms. `record-find-100-select` is at 0.202 and 0.178 ms, on the limit. What is left is the generic
+  read of each value.
+- A single record gains nothing from the cache. `record-find-1` has 0.05 ms over hand-written code (3.0x and 2.9x): about 0.021 ms builder, 0.007 ms
+  compile, the rest adapter creation and conversion. A caller that needs the native Record can use `createRecordSql` (`record-sql-1`, 0.06 ms).
+  No new read API was added, because that path exists.
+- The figures reported by the consumer project (0.05 / 0.12 ms and 0.20 / 0.38 ms) were not reproduced as such: its schema, hooks and hardware
+  are unknown here, and it was not benchmarked again. The ratios of the plain paths here are similar (2.8 to 3.0x for one record, 1.3 to 1.6x for
+  a write).
+
+### records-cache: field metadata once per query, first form
+
+`npm run candidate -w tests/perf -- records-cache --targets record-find-100,record-find-100-wide`: targeted median gain 56.9 % (identical sources
+8.7 %), 10 of 10 trials improved. `record-save` (+6.1 %) and `record-tx` (+6.4 %) were slower than identical sources differ, and `record-save-wide`
+was slower in every trial (+6.8 %, inside the difference). This form also built the field list for a single record, which never reuses it.
+Decision: not adopted. The rule leaves it pending; it was replaced by the next form without the rerun.
+
+### records-cache-2: field metadata once per query, adopted form
+
+The list is built only when a query returns several records or expands relations; a write or a single read converts as before. Targeted median
+gain 55.5 % (identical sources 8.7 %), 10 of 10 trials improved. `record-update-wide` was flagged (+4.9 %, identical 3.7 %) and measured again with
+10 trials: not repeated.
+
+| fixture | metric | trials | median change | range | identical sources | improved trials |
+|---|---|---:|---:|---:|---:|---:|
+| record-find-100 (target) | p50 | 5 | -53.4 % | -54.4 % to -53.1 % | 6.5 % | 100.0 % |
+| record-find-100-wide (target) | p50 | 5 | -57.6 % | -58.0 % to -57.5 % | 10.8 % | 100.0 % |
+
+- Rule, p50: adopted. the gain holds and no other fixture is repeatedly slower; targeted median gain 55.5 %, identical sources 8.7 %, 100.0 % of 10 targeted trials improved.
+- Targets slower at p50 than identical sources differ: none.
+- Other fixtures slower at p50 than identical sources differ (28 compared): `record-update-wide` +4.9 % (identical 3.7 %, not repeated by the rerun).
+- Decision: adopted (p50).
+
+### records-cache-3: cache keyed by the native collection
+
+Keyed by collection id, the cache could show a hidden field: when the collection is saved between the find and the expand of one read, the expanded
+records have another schema under the same id. Now the key is the native collection object, which all records of one find share and a schema change
+replaces. `npm run candidate -w tests/perf -- records-cache-3 --targets record-find-100,record-find-100-wide`: targeted median gain 54.7 %
+(identical sources 8.7 %), 10 of 10 trials improved. At the large scale the median gains are 53.9 and 57.4 %. The metadata calls stay at 16 and 67.
+The run was noisy: small trial 0 was repeated once and small trial 4 twice, and the trial ranges are wide (-28.9 to -61.8 % on the wide schema).
+So it confirms the gain, not a difference of a few percent between the two keys. `record-find-1` (+8.5 %) stays inside its identical-source
+difference of 27.3 %.
+
+| fixture | metric | trials | median change | range | identical sources | improved trials |
+|---|---|---:|---:|---:|---:|---:|
+| record-find-100 (target) | p50 | 5 | -51.9 % | -58.5 % to -37.8 % | 6.5 % | 100.0 % |
+| record-find-100-wide (target) | p50 | 5 | -57.5 % | -61.8 % to -28.9 % | 10.8 % | 100.0 % |
+
+- Rule, p50: adopted. the gain holds and no other fixture is repeatedly slower; targeted median gain 54.7 %, identical sources 8.7 %, 100.0 % of 10 targeted trials improved.
+- Targets slower at p50 than identical sources differ: none.
+- Other fixtures slower at p50 than identical sources differ (3 compared): none.
+- Decision: adopted (p50).
+
+### Not adopted, no run
+
+- A field list kept across queries or writes would also help single records. It could outlive a schema change in the same JSVM runtime, and a wrong
+  `hidden` flag would expose a field.
+- Saving through SQL instead of `app.save` skips validation and hooks.
+
+<!-- records-report:begin (generated by npm run report -w tests/perf; do not edit) -->
+
+Generated from `results/records-final.json` (created 2026-12-11T07:31:32.233Z, protocol 2, 5 paired trials of 200 samples and
+200 individual executions) and, for the difference of identical sources, `results/records-baseline.json`. `baseline` is the source of commit
+d41cca8, `worktree` the source with `returning` and the cache keyed by collection id. Times are ms per operation; p50 is a percentile of batch means, individual p95 one of single executions.
+Overhead and ratio compare `worktree` with hand-written code that returns the same thing: nothing, the native Record, or the same plain object.
+Trials repeated because vanilla-plain itself was slowed by the machine: none.
+
+#### Record writes, small scale
+
+| write, returned | hand-written p50 | baseline p50 | worktree p50 | overhead | ratio | individual p95, hand-written / baseline / worktree | p95 overhead |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| record-create, plain | 0.048 | 0.068 | 0.070 | 0.022 | 1.46x | 0.057 / 0.089 / 0.097 | 0.040 |
+| record-create, native | 0.044 | - | 0.050 | 0.006 | 1.14x | 0.049 / - / 0.047 | -0.002 |
+| record-create, none | 0.044 | - | 0.049 | 0.006 | 1.13x | 0.046 / - / 0.066 | 0.020 |
+| record-create-wide, plain | 0.130 | 0.189 | 0.197 | 0.067 | 1.51x | 0.152 / 0.297 / 0.292 | 0.140 |
+| record-create-wide, native | 0.114 | - | 0.122 | 0.008 | 1.07x | 0.162 / - / 0.153 | -0.009 |
+| record-create-wide, none | 0.105 | - | 0.126 | 0.021 | 1.20x | 0.145 / - / 0.158 | 0.013 |
+| record-update, plain | 0.056 | 0.074 | 0.076 | 0.019 | 1.34x | 0.066 / 0.086 / 0.105 | 0.039 |
+| record-update, native | 0.052 | - | 0.057 | 0.005 | 1.09x | 0.062 / - / 0.067 | 0.005 |
+| record-update, none | 0.052 | - | 0.056 | 0.004 | 1.08x | 0.058 / - / 0.061 | 0.003 |
+| record-update-wide, plain | 0.135 | 0.198 | 0.203 | 0.068 | 1.50x | 0.152 / 0.246 / 0.266 | 0.114 |
+| record-update-wide, native | 0.116 | - | 0.125 | 0.009 | 1.08x | 0.125 / - / 0.136 | 0.011 |
+| record-update-wide, none | 0.120 | - | 0.120 | 0.001 | 1.01x | 0.136 / - / 0.140 | 0.004 |
+| record-save, plain | 0.034 | 0.053 | 0.053 | 0.019 | 1.56x | 0.038 / 0.057 / 0.069 | 0.031 |
+| record-save, native | 0.030 | - | 0.035 | 0.005 | 1.17x | 0.039 / - / 0.038 | -0.001 |
+| record-save, none | 0.031 | - | 0.034 | 0.003 | 1.09x | 0.038 / - / 0.041 | 0.003 |
+| record-save-wide, plain | 0.106 | 0.161 | 0.168 | 0.062 | 1.58x | 0.143 / 0.207 / 0.264 | 0.121 |
+| record-save-wide, native | 0.085 | - | 0.094 | 0.009 | 1.11x | 0.101 / - / 0.098 | -0.003 |
+| record-save-wide, none | 0.086 | - | 0.094 | 0.008 | 1.09x | 0.104 / - / 0.101 | -0.003 |
+| record-tx, plain | 0.058 | 0.076 | 0.075 | 0.017 | 1.30x | 0.068 / 0.126 / 0.104 | 0.036 |
+| record-tx, native | 0.053 | - | 0.057 | 0.005 | 1.09x | 0.062 / - / 0.066 | 0.004 |
+| record-tx, none | 0.053 | - | 0.058 | 0.005 | 1.09x | 0.061 / - / 0.066 | 0.005 |
+| record-tx-wide, plain | 0.148 | 0.200 | 0.210 | 0.062 | 1.42x | 0.186 / 0.334 / 0.309 | 0.123 |
+| record-tx-wide, native | 0.128 | - | 0.136 | 0.008 | 1.06x | 0.140 / - / 0.167 | 0.027 |
+| record-tx-wide, none | 0.129 | - | 0.133 | 0.004 | 1.03x | 0.159 / - / 0.176 | 0.017 |
+
+#### What `native` and `none` save, small scale
+
+| write | mode | change against baseline plain (trial range) | relative | trials faster |
+|---|---|---:|---:|---:|
+| record-create | native | -0.017 ms (-0.019 to -0.016) | -24.9 % | 5 of 5 |
+| record-create | none | -0.018 ms (-0.023 to -0.015) | -28.2 % | 5 of 5 |
+| record-create-wide | native | -0.074 ms (-0.100 to -0.062) | -40.2 % | 5 of 5 |
+| record-create-wide | none | -0.075 ms (-0.100 to -0.058) | -38.7 % | 5 of 5 |
+| record-update | native | -0.017 ms (-0.020 to -0.015) | -22.9 % | 5 of 5 |
+| record-update | none | -0.018 ms (-0.027 to -0.016) | -24.9 % | 5 of 5 |
+| record-update-wide | native | -0.071 ms (-0.079 to -0.061) | -35.6 % | 5 of 5 |
+| record-update-wide | none | -0.076 ms (-0.080 to -0.066) | -38.1 % | 5 of 5 |
+| record-save | native | -0.018 ms (-0.020 to -0.017) | -34.2 % | 5 of 5 |
+| record-save | none | -0.018 ms (-0.021 to -0.010) | -33.5 % | 5 of 5 |
+| record-save-wide | native | -0.068 ms (-0.125 to -0.059) | -41.9 % | 5 of 5 |
+| record-save-wide | none | -0.068 ms (-0.105 to -0.059) | -42.1 % | 5 of 5 |
+| record-tx | native | -0.018 ms (-0.022 to -0.016) | -23.5 % | 5 of 5 |
+| record-tx | none | -0.018 ms (-0.026 to -0.015) | -23.9 % | 5 of 5 |
+| record-tx-wide | native | -0.064 ms (-0.067 to -0.050) | -31.0 % | 5 of 5 |
+| record-tx-wide | none | -0.067 ms (-0.073 to -0.052) | -33.4 % | 5 of 5 |
+
+#### Reads, small scale
+
+| read | hand-written p50 | baseline p50 | worktree p50 | overhead | ratio | individual p95, hand-written / baseline / worktree | p95 overhead |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| record-find-1 | 0.025 | 0.076 | 0.076 | 0.051 | 2.98x | 0.071 / 0.113 / 0.134 | 0.063 |
+| record-find-1-wide | 0.051 | 0.144 | 0.145 | 0.093 | 2.82x | 0.066 / 0.273 / 0.245 | 0.179 |
+| record-find-100 | 0.644 | 1.965 | 0.882 | 0.238 | 1.37x | 1.220 / 2.902 / 1.695 | 0.475 |
+| record-find-100-wide | 2.295 | 7.613 | 3.164 | 0.869 | 1.38x | 3.025 / 8.085 / 4.062 | 1.037 |
+| record-find-100-select | 0.783 | 0.978 | 0.986 | 0.202 | 1.26x | 1.476 / 1.896 / 1.842 | 0.366 |
+| record-sql-1 | 0.021 | 0.059 | 0.060 | 0.039 | 2.91x | 0.028 / 0.064 / 0.060 | 0.032 |
+| record-sql-read | 0.108 | 0.186 | 0.197 | 0.089 | 1.83x | 0.141 / 0.318 / 0.365 | 0.224 |
+| pk | 0.021 | 0.062 | 0.069 | 0.048 | 3.21x | 0.029 / 0.106 / 0.075 | 0.046 |
+| rows-100-wide | 0.818 | 0.791 | 0.810 | -0.009 | 0.99x | 1.494 / 1.547 / 1.442 | -0.052 |
+
+#### Stages of `createRecords` reads, small scale (ms, p50)
+
+| read | variant | createRecords | builder | compile | native execution | result conversion | full |
+|---|---|---:|---:|---:|---:|---:|---:|
+| record-find-1 | baseline | 0.003 | 0.021 | 0.007 | 0.019 | 0.020 | 0.076 |
+| record-find-1 | worktree | 0.003 | 0.020 | 0.007 | 0.019 | 0.021 | 0.076 |
+| record-find-100-wide | baseline | 0.003 | 0.030 | 0.008 | 0.514 | 7.002 | 7.613 |
+| record-find-100-wide | worktree | 0.003 | 0.030 | 0.007 | 0.514 | 2.580 | 3.164 |
+
+#### Regression check, small scale
+
+Median paired p50 change of 30 fixtures that exist in both sources, beyond the difference of identical sources (in brackets).
+Slower, a regression: none.
+Faster: record-find-100 -55.1 % (6.5 %), record-find-100-wide -57.9 % (10.8 %), record-find-100-wide~prebuilt -59.7 % (13.2 %).
+
+#### Record writes, large scale
+
+| write, returned | hand-written p50 | baseline p50 | worktree p50 | overhead | ratio | individual p95, hand-written / baseline / worktree | p95 overhead |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| record-create, plain | 0.037 | 0.055 | 0.055 | 0.018 | 1.49x | 0.041 / 0.082 / 0.084 | 0.043 |
+| record-create, native | 0.033 | - | 0.038 | 0.005 | 1.14x | 0.038 / - / 0.042 | 0.004 |
+| record-create, none | 0.033 | - | 0.038 | 0.005 | 1.14x | 0.035 / - / 0.046 | 0.011 |
+| record-create-wide, plain | 0.115 | 0.186 | 0.187 | 0.071 | 1.62x | 0.129 / 0.266 / 0.307 | 0.178 |
+| record-create-wide, native | 0.104 | - | 0.117 | 0.013 | 1.12x | 0.107 / - / 0.132 | 0.025 |
+| record-create-wide, none | 0.103 | - | 0.116 | 0.013 | 1.13x | 0.108 / - / 0.120 | 0.012 |
+| record-update, plain | 0.057 | 0.073 | 0.076 | 0.019 | 1.33x | 0.065 / 0.079 / 0.086 | 0.021 |
+| record-update, native | 0.052 | - | 0.057 | 0.005 | 1.09x | 0.058 / - / 0.065 | 0.007 |
+| record-update, none | 0.053 | - | 0.058 | 0.005 | 1.09x | 0.059 / - / 0.067 | 0.008 |
+| record-update-wide, plain | 0.140 | 0.188 | 0.188 | 0.047 | 1.34x | 0.171 / 0.242 / 0.224 | 0.053 |
+| record-update-wide, native | 0.118 | - | 0.122 | 0.004 | 1.04x | 0.129 / - / 0.138 | 0.009 |
+| record-update-wide, none | 0.118 | - | 0.122 | 0.003 | 1.03x | 0.143 / - / 0.136 | -0.007 |
+| record-save, plain | 0.034 | 0.052 | 0.052 | 0.019 | 1.55x | 0.037 / 0.061 / 0.059 | 0.022 |
+| record-save, native | 0.030 | - | 0.035 | 0.005 | 1.17x | 0.034 / - / 0.039 | 0.005 |
+| record-save, none | 0.030 | - | 0.035 | 0.005 | 1.17x | 0.033 / - / 0.042 | 0.009 |
+| record-save-wide, plain | 0.102 | 0.165 | 0.158 | 0.057 | 1.56x | 0.115 / 0.170 / 0.203 | 0.088 |
+| record-save-wide, native | 0.082 | - | 0.088 | 0.006 | 1.07x | 0.094 / - / 0.102 | 0.008 |
+| record-save-wide, none | 0.082 | - | 0.088 | 0.006 | 1.07x | 0.093 / - / 0.105 | 0.012 |
+| record-tx, plain | 0.060 | 0.078 | 0.078 | 0.018 | 1.30x | 0.067 / 0.086 / 0.091 | 0.024 |
+| record-tx, native | 0.054 | - | 0.058 | 0.004 | 1.08x | 0.059 / - / 0.067 | 0.008 |
+| record-tx, none | 0.054 | - | 0.059 | 0.005 | 1.09x | 0.060 / - / 0.074 | 0.014 |
+| record-tx-wide, plain | 0.149 | 0.214 | 0.199 | 0.051 | 1.34x | 0.190 / 0.288 / 0.358 | 0.168 |
+| record-tx-wide, native | 0.127 | - | 0.133 | 0.006 | 1.04x | 0.142 / - / 0.145 | 0.003 |
+| record-tx-wide, none | 0.128 | - | 0.133 | 0.005 | 1.04x | 0.141 / - / 0.150 | 0.009 |
+
+#### What `native` and `none` save, large scale
+
+| write | mode | change against baseline plain (trial range) | relative | trials faster |
+|---|---|---:|---:|---:|
+| record-create | native | -0.017 ms (-0.020 to -0.017) | -31.6 % | 5 of 5 |
+| record-create | none | -0.017 ms (-0.018 to -0.016) | -30.8 % | 5 of 5 |
+| record-create-wide | native | -0.070 ms (-0.107 to -0.052) | -37.5 % | 5 of 5 |
+| record-create-wide | none | -0.069 ms (-0.105 to -0.058) | -37.3 % | 5 of 5 |
+| record-update | native | -0.015 ms (-0.019 to -0.008) | -21.1 % | 5 of 5 |
+| record-update | none | -0.015 ms (-0.019 to -0.004) | -20.5 % | 5 of 5 |
+| record-update-wide | native | -0.068 ms (-0.075 to -0.055) | -34.3 % | 5 of 5 |
+| record-update-wide | none | -0.067 ms (-0.076 to -0.062) | -35.5 % | 5 of 5 |
+| record-save | native | -0.017 ms (-0.017 to -0.013) | -32.8 % | 5 of 5 |
+| record-save | none | -0.017 ms (-0.018 to -0.013) | -32.8 % | 5 of 5 |
+| record-save-wide | native | -0.073 ms (-0.084 to -0.062) | -43.2 % | 5 of 5 |
+| record-save-wide | none | -0.077 ms (-0.095 to -0.054) | -46.6 % | 5 of 5 |
+| record-tx | native | -0.020 ms (-0.021 to -0.016) | -24.8 % | 5 of 5 |
+| record-tx | none | -0.018 ms (-0.020 to -0.018) | -23.7 % | 5 of 5 |
+| record-tx-wide | native | -0.081 ms (-0.096 to -0.061) | -37.8 % | 5 of 5 |
+| record-tx-wide | none | -0.081 ms (-0.087 to -0.063) | -38.0 % | 5 of 5 |
+
+#### Reads, large scale
+
+| read | hand-written p50 | baseline p50 | worktree p50 | overhead | ratio | individual p95, hand-written / baseline / worktree | p95 overhead |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| record-find-1 | 0.026 | 0.075 | 0.075 | 0.049 | 2.88x | 0.039 / 0.113 / 0.104 | 0.065 |
+| record-find-1-wide | 0.051 | 0.137 | 0.140 | 0.089 | 2.75x | 0.059 / 0.230 / 0.243 | 0.184 |
+| record-find-100 | 0.599 | 1.824 | 0.849 | 0.250 | 1.42x | 1.036 / 2.430 / 1.544 | 0.508 |
+| record-find-100-wide | 2.125 | 6.958 | 2.947 | 0.822 | 1.39x | 2.716 / 7.257 / 3.486 | 0.770 |
+| record-find-100-select | 0.728 | 0.910 | 0.906 | 0.178 | 1.24x | 1.314 / 1.577 / 1.584 | 0.270 |
+| record-sql-1 | 0.021 | 0.059 | 0.059 | 0.038 | 2.80x | 0.027 / 0.105 / 0.096 | 0.069 |
+| record-sql-read | 0.111 | 0.194 | 0.193 | 0.082 | 1.74x | 0.127 / 0.305 / 0.240 | 0.113 |
+| pk | 0.020 | 0.065 | 0.065 | 0.044 | 3.19x | 0.025 / 0.070 / 0.065 | 0.040 |
+| rows-100-wide | 0.750 | 0.745 | 0.738 | -0.013 | 0.98x | 1.195 / 1.285 / 1.391 | 0.196 |
+
+#### Stages of `createRecords` reads, large scale (ms, p50)
+
+| read | variant | createRecords | builder | compile | native execution | result conversion | full |
+|---|---|---:|---:|---:|---:|---:|---:|
+| record-find-1 | baseline | 0.003 | 0.018 | 0.006 | 0.020 | 0.021 | 0.075 |
+| record-find-1 | worktree | 0.003 | 0.018 | 0.006 | 0.020 | 0.021 | 0.075 |
+| record-find-100-wide | baseline | 0.003 | 0.027 | 0.006 | 0.484 | 6.383 | 6.958 |
+| record-find-100-wide | worktree | 0.003 | 0.027 | 0.006 | 0.484 | 2.394 | 2.947 |
+
+#### Regression check, large scale
+
+Median paired p50 change of 30 fixtures that exist in both sources, beyond the difference of identical sources (in brackets).
+Slower, a regression: none.
+Faster: record-find-100 -53.6 % (6.6 %), record-find-100-wide -57.5 % (7.9 %), record-find-100-wide~prebuilt -58.0 % (8.2 %).
+
+#### Calls per operation
+
+Counted in the untimed check on a `--dev` server, as hand-written / baseline / worktree.
+
+| fixture | SQL statements | app and query calls | `Record.set` | other Record calls | field metadata calls |
+|---|---:|---:|---:|---:|---:|
+| record-create | 1 / 1 / 1 | 2 / 2 / 2 | 3 / 3 / 3 | 6 / 6 / 6 | 0 / 16 / 16 |
+| record-create-native | 1 / - / 1 | 2 / - / 2 | 3 / - / 3 | 0 / - / 0 | 0 / - / 0 |
+| record-create-none | 1 / - / 1 | 2 / - / 2 | 3 / - / 3 | 0 / - / 0 | 0 / - / 0 |
+| record-create-wide | 2 / 2 / 2 | 2 / 2 / 2 | 19 / 19 / 19 | 22 / 22 / 22 | 0 / 67 / 67 |
+| record-create-wide-native | 2 / - / 2 | 2 / - / 2 | 19 / - / 19 | 0 / - / 0 | 0 / - / 0 |
+| record-create-wide-none | 2 / - / 2 | 2 / - / 2 | 19 / - / 19 | 0 / - / 0 | 0 / - / 0 |
+| record-update | 2 / 2 / 2 | 2 / 2 / 2 | 1 / 1 / 1 | 6 / 6 / 6 | 0 / 16 / 16 |
+| record-update-native | 2 / - / 2 | 2 / - / 2 | 1 / - / 1 | 0 / - / 0 | 0 / - / 0 |
+| record-update-none | 2 / - / 2 | 2 / - / 2 | 1 / - / 1 | 0 / - / 0 | 0 / - / 0 |
+| record-update-wide | 3 / 3 / 3 | 2 / 2 / 2 | 3 / 3 / 3 | 22 / 22 / 22 | 0 / 67 / 67 |
+| record-update-wide-native | 3 / - / 3 | 2 / - / 2 | 3 / - / 3 | 0 / - / 0 | 0 / - / 0 |
+| record-update-wide-none | 3 / - / 3 | 2 / - / 2 | 3 / - / 3 | 0 / - / 0 | 0 / - / 0 |
+| record-save | 1 / 1 / 1 | 1 / 1 / 1 | 1 / 1 / 1 | 6 / 7 / 7 | 0 / 16 / 16 |
+| record-save-native | 1 / - / 1 | 1 / - / 1 | 1 / - / 1 | 0 / - / 1 | 0 / - / 0 |
+| record-save-none | 1 / - / 1 | 1 / - / 1 | 1 / - / 1 | 0 / - / 1 | 0 / - / 0 |
+| record-save-wide | 2 / 2 / 2 | 1 / 1 / 1 | 3 / 3 / 3 | 22 / 23 / 23 | 0 / 67 / 67 |
+| record-save-wide-native | 2 / - / 2 | 1 / - / 1 | 3 / - / 3 | 0 / - / 1 | 0 / - / 0 |
+| record-save-wide-none | 2 / - / 2 | 1 / - / 1 | 3 / - / 3 | 0 / - / 1 | 0 / - / 0 |
+| record-tx | 2 / 2 / 2 | 3 / 3 / 3 | 1 / 1 / 1 | 6 / 6 / 6 | 0 / 16 / 16 |
+| record-tx-native | 2 / - / 2 | 3 / - / 3 | 1 / - / 1 | 0 / - / 0 | 0 / - / 0 |
+| record-tx-none | 2 / - / 2 | 3 / - / 3 | 1 / - / 1 | 0 / - / 0 | 0 / - / 0 |
+| record-tx-wide | 3 / 3 / 3 | 3 / 3 / 3 | 3 / 3 / 3 | 22 / 22 / 22 | 0 / 67 / 67 |
+| record-tx-wide-native | 3 / - / 3 | 3 / - / 3 | 3 / - / 3 | 0 / - / 0 | 0 / - / 0 |
+| record-tx-wide-none | 3 / - / 3 | 3 / - / 3 | 3 / - / 3 | 0 / - / 0 | 0 / - / 0 |
+| record-find-1 | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 0 | 6 / 6 / 6 | 0 / 16 / 16 |
+| record-find-1-wide | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 0 | 22 / 22 / 22 | 0 / 67 / 67 |
+| record-find-100 | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 0 | 600 / 600 / 600 | 0 / 1600 / 16 |
+| record-find-100-wide | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 0 | 2200 / 2200 / 2200 | 0 / 6700 / 67 |
+| record-find-100-select | 1 / 1 / 1 | 1 / 1 / 1 | 0 / 0 / 0 | 300 / 300 / 300 | 0 / 0 / 0 |
+| record-sql-1 | 1 / 1 / 1 | 2 / 2 / 2 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| record-sql-read | 1 / 1 / 1 | 2 / 2 / 2 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+
+<!-- records-report:end -->

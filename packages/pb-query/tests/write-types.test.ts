@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from "vitest";
 import { collection, f } from "../src/index.js";
-import { createDbx, createRecords as createJsvmRecords, type JsvmApp, type JsvmDbx } from "../src/jsvm.js";
+import { createDbx, createRecords as createJsvmRecords, type JsvmApp, type JsvmDbx, type JsvmReturning, type JsvmWritableRecord, type JsvmWriteOptions } from "../src/jsvm.js";
 import { createRecords, type CreateOf, type ReadOf, type SdkClient, type UpdateOf } from "../src/sdk.js";
 import { DAILY_TOTALS, MEMBERS, POSTS } from "./schema-fixture.js";
 
@@ -57,6 +57,63 @@ describe("write types", () => {
       createRecords(pb).update(POSTS, "p1", { cover: "a.png" });
     };
     void check;
+  });
+
+  it("infers the JSVM write result from the returning option", () => {
+    type Post = ReadOf<typeof POSTS>;
+    // Type-only: never executed.
+    const check = (loaded: JsvmWritableRecord, mode: JsvmReturning, options: JsvmWriteOptions, optional: { returning?: "native" }, some: "native" | "none", flag: boolean) => {
+      const records = createJsvmRecords(app);
+      expectTypeOf(records.create(POSTS, { title: "t" })).toEqualTypeOf<Post>();
+      expectTypeOf(records.create(POSTS, { title: "t" }, undefined)).toEqualTypeOf<Post>();
+      expectTypeOf(records.create(POSTS, { title: "t" }, {})).toEqualTypeOf<Post>();
+      expectTypeOf(records.create(POSTS, { title: "t" }, { returning: undefined })).toEqualTypeOf<Post>();
+      expectTypeOf(records.create(POSTS, { title: "t" }, { returning: "plain" })).toEqualTypeOf<Post>();
+      expectTypeOf(records.create(POSTS, { title: "t" }, { returning: "native" })).toEqualTypeOf<JsvmWritableRecord>();
+      expectTypeOf(records.create(POSTS, { title: "t" }, { returning: "none" })).toEqualTypeOf<void>();
+      expectTypeOf(records.update(POSTS, "p1", { score: 1 }, { returning: "plain" })).toEqualTypeOf<Post>();
+      expectTypeOf(records.update(POSTS, "p1", { score: 1 }, { returning: "native" })).toEqualTypeOf<JsvmWritableRecord>();
+      expectTypeOf(records.update(POSTS, loaded, { score: 1 }, { returning: "none" })).toEqualTypeOf<void>();
+
+      expectTypeOf(records.create(POSTS, { title: "t" }, { returning: mode })).toEqualTypeOf<Post | JsvmWritableRecord | void>();
+      expectTypeOf(records.create(POSTS, { title: "t" }, options)).toEqualTypeOf<Post | JsvmWritableRecord | void>();
+      expectTypeOf(records.update(POSTS, "p1", { score: 1 }, { returning: some })).toEqualTypeOf<JsvmWritableRecord | void>();
+      expectTypeOf(records.update(POSTS, "p1", { score: 1 }, optional)).toEqualTypeOf<Post | JsvmWritableRecord>();
+      expectTypeOf(records.update(POSTS, "p1", { score: 1 }, flag ? { returning: "none" } : undefined)).toEqualTypeOf<Post | void>();
+      expectTypeOf(records.update(POSTS, "p1", { score: 1 }, { returning: flag ? "native" : undefined })).toEqualTypeOf<Post | JsvmWritableRecord>();
+    };
+    void check;
+  });
+
+  it("rejects invalid JSVM write options", () => {
+    // Type-only: never executed.
+    const invalid = (text: string, flag: boolean) => {
+      const records = createJsvmRecords(app);
+      // @ts-expect-error unknown mode
+      records.create(POSTS, { title: "t" }, { returning: "record" });
+      // @ts-expect-error a string is not known to be a mode
+      records.update(POSTS, "p1", { score: 1 }, { returning: text });
+      // @ts-expect-error unknown option
+      records.create(POSTS, { title: "t" }, { returnin: "none" });
+      // @ts-expect-error unknown option beside a valid one
+      records.create(POSTS, { title: "t" }, { returning: "none", returnin: "native" });
+      // @ts-expect-error unknown option beside a valid one
+      records.update(POSTS, "p1", { score: 1 }, { returning: "none", returnin: "native" });
+      const stored = { returning: "none", returnin: "native" } as const;
+      // @ts-expect-error unknown option in a variable
+      records.create(POSTS, { title: "t" }, stored);
+      // @ts-expect-error unknown option in one branch
+      records.update(POSTS, "p1", { score: 1 }, flag ? stored : undefined);
+      // @ts-expect-error the mode belongs in an options object
+      records.create(POSTS, { title: "t" }, "none");
+      // @ts-expect-error null is not an options object
+      records.create(POSTS, { title: "t" }, null);
+      // @ts-expect-error the payload is checked with options too
+      records.create(POSTS, { score: 1 }, { returning: "none" });
+      // @ts-expect-error a write without a result has no fields
+      void records.create(POSTS, { title: "t" }, { returning: "none" }).id;
+    };
+    void invalid;
   });
 
   it("rejects invalid Record and SQL writes", () => {

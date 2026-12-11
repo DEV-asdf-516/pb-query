@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { FIXTURES, SELECT_STAGED } from "../src/fixtures.js";
+import { FIXTURES, RECORD_OPERATIONS, SELECT_STAGED } from "../src/fixtures.js";
 import { buildVariants, checkPass, compareSignatures, parseVariants, startScale, type CheckCell, type Server } from "../src/harness.js";
 
 const VARIANTS = ["0.1.0", "worktree", "vanilla-native", "vanilla-plain"];
@@ -118,6 +118,22 @@ describe("perf fixtures: pb-query and vanilla dbx are equivalent on PocketBase 0
 
   it.each(SELECT_STAGED.map(({ id }) => id))("%s~slots builds the scan shapes of both queries from the variant's own slots", (fixture) => {
     expect(cell(`${fixture}~slots`, "worktree").result).toEqual([{ shape: { id: "", views: -0 } }, { shape: { item: "", n: 0 } }]);
+  });
+
+  it.each(RECORD_OPERATIONS.flatMap((operation) => [`record-${operation}`, `record-${operation}-wide`]))("%s-native and -none skip the result conversion and make the native calls of vanilla", (fixture) => {
+    // update() of a loaded Record reads its collection once, to check it.
+    const check = fixture.startsWith("record-save") ? 1 : 0;
+    const plain = cell(fixture, "worktree");
+    expect(plain.counters?.fieldReads).toBeGreaterThan(0);
+    for (const mode of ["native", "none"]) {
+      const { status, counters, statements, result } = cell(`${fixture}-${mode}`, "worktree");
+      const vanilla = cell(`${fixture}-${mode}`, "vanilla-plain");
+      expect(status, mode).toBe("ok");
+      expect(counters, mode).toEqual({ ...vanilla.counters, recordReads: check });
+      expect(vanilla.counters, mode).toMatchObject({ recordReads: 0, fieldReads: 0 });
+      expect(statements.length, mode).toBe(plain.statements.length);
+      expect(result, mode).toMatchObject({ result: mode === "none" ? { $undefined: true } : { $native: expect.stringContaining('"collectionName"') }, written: expect.any(String) });
+    }
   });
 
   it("keeps stage cells pb-query only and free of extra statements", () => {

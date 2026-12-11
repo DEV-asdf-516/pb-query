@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- JSVM `createRecords().create` and `.update` take `{ returning: "plain" | "native" | "none" }`. `"native"` returns the
+  saved native Record itself and `"none"` returns nothing; both skip building the plain object. The default stays
+  `"plain"` with the same value and type. The save (validation, hooks, SQL, rollback) is the same in every mode.
+- Types `JsvmReturning`, `JsvmWriteOptions` and `JsvmSaved` in `pb-query/jsvm`.
+
+### Changed
+
+- JSVM `createRecords` reads that return several records read the collection's field metadata once per query instead of
+  once per record: 100 records take 52 to 58 % less time in `tests/perf`. Results are unchanged.
+
 ## 0.2.0
 
 ### Fixed

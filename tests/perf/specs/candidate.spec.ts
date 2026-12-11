@@ -291,10 +291,13 @@ describe("the select rule on the committed files", () => {
   const ids = readdirSync(join(perfRoot, "results"))
     .map((file) => /^(select-.+?)\.json$/.exec(file)?.[1])
     .filter((id) => id !== undefined && !/\.(more|rerun)$|^select-(baseline|final)$/.test(id)) as string[];
+  /** Named, not read from the directory, so a missing file fails. records-cache is left out: it was replaced while its decision was pending. */
+  const recordIds = ["records-cache-2", "records-cache-3"];
 
-  it.each(ids)("prints the recorded decision of %s", (id) => {
+  it.each([...ids, ...recordIds])("prints the recorded decision of %s", (id) => {
     const entry = resultsMd.slice(resultsMd.indexOf(`### ${id}:`)).split("\n### ")[0] as string;
     const targets = [...new Set([...entry.matchAll(/^\| (\S+) \(target\) \|/gm)].map((match) => match[1] as string))];
+    expect(targets).not.toEqual([]);
     const lines = selectCandidateReport(id, targets);
     const verdict = lines.slice(lines.indexOf("") + 1);
     expect(verdict.at(-1)).toMatch(/^Decision: (adopted \(.+\)|not adopted)\.$/);

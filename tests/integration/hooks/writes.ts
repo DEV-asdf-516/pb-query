@@ -35,6 +35,12 @@ export function run(app: JsvmApp, dbx: JsvmDbx, name: string, arg: string): unkn
         records.delete(TEAMS, created.id);
         return { updated, remaining: teamCount(app, dbx, arg) };
       }
+      case "record-returning": {
+        const none = records.create(TEAMS, { title: arg }, { returning: "none" });
+        const native = records.create(TEAMS, { title: `${arg}-native` }, { returning: "native" });
+        const updated = records.update(TEAMS, native, { title: `${arg}-again` }, { returning: "native" });
+        return { none: none === undefined, same: updated === native, title: updated.getString("title"), saved: teamCount(app, dbx, arg) };
+      }
       case "record-invalid":
         return records.create(TEAMS, { title: "" });
       case "sql-insert":

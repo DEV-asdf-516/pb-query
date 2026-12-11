@@ -9,6 +9,21 @@ export interface FixtureInfo {
   nullable?: boolean;
 }
 
+export type RecordOperation = "create" | "update" | "save" | "tx";
+export const RECORD_OPERATIONS: readonly RecordOperation[] = ["create", "update", "save", "tx"];
+
+const RECORD_WRITE = { create: "create", update: "update by id", save: "save of a loaded Record", tx: "update by id in runInTransaction" };
+
+/** Record writes by result. The narrow plain create, update and save are older fixtures listed on their own. */
+function recordWrites(operation: RecordOperation, schema: "" | "-wide", results: ("plain" | "native" | "none")[]): FixtureInfo[] {
+  return results.map((result) => ({
+    id: `record-${operation}${schema}${result === "plain" ? "" : `-${result}`}`,
+    kind: "record",
+    since: "next",
+    description: `Record API ${RECORD_WRITE[operation]}, ${schema === "" ? "narrow" : "wide (JSON and multi-value)"} schema, returning ${result}`,
+  }));
+}
+
 export const FIXTURES: readonly FixtureInfo[] = [
   { id: "noop", kind: "floor", description: "Empty operation: timer and loop floor of the in-VM protocol" },
   { id: "pk", kind: "read", description: "Primary-key lookup, fixed parameter, 4 columns, fetchFirst" },
@@ -43,8 +58,22 @@ export const FIXTURES: readonly FixtureInfo[] = [
   { id: "json-rows-update", kind: "write", since: "next", description: "Per-key UPDATE of 20 items from jsonRows (COALESCE scalar subquery)" },
   { id: "transaction", kind: "write", description: "runInTransaction with one INSERT and one UPDATE" },
   { id: "record-create", kind: "record", description: "Record API create (validation and hooks run)" },
+  ...recordWrites("create", "", ["native", "none"]),
+  ...recordWrites("create", "-wide", ["plain", "native", "none"]),
   { id: "record-update", kind: "record", description: "Record API update by id (find then save)" },
+  ...recordWrites("update", "", ["native", "none"]),
+  ...recordWrites("update", "-wide", ["plain", "native", "none"]),
   { id: "record-save", kind: "record", since: "next", description: "Record API save of an already loaded model" },
+  ...recordWrites("save", "", ["native", "none"]),
+  ...recordWrites("save", "-wide", ["plain", "native", "none"]),
+  ...recordWrites("tx", "", ["plain", "native", "none"]),
+  ...recordWrites("tx", "-wide", ["plain", "native", "none"]),
+  { id: "record-find-1", kind: "record", since: "next", description: "createRecords read of one narrow record by id, plain" },
+  { id: "record-find-1-wide", kind: "record", since: "next", description: "createRecords read of one wide record by id, plain" },
+  { id: "record-find-100", kind: "record", since: "next", description: "createRecords read of 100 narrow records, plain" },
+  { id: "record-find-100-wide", kind: "record", since: "next", description: "createRecords read of 100 wide records, plain" },
+  { id: "record-find-100-select", kind: "record", since: "next", description: "createRecords read of 100 wide records with 3 selected fields" },
+  { id: "record-sql-1", kind: "record", since: "next", description: "createRecordSql: one native Record by id" },
   { id: "record-sql-read", kind: "record", since: "next", description: "createRecordSql: 10 native Records by id, ordered" },
   { id: "dbx-exp", kind: "record", since: "next", description: "Native recordQuery with a dbxExp condition, 10 native Records" },
   { id: "detail", kind: "consumer", description: "Detail read: one item joined with its owner" },
@@ -94,6 +123,14 @@ export const FIXTURES: readonly FixtureInfo[] = [
   { id: "insert~chain", kind: "stage", description: "insert: createDbx and insert builder" },
   { id: "insert~compile", kind: "stage", description: "insert: builder and compile" },
   { id: "insert~prebuilt", kind: "stage", description: "insert: execute a prebuilt insert" },
+  { id: "record-find-1~chain", kind: "stage", since: "next", description: "record-find-1: createRecords and DSL chain" },
+  { id: "record-find-1~compile", kind: "stage", since: "next", description: "record-find-1: chain and filter compile" },
+  { id: "record-find-1~prebuilt", kind: "stage", since: "next", description: "record-find-1: fetchFirst on a prebuilt chain" },
+  { id: "record-find-100-wide~chain", kind: "stage", since: "next", description: "record-find-100-wide: createRecords and DSL chain" },
+  { id: "record-find-100-wide~compile", kind: "stage", since: "next", description: "record-find-100-wide: chain and filter compile" },
+  { id: "record-find-100-wide~prebuilt", kind: "stage", since: "next", description: "record-find-100-wide: fetchPage on a prebuilt chain" },
+  { id: "record-sql-1~chain", kind: "stage", since: "next", description: "record-sql-1: createRecordSql and DSL chain" },
+  { id: "record-sql-1~prebuilt", kind: "stage", since: "next", description: "record-sql-1: fetchFirst on a prebuilt chain" },
 ];
 
 /** Representative fixtures that have ~chain, ~compile and ~prebuilt stage cells. */

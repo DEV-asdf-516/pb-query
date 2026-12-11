@@ -5,6 +5,7 @@ import * as sqlAst from "pb-query/ast/sql";
 import { createRecordSql, createRecords, dbxExp, type JsvmDbx, type JsvmRecordSqlApp, type JsvmWritableRecord } from "pb-query/jsvm";
 import { count, fn, jsonRows, keyset, scalar, select } from "pb-query/sql";
 import { EVENTS, ITEMS, OWNERS, app, db, fixtures as base, viewsChains, viewsStages, type ViewsChains } from "./pb-query.js";
+import { recordModeFixtures } from "./record-modes.js";
 import { BULK_ROWS, EVENT_TIME, bulkEventId, bulkRow, itemId, itemIds, keysetCursor, ownerId, ownerNumber, resets, writtenBulkRows, type Ctx, type Fixtures } from "./shared.js";
 
 interface LoadingApp {
@@ -15,6 +16,7 @@ const recordApp = (ctx: Ctx) => ctx.app as JsvmRecordSqlApp;
 const dbxOf = (ctx: Ctx) => ctx.dbx as JsvmDbx;
 
 const fixtures: Fixtures = {
+  ...recordModeFixtures,
   ...base,
   "record-save": {
     prepare: (ctx, from, to) => {

@@ -1,5 +1,5 @@
 import { alias, collection, f } from "pb-query";
-import { createRecordSql, createRecords, dbxExp, type JsvmApp, type JsvmDbx, type JsvmRecordSqlApp, type JsvmWritableRecord } from "pb-query/jsvm";
+import { createRecordSql, createRecords, dbxExp, type JsvmApp, type JsvmDbx, type JsvmReturning, type JsvmRecordSqlApp, type JsvmWritableRecord } from "pb-query/jsvm";
 import { exists, select } from "pb-query/sql";
 
 declare const Record: new () => JsvmWritableRecord;
@@ -11,6 +11,24 @@ const ITEMS = collection("ra_items", "base", {
   id: f.text({ required: true }),
   title: f.text({ required: true }),
   score: f.number(),
+});
+
+/** stamp is written by the record hooks while the Record is saved; secret is hidden. */
+const DOCS = collection("ra_docs", "base", {
+  id: f.text({ required: true }),
+  title: f.text({ required: true }),
+  data: f.json<{ n: number; list: string[] }>(),
+  tags: f.select(["a", "b", "c"], { multi: true }),
+  starts: f.date(),
+  stamp: f.text(),
+});
+
+/** secret starts visible; the "snapshots" case hides it while a read is under way. */
+const NODES = collection("ra_nodes", "base", {
+  id: f.text({ required: true }),
+  title: f.text({ required: true }),
+  secret: f.text(),
+  parent: f.relation(() => NODES),
 });
 
 const updates = (app: App, id: string) => Number(app.store().get(`pbq_updated:${id}`) ?? 0);
@@ -26,9 +44,91 @@ function failure(run: () => unknown): { name: string; message: string } {
   }
 }
 
+type Write = "create" | "update-id" | "update-loaded";
+
+const docsSaved = (app: App) => Number(app.store().get("pbq_docs_saved") ?? 0);
+
+/** Runs one write and reports what came back; mode "omitted" passes no options argument. */
+function returning(app: App, write: Write, mode: JsvmReturning | "omitted", id: string, title: string): unknown {
+  const records = createRecords(app);
+  const payload = { title, data: { n: 1, list: ["x", "y"] }, tags: ["a", "c"] as ("a" | "c")[], starts: "2026-01-02 03:04:05.000Z" };
+  const loaded = write === "update-loaded" ? app.findRecordById("ra_docs", id) : null;
+  const target = loaded ?? id;
+  const before = docsSaved(app);
+  const run = () => {
+    if (mode === "omitted") return write === "create" ? records.create(DOCS, payload) : records.update(DOCS, target, payload);
+    return write === "create" ? records.create(DOCS, payload, { returning: mode }) : records.update(DOCS, target, payload, { returning: mode });
+  };
+  const returned: unknown = run();
+  const hooks = docsSaved(app) - before;
+  if (returned === undefined) return { kind: "undefined", hooks };
+  if (typeof (returned as Partial<JsvmWritableRecord>).getString !== "function") return { kind: "plain", hooks, value: returned };
+  const native = returned as JsvmWritableRecord;
+  return { kind: "native", hooks, value: native, sameAsLoaded: native === loaded, secret: native.getString("secret") };
+}
+
+/** Writes in a rolled-back transaction, or fails validation, in one returning mode. */
+function failing(app: App, mode: JsvmReturning, id: string): unknown {
+  const count = () => createRecords(app).select(DOCS.id).from(DOCS).where(DOCS.title.startsWith("tx-")).fetchAll().length;
+  const before = docsSaved(app);
+  const invalid = {
+    create: failure(() => createRecords(app).create(DOCS, { title: "" }, { returning: mode })),
+    update: failure(() => createRecords(app).update(DOCS, id, { title: "" }, { returning: mode })),
+    loaded: failure(() => createRecords(app).update(DOCS, app.findRecordById("ra_docs", id), { title: "" }, { returning: mode })),
+  };
+  const hooksAfterInvalid = docsSaved(app) - before;
+  let inside = -1;
+  const thrown = failure(() =>
+    app.runInTransaction((txApp) => {
+      const records = createRecords(txApp);
+      records.create(DOCS, { title: "tx-created" }, { returning: mode });
+      records.update(DOCS, id, { title: "tx-updated" }, { returning: mode });
+      records.update(DOCS, txApp.findRecordById("ra_docs", id), { title: "tx-loaded" }, { returning: mode });
+      inside = records.select(DOCS.id).from(DOCS).where(DOCS.title.startsWith("tx-")).fetchAll().length;
+      throw new Error("roll back");
+    }),
+  );
+  const badOptions = failure(() => createRecords(app).update(DOCS, id, { title: "tx-bad" }, { returning: "record" as never }));
+  return { invalid, hooksAfterInvalid, inside, rolledBack: thrown.message.includes("roll back"), after: count(), badOptions: badOptions.name };
+}
+
+interface NativeCollection {
+  fields: { getByName(name: string): { hidden: boolean } };
+}
+
+function hideSecret(app: App, hidden: boolean): void {
+  const nodes = app.findCollectionByNameOrId("ra_nodes") as NativeCollection;
+  nodes.fields.getByName("secret").hidden = hidden;
+  (app as unknown as { save(model: unknown): void }).save(nodes);
+}
+
+/** Another request may save the collection between the find and the expand of one read; here the find itself does it. */
+function snapshots(app: App, hidden: boolean): unknown {
+  hideSecret(app, !hidden);
+  let sameWithinFind = false;
+  let sameAcrossChange = true;
+  const changing = {
+    findRecordsByFilter: (...args: Parameters<App["findRecordsByFilter"]>) => {
+      const records = app.findRecordsByFilter(...args);
+      const [first, second] = [records[0] as JsvmWritableRecord, records[1] as JsvmWritableRecord];
+      sameWithinFind = first.collection() === second.collection();
+      hideSecret(app, hidden);
+      sameAcrossChange = first.collection() === app.findRecordById("ra_nodes", first.getString("id")).collection();
+      return records;
+    },
+    expandRecords: (...args: Parameters<App["expandRecords"]>) => app.expandRecords(...args),
+  } as unknown as App;
+  const items = createRecords(changing).from(NODES).where(NODES.title.startsWith("child")).expand(NODES.parent).fetchAll();
+  return { items, sameWithinFind, sameAcrossChange };
+}
+
 /** Native Records are returned as is so the route's e.json serializes them natively. */
 export function run(app: App, dbx: JsvmDbx, name: string, auth: JsvmWritableRecord | null): unknown {
   try {
+    const [kind, mode, write, id, title] = name.split("~");
+    if (kind === "returning") return returning(app, write as Write, mode as JsvmReturning | "omitted", id as string, title as string);
+    if (kind === "failing") return failing(app, mode as JsvmReturning, write as string);
+    if (kind === "snapshots") return snapshots(app, mode === "hide");
     switch (name) {
       case "sql-read":
         return createRecordSql(app, dbx).from(ITEMS).where(ITEMS.score.gt(1)).orderBy(ITEMS.score.desc(), ITEMS.id.asc()).limit(3).fetch();

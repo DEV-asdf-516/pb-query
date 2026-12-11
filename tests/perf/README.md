@@ -59,7 +59,8 @@ parameters, statement count, scan types and return shape. The fixtures use an in
 - `--into` compares them, the environment and the timing settings with the file and refuses a difference before it measures anything.
   `--re-measure "<reason>"` accepts an intended one: the `reMeasured` entry then holds the reason and the list of `differences`. Files written
   before the hashes existed always need a reason. Every variant the file holds for a fixture must be re-measured in the same run, whatever the
-  reason, because their trials are paired.
+  reason, because their trials are paired. `records-final` also pairs a write with its `-native` and `-none` fixtures: re-measure the three together, the
+  report refuses trials of different runs.
 - A trial whose median `vanilla-plain` cell runs more than 1.25 times slower than that cell's fastest trial was slowed by the machine
   and is repeated, at most twice. The test reads vanilla cells only, so a slow pb-query result never triggers it, and every
   repeated trial is listed in `discardedTrials`.
@@ -84,7 +85,9 @@ parameters, statement count, scan types and return shape. The fixtures use an in
 - A stage cell that measures a package internal imports it as `pb-query/<path in src>` (`pb-query/ast/sql`). The variant bundler resolves
   it to the source of the variant, and a variant without it reports the cell as unsupported. The package exports nothing for this.
 - `counters` in the deterministic pass count `DynamicModel`/`arrayOf`/`null*` constructions and calls on the app, `$dbx` and native
-  query builders (JSVM-to-Go boundary calls). Calls made on a transaction app inside `runInTransaction` are not counted.
+  query builders (JSVM-to-Go boundary calls), and for Records the `set` calls (`recordSets`), other method calls (`recordReads`) and calls on the
+  collection's field list (`fieldReads`). Calls on a transaction app inside `runInTransaction` are counted since the Record work; files
+  recorded before `records-baseline.json` leave them out, and they also leave out calls of a chain built in `prepare`.
 - Statuses: `ok`; `unsupported` (the variant's bundle has no such fixture, for example the post-0.1.0 API fixtures in 0.1.0 or vanilla stage cells);
   `differing` (rows differ from vanilla, for example pre-D1 nullable scans that return native values). Differing cells are
   timed but never compared as equal.
@@ -132,6 +135,19 @@ only: `p50`, `p95` (individual executions) or `bytes`.
 - Adopted: either metric passes. A repeated slowdown of another fixture fails both. A target that is itself slower at p50 does not reject the
   candidate; the command names it. Otherwise the change is withdrawn.
 
+The Record work (`records-<candidate>`) uses the same rule and command with `results/records-baseline.json` (d41cca8 twice) as the baseline.
+
+## Runs of the Record work
+
+`record-{create,update,save,tx}[-wide][-native|-none]` are Record writes by operation, schema and `returning` mode (no suffix: plain). The hand-written
+version of each returns the same thing. Sources without the `returning` option report the `-native` and `-none` fixtures as unsupported. `record-find-*` are
+`createRecords` reads, `record-sql-1` a `createRecordSql` read of one Record.
+
+```sh
+npm run perf -- --name records-final --variants baseline=git:d41cca8,worktree,vanilla-native,vanilla-plain --fixtures <every record-* fixture, noop, pk and its stages, rows-100-wide, dbx-exp, adapter-records> --sample-ms 5 --max-load 6 --cold-fixtures pk
+npm run report -w tests/perf -- records-final
+```
+
 ## Final run of the select work
 
 ```sh
@@ -172,6 +188,7 @@ candidate runs under `results/candidates/` and `final.json` (0.1.0, working tree
 final run (timing protocol 2: 0.1.0, post-D1, working tree and vanilla in the same trials). `bulk-attribution`, `bulk-confirm`,
 `views-attribution` (and `-2`, `-3`), `views-loop`, `fixed-cost` and `perf4-recheck` hold the A/B runs behind its decisions, and `compact-values`, `exact-json-rows` and `plain-array` the changes after it. `select-baseline.json` is the baseline of the select work: commit 56b5ec9 twice (`baseline`, `worktree`) and vanilla. The other `select-*.json` files are its candidate runs (`.more` and `.rerun` extend one), and
 `select-final.json` is its final run: 56b5ec9 (`baseline`), the final source (`worktree`) and vanilla.
+`records-*.json` are the runs of the Record work: `records-baseline.json` (d41cca8 twice), the candidate runs `records-cache*` and `records-final.json`. `records-cache-3.json` holds the reads of the final source; `records-final.json` predates its cache key and option check.
 `diagnostics/` holds the GC records, apart from the timing results because they do not satisfy their contract. `RESULTS.md` summarises them. The spec rejects a results file that lacks the environment, at least 5 trials of at
 least 200 warm samples per ok cell, stage costs, plans, or a PK statement count of 1, and checks that the baseline and
 post-D1 runs were recorded before every later file.

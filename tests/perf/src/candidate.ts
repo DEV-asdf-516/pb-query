@@ -1,5 +1,5 @@
 // npm run candidate -w tests/perf -- <candidate-id> --targets <fixture,...> [--metric p50|p95|bytes]
-// <candidate-id> select-*: applies the adoption rule of the select work (judgeSelect) to the committed files of <id>, see README.md.
+// <candidate-id> select-* or records-*: applies the adoption rule of the select work (judgeSelect) to the committed files of <id>, see README.md.
 // Without --metric it judges p50 and, when diagnostics/<id>.json exists, bytes: the decision that RESULTS.md records.
 // Any other id: applies the DEC-006 rule to results/candidates/<candidate-id>.json against the small-scale spread in results/post-d1.json.
 // A flagged non-target slowdown counts only if results/candidates/<candidate-id>.rerun.json (that fixture alone, same variants) repeats it (UD-006).
@@ -157,7 +157,7 @@ function requireIdenticalSources(label: string, baseline: MeasuredIdentity, refe
 }
 
 /** after / before - 1 per trial. Trial i of both variants ran back to back, so an unequal count or an invalid value leaves no valid pairing. */
-function relativePairs(label: string, before: number[], after: number[]): number[] {
+export function relativePairs(label: string, before: number[], after: number[]): number[] {
   if (before.length !== after.length) throw new Error(`${label}: ${before.length} and ${after.length} trials cannot be paired`);
   if (![...before, ...after].every((value) => Number.isFinite(value) && value > 0)) throw new Error(`${label}: every trial needs a positive finite value`);
   return after.map((value, i) => value / (before[i] as number) - 1);
@@ -327,7 +327,8 @@ export function selectCandidateReport(id: string, targets: string[], metric?: Me
     {
       targets,
       run: load(`${id}.json`),
-      baseline: load("select-baseline.json"),
+      // Two runs of one source: the select work and the Record work (records-*) each have their own, with their own fixtures.
+      baseline: load(`${id.split("-")[0]}-baseline.json`),
       more: optional(`${id}.more.json`),
       rerun: optional(`${id}.rerun.json`),
       gc,
@@ -345,7 +346,7 @@ function main() {
   const id = positionals[0];
   if (id === undefined || args.targets === undefined) throw new Error("usage: candidate <candidate-id> --targets <fixture,...> [--metric p50|p95|bytes]");
   const targets = args.targets.split(",");
-  if (!id.startsWith("select-")) return console.log(postD1Report(id, targets).join("\n"));
+  if (!/^(select|records)-/.test(id)) return console.log(postD1Report(id, targets).join("\n"));
   if (args.metric !== undefined && !["p50", "p95", "bytes"].includes(args.metric)) throw new Error(`unknown metric ${args.metric}`);
   console.log(selectCandidateReport(id, targets, args.metric as Metric | undefined).join("\n"));
 }
