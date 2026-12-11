@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { InvalidIdentifierError, PbQueryError, alias, type SqlCondition } from "../src/index.js";
-import { createDbx, type JsvmApp, type JsvmDbx } from "../src/jsvm.js";
+import { createDbx, type JsvmApp } from "../src/jsvm.js";
 import { count, keyset, scalar, select, sum } from "../src/sql.js";
 import { MEMBERS, POSTS } from "./schema-fixture.js";
 
@@ -91,14 +91,13 @@ describe("derived tables", () => {
     const app = {
       db: () => ({ newQuery: () => ({ bind: () => ({ all: () => undefined }) }) }),
     } as unknown as JsvmApp;
-    const dbx: JsvmDbx = { exp: () => ({}) };
     const inner = select(MEMBERS.id, MEMBERS.nickname, POSTS.title, sum(POSTS.score).as("total"), count().as("n"))
       .from(MEMBERS)
       .leftJoin(POSTS)
       .on(POSTS.author.eq(MEMBERS.id))
       .groupBy(MEMBERS.id)
       .as("stats");
-    createDbx(app, dbx).select(inner.nickname, inner.title, inner.total, inner.n).from(inner).fetch();
+    createDbx(app).select(inner.nickname, inner.title, inner.total, inner.n).from(inner).fetch();
     expect(shapes).toEqual([{ nickname: "", title: { null: "string" }, total: { null: "float" }, n: -0 }]);
   });
 });

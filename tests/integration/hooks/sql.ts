@@ -1,5 +1,5 @@
 import { alias, and, collection, f, table } from "pb-query";
-import { createDbx, type JsvmApp, type JsvmDbx } from "pb-query/jsvm";
+import { createDbx, type JsvmApp } from "pb-query/jsvm";
 import { select } from "pb-query/sql";
 
 declare const DynamicModel: new (shape: Record<string, unknown>) => Record<string, unknown>;
@@ -45,8 +45,8 @@ function rawRows(app: JsvmApp, query: { compile(): { sql: string; params: Record
   return out;
 }
 
-export function run(app: JsvmApp, dbx: JsvmDbx, name: string): unknown {
-  const db = createDbx(app, dbx);
+export function run(app: JsvmApp, name: string): unknown {
+  const db = createDbx(app);
   try {
     switch (name) {
       case "example":

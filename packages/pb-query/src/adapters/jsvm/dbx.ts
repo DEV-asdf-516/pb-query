@@ -362,7 +362,7 @@ function wrap(target: Target, query: AnySqlSelect): DbxSelect<readonly SelectIte
 
 type Begin = (...items: SelectItem[]) => { from(table: AnyTable | JsonRowsSource | AnyDerivedTable): unknown };
 
-export function createDbx(app: JsvmDbApp, dbx: JsvmDbx, options?: DbxOptions): Dbx {
+export function createDbx(app: JsvmDbApp, options?: DbxOptions): Dbx {
   const writes = createWriteStart(compileWrite, ({ sql, params }) => {
     app.db().newQuery(sql).bind(params).execute();
   });

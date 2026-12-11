@@ -1,5 +1,5 @@
 import { alias, collection, f } from "pb-query";
-import { createDbx, type JsvmApp, type JsvmDbx } from "pb-query/jsvm";
+import { createDbx, type JsvmApp } from "pb-query/jsvm";
 import { count, keyset, scalar, select, type CompiledSql } from "pb-query/sql";
 
 declare const DynamicModel: new (shape: Record<string, unknown>) => Record<string, unknown>;
@@ -72,9 +72,9 @@ interface Cursor {
   rank: number;
 }
 
-function pageThrough(app: JsvmApp & RawApp, dbx: JsvmDbx, name: OrderName): Cursor[] {
+function pageThrough(app: JsvmApp & RawApp, name: OrderName): Cursor[] {
   const order = ORDERS[name];
-  const first = createDbx(app, dbx).select(ITEMS.id, ITEMS.rank).from(ITEMS).orderBy(...order).limit(PAGE);
+  const first = createDbx(app).select(ITEMS.id, ITEMS.rank).from(ITEMS).orderBy(...order).limit(PAGE);
   const seen: Cursor[] = [];
   let cursor: Cursor | null = null;
   for (;;) {
@@ -85,20 +85,20 @@ function pageThrough(app: JsvmApp & RawApp, dbx: JsvmDbx, name: OrderName): Curs
   }
 }
 
-function keysetCase(app: JsvmApp & RawApp, dbx: JsvmDbx) {
+function keysetCase(app: JsvmApp & RawApp) {
   const result: Record<string, unknown> = {};
   for (const name of Object.keys(ORDERS) as OrderName[]) {
     const expected = rawRows(app, `SELECT id, rank FROM qs_items ORDER BY ${SQL_ORDER[name]}`, {}, { id: "", rank: -0 }) as unknown as Cursor[];
-    const forward = pageThrough(app, dbx, name);
+    const forward = pageThrough(app, name);
     // Reverse paging: walk the reversed order from the end, then flip, as a "previous page" UI would.
-    const backward = pageThrough(app, dbx, REVERSE[name]).reverse();
+    const backward = pageThrough(app, REVERSE[name]).reverse();
     const middle = expected[2500] as Cursor;
     const bounded = select(ITEMS.id, ITEMS.rank).from(ITEMS).where(keyset(ORDERS[name], middle)).orderBy(...ORDERS[name]).limit(PAGE).compile();
     const plain = {
       sql: `SELECT id, rank FROM qs_items WHERE ${PLAIN_KEYSET[name]} ORDER BY ${SQL_ORDER[name]} LIMIT ${PAGE}`,
       params: { r: middle.rank, id: middle.id },
     };
-    const boundedRows = createDbx(app, dbx).select(ITEMS.id, ITEMS.rank).from(ITEMS).where(keyset(ORDERS[name], middle)).orderBy(...ORDERS[name]).limit(PAGE).fetch();
+    const boundedRows = createDbx(app).select(ITEMS.id, ITEMS.rank).from(ITEMS).where(keyset(ORDERS[name], middle)).orderBy(...ORDERS[name]).limit(PAGE).fetch();
     const plainRows = rawRows(app, plain.sql, plain.params, { id: "", rank: -0 });
     result[name] = {
       expected: expected.map((row) => row.id),
@@ -129,7 +129,7 @@ function partialIndexCase(app: RawApp) {
   };
 }
 
-function crossJoinCase(app: JsvmApp & RawApp, dbx: JsvmDbx) {
+function crossJoinCase(app: JsvmApp & RawApp) {
   const crossJoin = select(ITEMS.id, GROUPS.code).from(ITEMS).crossJoin(GROUPS).on(GROUPS.code.eq(ITEMS.grp)).where(GROUPS.label.eq("rare"));
   const inner = "SELECT qs_items.id AS id, qs_groups.code AS code FROM qs_items INNER JOIN qs_groups ON qs_groups.code = qs_items.grp WHERE qs_groups.label = {:label}";
   const cross = "SELECT qs_items.id AS id, qs_groups.code AS code FROM qs_items CROSS JOIN qs_groups ON qs_groups.code = qs_items.grp WHERE qs_groups.label = {:label}";
@@ -140,15 +140,15 @@ function crossJoinCase(app: JsvmApp & RawApp, dbx: JsvmDbx) {
     plans: { inner: plan(app, { sql: inner, params }), crossJoin: plan(app, crossJoin.compile()), cross: plan(app, { sql: cross, params }) },
     rows: {
       inner: sorted(rawRows(app, inner, params, { id: "", code: "" })),
-      crossJoin: sorted(createDbx(app, dbx).select(ITEMS.id, GROUPS.code).from(ITEMS).crossJoin(GROUPS).on(GROUPS.code.eq(ITEMS.grp)).where(GROUPS.label.eq("rare")).fetch()),
+      crossJoin: sorted(createDbx(app).select(ITEMS.id, GROUPS.code).from(ITEMS).crossJoin(GROUPS).on(GROUPS.code.eq(ITEMS.grp)).where(GROUPS.label.eq("rare")).fetch()),
       cross: sorted(rawRows(app, cross, params, { id: "", code: "" })),
     },
   };
 }
 
-function derivedCase(app: JsvmApp & RawApp, dbx: JsvmDbx) {
+function derivedCase(app: JsvmApp & RawApp) {
   const ahead = select(I2.id).from(I2).where(I2.grp.eq(ITEMS.grp).and(I2.rank.lt(ITEMS.rank))).limit(5).as("ahead");
-  const query = createDbx(app, dbx)
+  const query = createDbx(app)
     .select(ITEMS.id, scalar(select(count().as("n")).from(ahead)).as("ahead"))
     .from(ITEMS)
     .where(ITEMS.grp.eq("g1").and(ITEMS.rank.lt(12)))
@@ -179,7 +179,7 @@ const SEED = [
 ];
 
 /** Plans and results on one connection: without statistics, then (phase "analyzed") after ANALYZE wrote sqlite_stat1. */
-function phase(app: JsvmApp & RawApp, dbx: JsvmDbx, analyzed: boolean): unknown {
+function phase(app: JsvmApp & RawApp, analyzed: boolean): unknown {
   let result: unknown;
   app.runInTransaction((tx) => {
     if (analyzed) tx.db().newQuery("ANALYZE").bind({}).execute();
@@ -189,24 +189,24 @@ function phase(app: JsvmApp & RawApp, dbx: JsvmDbx, analyzed: boolean): unknown 
     result = {
       stats,
       partialIndex: partialIndexCase(tx),
-      keyset: keysetCase(tx, dbx),
-      crossJoin: crossJoinCase(tx, dbx),
-      derived: derivedCase(tx, dbx),
+      keyset: keysetCase(tx),
+      crossJoin: crossJoinCase(tx),
+      derived: derivedCase(tx),
     };
   });
   return result;
 }
 
-export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown {
+export function run(app: JsvmApp & RawApp, name: string): unknown {
   try {
     switch (name) {
       case "seed":
         for (const sql of SEED) app.db().newQuery(sql).bind({}).execute();
         return { seeded: true, keysetIndex: KEYSET_INDEX };
       case "plain":
-        return phase(app, dbx, false);
+        return phase(app, false);
       case "analyzed":
-        return phase(app, dbx, true);
+        return phase(app, true);
       default:
         return { error: `unknown case ${name}` };
     }

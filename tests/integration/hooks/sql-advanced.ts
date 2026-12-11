@@ -49,7 +49,7 @@ function comparePlans(app: JsvmApp, library: CompiledSql, native: NativeQuery) {
 }
 
 export function run(app: JsvmApp, dbx: JsvmDbx, name: string): unknown {
-  const db = createDbx(app, dbx);
+  const db = createDbx(app);
   const nativeDb = () => (app as unknown as NativeApp).db();
   try {
     switch (name) {

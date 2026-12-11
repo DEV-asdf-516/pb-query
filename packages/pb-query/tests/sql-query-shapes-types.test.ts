@@ -1,11 +1,10 @@
 import { describe, expectTypeOf, it } from "vitest";
 import { alias, type SharedCondition } from "../src/index.js";
-import { createDbx, type JsvmApp, type JsvmDbx } from "../src/jsvm.js";
+import { createDbx, type JsvmApp } from "../src/jsvm.js";
 import { count, keyset, scalar, select, sum, type SqlCompound, type SqlSelect } from "../src/sql.js";
 import { MEMBERS, POSTS } from "./schema-fixture.js";
 
 declare const app: JsvmApp;
-declare const dbx: JsvmDbx;
 
 const P2 = alias(POSTS, "p2");
 
@@ -15,14 +14,14 @@ describe("derived table types", () => {
     const check = () => {
       const ahead = select(P2.id, P2.score).from(P2).where(P2.score.gt(POSTS.score)).limit(5).as("ahead");
       expectTypeOf(ahead.score.gt(1)).toEqualTypeOf<SharedCondition<"ahead">>();
-      const row = createDbx(app, dbx)
+      const row = createDbx(app)
         .select(POSTS.title, scalar(select(count().as("n")).from(ahead)).as("rank"))
         .from(POSTS)
         .fetchOne();
       expectTypeOf(row).toEqualTypeOf<{ title: string; rank: number | null }>();
 
       const totals = select(POSTS.author, sum(POSTS.score).as("total"), POSTS.status).from(POSTS).groupBy(POSTS.author).as("totals");
-      const joined = createDbx(app, dbx)
+      const joined = createDbx(app)
         .select(MEMBERS.nickname, totals.total, totals.author, totals.status)
         .from(MEMBERS)
         .leftJoin(totals)
@@ -60,7 +59,7 @@ describe("derived table types", () => {
       // @ts-expect-error the derived alias must be new to the query
       select(P2.id).from(P2).innerJoin(select(POSTS.id).from(POSTS).as("p2"));
       // @ts-expect-error derived tables are SQL sources, not write targets
-      createDbx(app, dbx).deleteFrom(inner);
+      createDbx(app).deleteFrom(inner);
     };
     void check;
   });
@@ -68,7 +67,7 @@ describe("derived table types", () => {
   it("types crossJoin like innerJoin and keyset over derived columns", () => {
     // Type-only: never executed.
     const check = () => {
-      const row = createDbx(app, dbx).select(POSTS.title, MEMBERS.nickname).from(POSTS).crossJoin(MEMBERS).on(MEMBERS.id.eq(POSTS.author)).fetchOne();
+      const row = createDbx(app).select(POSTS.title, MEMBERS.nickname).from(POSTS).crossJoin(MEMBERS).on(MEMBERS.id.eq(POSTS.author)).fetchOne();
       expectTypeOf(row).toEqualTypeOf<{ title: string; nickname: string }>();
       // @ts-expect-error the cross-joined alias is already in the query
       select(POSTS.id).from(POSTS).crossJoin(POSTS);
@@ -87,7 +86,7 @@ describe(".query types of createDbx builders", () => {
     // Type-only: never executed.
     const check = () => {
       const dsl = select(POSTS.id, MEMBERS.nickname).from(POSTS).leftJoin(MEMBERS).on(MEMBERS.id.eq(POSTS.author));
-      const query = createDbx(app, dbx).select(POSTS.id, MEMBERS.nickname).from(POSTS).leftJoin(MEMBERS).on(MEMBERS.id.eq(POSTS.author));
+      const query = createDbx(app).select(POSTS.id, MEMBERS.nickname).from(POSTS).leftJoin(MEMBERS).on(MEMBERS.id.eq(POSTS.author));
       expectTypeOf(query.query).toEqualTypeOf<typeof dsl>();
       expectTypeOf(query.query).toExtend<SqlSelect<readonly [typeof POSTS.id, typeof MEMBERS.nickname], "posts" | "members", "members", "posts" | "members">>();
       expectTypeOf(query.where(POSTS.score.gt(1)).limit(1).query.compile()).toEqualTypeOf<ReturnType<typeof dsl.compile>>();
@@ -96,7 +95,7 @@ describe(".query types of createDbx builders", () => {
       const compound = query.union(query).unionAll(query.query).union({ query: query.query });
       expectTypeOf(compound.query).toEqualTypeOf<SqlCompound<Row, never>>();
       expectTypeOf(compound.fetch()).toEqualTypeOf<Row[]>();
-      const ids = createDbx(app, dbx).select(POSTS.author).from(POSTS);
+      const ids = createDbx(app).select(POSTS.author).from(POSTS);
       void select(MEMBERS.id).from(MEMBERS).where(MEMBERS.id.in(ids.query)).compile();
       // @ts-expect-error query is readonly
       query.query = dsl;

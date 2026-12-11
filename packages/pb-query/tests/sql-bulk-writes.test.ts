@@ -4,7 +4,7 @@ import { createDbx, type JsvmApp } from "../src/jsvm.js";
 import { fn, jsonRows, scalar, select } from "../src/sql.js";
 import { MEMBERS, POSTS } from "./schema-fixture.js";
 
-const db = createDbx({} as JsvmApp, { exp: () => ({}) });
+const db = createDbx({} as JsvmApp);
 
 describe("jsonRows bulk writes", () => {
   it("inserts from a jsonRows select as one statement with one JSON binding", () => {

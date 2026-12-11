@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- `createDbx(app, dbx, options?)` is now `createDbx(app, options?)`. The `dbx` argument has not been used since 0.2.0.
+  Remove it from every call; injected `helpers` move to the second argument:
+
+  ```js
+  // before
+  createDbx(app, $dbx);
+  createDbx(app, $dbx, { helpers });
+
+  // after
+  createDbx(app);
+  createDbx(app, { helpers });
+  ```
+
+  Old calls with a typed `dbx` fail to compile. Two old calls stay silent, so search your hooks for them:
+
+  - `createDbx(app, $dbx)` runs without an error, in JS without type checking and in TypeScript when `dbx` is typed
+    `any` or `object`.
+  - `createDbx(app, $dbx, { helpers })` ignores the injected `helpers` and uses the JSVM globals, in JS without type
+    checking. In TypeScript three arguments are always a type error.
+
+  `createRecordSql(app, dbx)` and `dbxExp(dbx, ...)` still take `dbx`.
+
 ## 0.2.1
 
 ### Added

@@ -28,9 +28,9 @@ jsvmTester.run("no-query-in-loop (parameter receivers and pb-query adapters)", a
     // A same-named createRecords from an unrelated module.
     'import { createRecords } from "./records.js"; const r = createRecords(pb); for (const id of ids) { r.from(POSTS).getOne(id); }',
     // Building a pb-query query is not running it; dbx-adapter update() only starts a builder.
-    'import { createDbx } from "pb-query/jsvm"; const db = createDbx(app, dbx); for (const id of ids) { db.select(POSTS.id).from(POSTS); }',
+    'import { createDbx } from "pb-query/jsvm"; const db = createDbx(app); for (const id of ids) { db.select(POSTS.id).from(POSTS); }',
     {
-      code: 'import { createDbx } from "pb-query/jsvm"; const db = createDbx(app, dbx); for (const id of ids) { db.update(POSTS).set({ n: 1 }).where(POSTS.id.eq(id)); }',
+      code: 'import { createDbx } from "pb-query/jsvm"; const db = createDbx(app); for (const id of ids) { db.update(POSTS).set({ n: 1 }).where(POSTS.id.eq(id)); }',
       options: [{ includeWrites: true }],
     },
   ],
@@ -58,7 +58,7 @@ jsvmTester.run("no-query-in-loop (parameter receivers and pb-query adapters)", a
       errors: [{ messageId: "queryInLoop", data: { method: "all" } }, { messageId: "queryInLoop", data: { method: "all" } }],
     },
     {
-      code: 'import { createDbx } from "pb-query/jsvm"; const db = createDbx(app, dbx); for (const id of ids) { db.select(POSTS.id).from(POSTS).where(POSTS.id.eq(id)).fetchOne(); }',
+      code: 'import { createDbx } from "pb-query/jsvm"; const db = createDbx(app); for (const id of ids) { db.select(POSTS.id).from(POSTS).where(POSTS.id.eq(id)).fetchOne(); }',
       errors: [{ messageId: "queryInLoop", data: { method: "fetchOne" } }],
     },
     {
@@ -71,7 +71,7 @@ jsvmTester.run("no-query-in-loop (parameter receivers and pb-query adapters)", a
     },
     {
       code:
-        'import { createRecords as records, createDbx } from "pb-query/jsvm"; const db = createDbx(app, dbx); ' +
+        'import { createRecords as records, createDbx } from "pb-query/jsvm"; const db = createDbx(app); ' +
         "for (const item of items) { records(app).create(POSTS, item); db.update(POSTS).set(item).where(POSTS.id.eq(item.id)).execute(); }",
       options: [{ includeWrites: true }],
       errors: [{ messageId: "writeInLoop", data: { method: "create" } }, { messageId: "writeInLoop", data: { method: "execute" } }],
@@ -184,19 +184,19 @@ pbQueryTypedTester.run("no-unsafe-query-interpolation (pb-query/jsvm types)", as
 
 jsvmTester.run("no-unbounded-query (pb-query and parameter receivers)", asRule(noUnboundedQuery), {
   valid: [
-    'import { createDbx } from "pb-query/jsvm"; const db = createDbx(app, dbx); db.select(POSTS.id).from(POSTS).limit(20).fetch();',
-    'import { createDbx } from "pb-query/jsvm"; const db = createDbx(app, dbx); const q = db.select(POSTS.id).from(POSTS); q.fetchFirst(); q.limit(5).fetch();',
-    'import { createDbx } from "./db.js"; createDbx(app, dbx).select(POSTS.id).from(POSTS).fetch();',
+    'import { createDbx } from "pb-query/jsvm"; const db = createDbx(app); db.select(POSTS.id).from(POSTS).limit(20).fetch();',
+    'import { createDbx } from "pb-query/jsvm"; const db = createDbx(app); const q = db.select(POSTS.id).from(POSTS); q.fetchFirst(); q.limit(5).fetch();',
+    'import { createDbx } from "./db.js"; createDbx(app).select(POSTS.id).from(POSTS).fetch();',
     { code: 'function f(query) { query.select("id").from("posts").limit(10).all(rows); }', settings: names },
   ],
   invalid: [
     {
-      code: 'import { createDbx } from "pb-query/jsvm"; createDbx(app, dbx).select(POSTS.id).from(POSTS).where(POSTS.score.gt(1)).fetch();',
+      code: 'import { createDbx } from "pb-query/jsvm"; createDbx(app).select(POSTS.id).from(POSTS).where(POSTS.score.gt(1)).fetch();',
       errors: [{ messageId: "pbQuerySelectWithoutLimit" }],
     },
     {
       // pb-query builders are immutable: a limit() on another reference does not bound this one.
-      code: 'import { createDbx } from "pb-query/jsvm"; const q = createDbx(app, dbx).select(POSTS.id).from(POSTS); q.limit(5); q.fetch();',
+      code: 'import { createDbx } from "pb-query/jsvm"; const q = createDbx(app).select(POSTS.id).from(POSTS); q.limit(5); q.fetch();',
       errors: [{ messageId: "pbQuerySelectWithoutLimit" }],
     },
     { code: 'function f(query) { query.select("id").from("posts").all(rows); }', settings: names, errors: [{ messageId: "selectWithoutLimit" }] },
@@ -238,11 +238,11 @@ const layerOptions = [{ layers, allow: [{ from: "ui", to: ["data"] }], dbAccess:
 
 plainTester.run("layer-boundaries dbAccess (parameter receivers and pb-query adapters)", asRule(layerBoundaries), {
   valid: [
-    { filename: file("app/data/posts.js"), code: 'import { createDbx } from "pb-query/jsvm"; createDbx(app, dbx).select(POSTS.id).from(POSTS).fetch();', options: layerOptions },
+    { filename: file("app/data/posts.js"), code: 'import { createDbx } from "pb-query/jsvm"; createDbx(app).select(POSTS.id).from(POSTS).fetch();', options: layerOptions },
     // Building a query touches nothing.
     {
       filename: file("app/ui/page.js"),
-      code: 'import { createRecords } from "pb-query/sdk"; import { createDbx } from "pb-query/jsvm"; createRecords(pb).from(POSTS).where(POSTS.id.eq(id)); createDbx(app, dbx).select(POSTS.id).from(POSTS);',
+      code: 'import { createRecords } from "pb-query/sdk"; import { createDbx } from "pb-query/jsvm"; createRecords(pb).from(POSTS).where(POSTS.id.eq(id)); createDbx(app).select(POSTS.id).from(POSTS);',
       options: layerOptions,
     },
     { filename: file("app/data/posts.js"), code: 'import { createRecords } from "pb-query/sdk"; createRecords(pb).from(POSTS).getOne(id);', options: layerOptions },
@@ -254,7 +254,7 @@ plainTester.run("layer-boundaries dbAccess (parameter receivers and pb-query ada
     {
       filename: file("app/ui/page.js"),
       code:
-        'import { createDbx, createRecords } from "pb-query/jsvm"; const db = createDbx(app, dbx); db.select(POSTS.id).from(POSTS).fetchOne(); ' +
+        'import { createDbx, createRecords } from "pb-query/jsvm"; const db = createDbx(app); db.select(POSTS.id).from(POSTS).fetchOne(); ' +
         "createRecords(app).delete(POSTS, id); function f(app) { app.findRecordById(POSTS, id); }",
       options: layerOptions,
       settings: names,

@@ -14,8 +14,8 @@ const POSTS = collection("posts", "base", {
   author: f.relation("members"),
 });
 
-export function run(app, dbx, name, arg) {
-  const db = createDbx(app, dbx);
+export function run(app, name, arg) {
+  const db = createDbx(app);
   switch (name) {
     case "joined-page":
       return db

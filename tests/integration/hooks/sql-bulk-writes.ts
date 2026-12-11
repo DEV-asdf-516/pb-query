@@ -67,9 +67,9 @@ const UPDATE_HAND =
   "sort_key = COALESCE((SELECT json_extract(src.value, '$.sort_key') FROM json_each({:rows}) src WHERE json_extract(src.value, '$.id') = bulk_items.id), sort_key) " +
   "WHERE label LIKE {:prefix} ESCAPE '\\'";
 
-function insertQuery(app: JsvmApp, dbx: JsvmDbx) {
+function insertQuery(app: JsvmApp) {
   const src = jsonRows("src", insertRows, { label: "text", sort_key: "number", etag: "text" });
-  return createDbx(app, dbx).insertInto(BULK).select(select(src.label.as("label"), src.sort_key.as("sort_key"), src.etag.as("etag")).from(src));
+  return createDbx(app).insertInto(BULK).select(select(src.label.as("label"), src.sort_key.as("sort_key"), src.etag.as("etag")).from(src));
 }
 
 /** Per-key values for u-1..u-4; u-5 is missing from the source and must keep its values. */
@@ -78,9 +78,9 @@ function updateSource(app: RawApp) {
   return ids.filter((row) => row.label !== "u-5").map((row, i) => ({ id: row.id as string, etag: `new-${i + 1}`, sort_key: 100 + i + 1 }));
 }
 
-function updateQuery(app: JsvmApp & RawApp, dbx: JsvmDbx) {
+function updateQuery(app: JsvmApp & RawApp) {
   const src = jsonRows("src", updateSource(app), { id: "text", etag: "text", sort_key: "number" });
-  return createDbx(app, dbx)
+  return createDbx(app)
     .update(BULK)
     .set({
       etag: fn.coalesce(scalar(select(src.etag.as("etag")).from(src).where(src.id.eq(BULK.id))), BULK.etag),
@@ -93,18 +93,18 @@ export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown 
   try {
     switch (name) {
       case "insert-pbq":
-        return rolledBack(app, "i-", (tx) => insertQuery(tx, dbx).execute());
+        return rolledBack(app, "i-", (tx) => insertQuery(tx).execute());
       case "insert-hand":
         return rolledBack(app, "i-", (tx) => tx.db().newQuery(INSERT_HAND).bind({ rows: JSON.stringify(insertRows) }).execute());
       case "update-pbq":
-        return rolledBack(app, "u-", (tx) => updateQuery(tx, dbx).execute());
+        return rolledBack(app, "u-", (tx) => updateQuery(tx).execute());
       case "update-hand":
         return rolledBack(app, "u-", (tx) =>
           tx.db().newQuery(UPDATE_HAND).bind({ rows: JSON.stringify(updateSource(tx)), prefix: "u-%" }).execute(),
         );
       case "plans": {
-        const insert = insertQuery(app, dbx).compile();
-        const update = updateQuery(app, dbx).compile();
+        const insert = insertQuery(app).compile();
+        const update = updateQuery(app).compile();
         return {
           insert: { pbq: plan(app, insert.sql, insert.params), hand: plan(app, INSERT_HAND, { rows: JSON.stringify(insertRows) }) },
           update: {
@@ -122,7 +122,7 @@ export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown 
         const src = jsonRows("src", rows, { label: BULK.label, sort_key: BULK.sort_key, kind: BULK.kind, extra: BULK.extra });
         let written: unknown;
         rolledBack(app, "f-", (tx) => {
-          const db = createDbx(tx, dbx);
+          const db = createDbx(tx);
           db.insertInto(BULK).select(select(src.label.as("label"), src.sort_key.as("sort_key"), src.kind.as("kind"), src.extra.as("extra")).from(src)).execute();
           written = db.select(BULK.label, BULK.sort_key, BULK.kind, BULK.extra).from(BULK).where(BULK.label.startsWith("f-")).orderBy(BULK.label.asc()).fetch();
         });
@@ -139,7 +139,7 @@ export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown 
           });
           return text;
         };
-        const byValues = (n: number) => stored((tx) => createDbx(tx, dbx).insertInto(BULK).values({ label: "x-1", sort_key: n }).execute());
+        const byValues = (n: number) => stored((tx) => createDbx(tx).insertInto(BULK).values({ label: "x-1", sort_key: n }).execute());
         const byHandJson = (n: number) =>
           stored((tx) => {
             const sql = "INSERT INTO bulk_items (label, sort_key) SELECT 'x-1', json_extract(value, '$.n') FROM json_each({:rows})";
@@ -149,7 +149,7 @@ export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown 
           try {
             return stored((tx) => {
               const src = jsonRows("src", [{ label: "x-1", n }], { label: "text", n: column });
-              createDbx(tx, dbx).insertInto(BULK).select(select(src.label.as("label"), src.n.as("sort_key")).from(src) as never).execute();
+              createDbx(tx).insertInto(BULK).select(select(src.label.as("label"), src.n.as("sort_key")).from(src) as never).execute();
             });
           } catch (error) {
             return String(error);
@@ -173,21 +173,21 @@ export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown 
         return {
           overridingRows: stored((tx) => {
             const src = jsonRows("src", overridingRows, { label: "text", kind: BULK.kind });
-            createDbx(tx, dbx).insertInto(BULK).select(select(src.label.as("label"), src.kind.as("kind")).from(src)).execute();
+            createDbx(tx).insertInto(BULK).select(select(src.label.as("label"), src.kind.as("kind")).from(src)).execute();
           }),
           overridingLabels: [BULK.label.inJson(overridingLabels), BULK.label.notInJson(overridingLabels)].map((condition) =>
-            createDbx(app, dbx).select(BULK.label).from(BULK).where(BULK.label.startsWith("u-")).where(condition).orderBy(BULK.label.asc()).fetch().map((row) => row.label),
+            createDbx(app).select(BULK.label).from(BULK).where(BULK.label.startsWith("u-")).where(condition).orderBy(BULK.label.asc()).fetch().map((row) => row.label),
           ),
           unsafe: { values: byValues(unsafe), handJson: byHandJson(unsafe), jsonRows: [byJsonRows(unsafe, "number"), byJsonRows(unsafe, "number?"), byJsonRows(unsafe, BULK.sort_key)] },
           safe: [byValues(Number.MAX_SAFE_INTEGER), byJsonRows(Number.MAX_SAFE_INTEGER, "number"), byJsonRows(Number.MAX_SAFE_INTEGER, BULK.sort_key)],
           overriding: stored((tx) => {
             const src = jsonRows("src", [overriding], { label: "text", kind: BULK.kind });
-            createDbx(tx, dbx).insertInto(BULK).select(select(src.label.as("label"), src.kind.as("kind")).from(src)).execute();
+            createDbx(tx).insertInto(BULK).select(select(src.label.as("label"), src.kind.as("kind")).from(src)).execute();
           }),
         };
       }
       case "in-json": {
-        const db = createDbx(app, dbx);
+        const db = createDbx(app);
         const labels = ["u-2", "u-4", "missing", "'); DROP TABLE bulk_items; --"];
         const keys = [1, 2.5, 5];
         class EmptySliced extends Array<string> {
@@ -209,10 +209,10 @@ export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown 
           empty: [read(BULK.label.inJson([])), read(BULK.label.notInJson([]))],
           records: Array.from({ length: records.length }, (_, i) => (records[i] as unknown as { getString(name: string): string }).getString("label")),
           afterDelete: (
-            rolledBack(app, "u-", (tx) => createDbx(tx, dbx).deleteFrom(BULK).where(BULK.label.inJson(labels)).execute()) as { label: string }[]
+            rolledBack(app, "u-", (tx) => createDbx(tx).deleteFrom(BULK).where(BULK.label.inJson(labels)).execute()) as { label: string }[]
           ).map((row) => row.label),
           afterGuardedDelete: (
-            rolledBack(app, "u-", (tx) => createDbx(tx, dbx).deleteFrom(BULK).where(BULK.label.notIn(emptySliced)).execute()) as { label: string }[]
+            rolledBack(app, "u-", (tx) => createDbx(tx).deleteFrom(BULK).where(BULK.label.notIn(emptySliced)).execute()) as { label: string }[]
           ).map((row) => row.label),
           plan: plan(app, byId.query.compile().sql, byId.query.compile().params),
         };
@@ -222,7 +222,7 @@ export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown 
         const rows = Array.from({ length: LIMIT_ROWS }, (_, i) => ({ label: `L-${i}` }));
         let failure = "none";
         try {
-          createDbx(app, dbx).insertInto(BULK).values(rows).execute();
+          createDbx(app).insertInto(BULK).values(rows).execute();
         } catch (thrown) {
           failure = String(thrown);
         }
@@ -230,7 +230,7 @@ export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown 
       }
       case "limit-json": {
         const src = jsonRows("src", Array.from({ length: LIMIT_ROWS }, (_, i) => ({ label: `L-${i}` })), { label: "text" });
-        const insert = createDbx(app, dbx).insertInto(BULK).select(select(src.label.as("label")).from(src));
+        const insert = createDbx(app).insertInto(BULK).select(select(src.label.as("label")).from(src));
         insert.execute();
         return { after: countLike(app, "L-"), bindings: Object.keys(insert.compile().params).length };
       }

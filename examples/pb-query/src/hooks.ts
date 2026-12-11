@@ -1,12 +1,12 @@
 // Server-side PocketBase hook code. Bundle it to CommonJS (for example with esbuild --format=cjs --target=es2015)
-// and call run(e.app, $dbx) from a pb_hooks route handler.
+// and call run(e.app, minLevel) from a pb_hooks route handler.
 import { NoRowsError } from "pb-query";
-import { createDbx, createRecords, type JsvmApp, type JsvmDbx } from "pb-query/jsvm";
+import { createDbx, createRecords, type JsvmApp } from "pb-query/jsvm";
 import { count, sql } from "pb-query/sql";
 import { MEMBERS, POSTS, TEAMS } from "../generated/schema.js";
 
-export function run(app: JsvmApp, dbx: JsvmDbx, minLevel: number) {
-  const db = createDbx(app, dbx);
+export function run(app: JsvmApp, minLevel: number) {
+  const db = createDbx(app);
   const rows: { userId: string; name: string; title: string | null }[] = db
     .select(MEMBERS.id.as("userId"), MEMBERS.nickname.as("name"), POSTS.title)
     .from(MEMBERS)
@@ -31,9 +31,9 @@ export function run(app: JsvmApp, dbx: JsvmDbx, minLevel: number) {
   return { rows, perAuthor, loud, newest };
 }
 
-export function addTeams(app: JsvmApp, dbx: JsvmDbx, titles: string[]): void {
+export function addTeams(app: JsvmApp, titles: string[]): void {
   // SQL writes bypass Record validation, hooks and API rules; prefer createRecords(app).create for records.
-  createDbx(app, dbx)
+  createDbx(app)
     .insertInto(TEAMS)
     .values(titles.map((title) => ({ title })))
     .execute();

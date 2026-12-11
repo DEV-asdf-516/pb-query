@@ -35,8 +35,8 @@ const EVENTS = collection("pf_events", "base", {
   item: f.relation("pf_items"),
 });
 
-function queries(app: JsvmApp, dbx: JsvmDbx) {
-  const db = createDbx(app, dbx);
+function queries(app: JsvmApp) {
+  const db = createDbx(app);
   return {
     where: {
       query: db
@@ -88,7 +88,7 @@ function scanWith(shape: Model, execute: (rows: unknown) => void): Model[] {
 
 function paths(app: App, dbx: JsvmDbx) {
   const result: Record<string, unknown> = {};
-  const all = queries(app as unknown as JsvmApp, dbx);
+  const all = queries(app as unknown as JsvmApp);
   for (const name of Object.keys(all) as (keyof typeof all)[]) {
     const { query, shape } = all[name];
     const parts = compileSelectParts(query.query.node);

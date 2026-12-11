@@ -1,12 +1,11 @@
 import { describe, expectTypeOf, it } from "vitest";
 import { alias, type SharedCondition, type SqlCondition } from "../src/index.js";
-import { createDbx, type JsvmApp, type JsvmDbx } from "../src/jsvm.js";
+import { createDbx, type JsvmApp } from "../src/jsvm.js";
 import { createRecords, type SdkClient } from "../src/sdk.js";
 import { add, caseWhen, div, fn, neg, scalar, select } from "../src/sql.js";
 import { MEMBERS, POSTS } from "./schema-fixture.js";
 
 declare const app: JsvmApp;
-declare const dbx: JsvmDbx;
 declare const pb: SdkClient;
 
 const P2 = alias(POSTS, "p2");
@@ -15,7 +14,7 @@ describe("SQL expression types", () => {
   it("types arithmetic and CASE select items with SQLite NULL rules and the union of branch values", () => {
     // Type-only: never executed.
     const check = () => {
-      const row = createDbx(app, dbx)
+      const row = createDbx(app)
         .select(
           add(POSTS.score, 1).as("plus"),
           neg(POSTS.score).as("negated"),
@@ -32,7 +31,7 @@ describe("SQL expression types", () => {
 
   it("accepts update().set() expressions of the column type over the target", () => {
     const check = () => {
-      const db = createDbx(app, dbx);
+      const db = createDbx(app);
       db.update(POSTS).set({ score: neg(POSTS.score) }).where(POSTS.id.eq("a"));
       db.update(POSTS).set({ status: caseWhen(POSTS.status.eq("draft"), "review").else(POSTS.status), title: fn.lower(POSTS.title) }).allRows();
       db.update(POSTS).set({ score: fn.coalesce(scalar(select(P2.score).from(P2).where(P2.id.eq(POSTS.id))), 0) }).allRows();
@@ -42,7 +41,7 @@ describe("SQL expression types", () => {
 
   it("rejects wrong-type, nullable and out-of-scope set() expressions and mixed CASE kinds", () => {
     const invalid = () => {
-      const db = createDbx(app, dbx);
+      const db = createDbx(app);
       // @ts-expect-error a text expression for a number column
       db.update(POSTS).set({ score: fn.lower(POSTS.title) });
       // @ts-expect-error a nullable expression for a NOT NULL column
@@ -70,8 +69,8 @@ describe("SQL expression types", () => {
       // @ts-expect-error a text expression compared with a number field
       POSTS.score.eq(fn.lower(POSTS.title));
       // @ts-expect-error the subquery references members, which the query never joins
-      createDbx(app, dbx).select(POSTS.id).from(POSTS).where(POSTS.score.lte(scalar(select(P2.score).from(P2).where(P2.author.eq(MEMBERS.id))))).fetch();
-      createDbx(app, dbx).select(POSTS.id).from(POSTS).innerJoin(MEMBERS).on(MEMBERS.id.eq(POSTS.author)).where(POSTS.score.lte(scalar(select(P2.score).from(P2).where(P2.author.eq(MEMBERS.id))))).fetch();
+      createDbx(app).select(POSTS.id).from(POSTS).where(POSTS.score.lte(scalar(select(P2.score).from(P2).where(P2.author.eq(MEMBERS.id))))).fetch();
+      createDbx(app).select(POSTS.id).from(POSTS).innerJoin(MEMBERS).on(MEMBERS.id.eq(POSTS.author)).where(POSTS.score.lte(scalar(select(P2.score).from(P2).where(P2.author.eq(MEMBERS.id))))).fetch();
     };
     void invalid;
   });

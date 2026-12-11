@@ -164,8 +164,12 @@ p50 and at the individual p95; the lists of slower and faster fixtures compare e
 ## Adding fixtures
 
 Add the id to `src/fixtures.ts`, the vanilla version to `hooks/vanilla.ts` and the pb-query version to `hooks/pb-query.ts`.
-`hooks/pb-query.ts` is bundled for every pb-query variant, so it must only use the 0.1.0 API. Fixtures that need a newer
-API live in `hooks/pb-query-next.ts` and are marked `since: "next"` in `src/fixtures.ts`: `record-save` (`update(C, record,
+`hooks/pb-query.ts` is bundled for every pb-query variant, so it must only use the 0.1.0 API. `createDbx` is the one call whose
+signature differs: sources up to 0.2.1 declare `createDbx(app, dbx)`, newer ones `createDbx(app)`. 0.1.0 calls `dbx.exp()` in its
+selects; later sources that declare `dbx`, 56b5ec9 included, never call it. The harness reads the signature in each source and
+`openDbx` in `hooks/pb-query.ts` passes `dbx` only where it is declared, so fixtures call `db(ctx)` or `openDbx`, never `createDbx`.
+
+Fixtures that need a newer API live in `hooks/pb-query-next.ts` and are marked `since: "next"` in `src/fixtures.ts`: `record-save` (`update(C, record,
 data)`), `json-rows-insert`, `json-rows-update`, `views-100-json` and its stage cells (skipped for sources without `inJson()`), the `~slots` cells, `keyset-bounded`, `derived-count`, `cross-join`, `record-sql-read` and
 `dbx-exp`. A variant whose source has `adapters/jsvm/record-sql.ts` (the last of those APIs to land) bundles
 `pb-query-next.ts`, which re-exports every `pb-query.ts` fixture; 0.1.0 and the earlier snapshots bundle `pb-query.ts` and

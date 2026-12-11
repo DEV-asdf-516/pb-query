@@ -1,5 +1,5 @@
 import { collection, f } from "pb-query";
-import { createDbx, type JsvmApp, type JsvmDbx } from "pb-query/jsvm";
+import { createDbx, type JsvmApp } from "pb-query/jsvm";
 import { count, jsonRows, max, select, sql } from "pb-query/sql";
 
 declare const DynamicModel: new (shape: Record<string, unknown>) => Record<string, unknown>;
@@ -23,12 +23,12 @@ export function native(app: JsvmApp, key: string): unknown {
 const describeRow = (row: object) => ({ keys: Object.keys(row), values: Object.keys(row).map((key) => Object.getOwnPropertyDescriptor(row, key)?.value as unknown) });
 
 /** Reads the single output key through createDbx. */
-export function adapter(app: JsvmApp, dbx: JsvmDbx, key: string): unknown {
-  return describeRow(createDbx(app, dbx).select(POSTS.title.as(key)).from(POSTS).where(POSTS.title.eq("alias-a")).fetchOne());
+export function adapter(app: JsvmApp, key: string): unknown {
+  return describeRow(createDbx(app).select(POSTS.title.as(key)).from(POSTS).where(POSTS.title.eq("alias-a")).fetchOne());
 }
 
-export function shapes(app: JsvmApp, dbx: JsvmDbx): unknown {
-  const db = createDbx(app, dbx);
+export function shapes(app: JsvmApp): unknown {
+  const db = createDbx(app);
   const base = db
     .select(POSTS.title.as("sF"), POSTS.score.as("bT"), POSTS.meta.as("_m"), POSTS.id.as("plain"))
     .from(POSTS)

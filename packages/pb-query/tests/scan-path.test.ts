@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { compileSelectParts } from "../src/compiler/sql.js";
-import { createDbx, type JsvmApp, type JsvmDbx, type JsvmSelectQuery } from "../src/jsvm.js";
+import { createDbx, type JsvmApp, type JsvmSelectQuery } from "../src/jsvm.js";
 import { count, sql } from "../src/sql.js";
 import { MEMBERS, POSTS } from "./schema-fixture.js";
 
@@ -51,8 +51,7 @@ function stub(rowsFor: (params: Record<string, unknown>) => Model[]) {
       },
     }),
   } as unknown as JsvmApp;
-  const dbx: JsvmDbx = { exp: (text: string) => ({ exp: text }) };
-  return { app, dbx, runs };
+  return { app, runs };
 }
 
 describe("dbx scan", () => {
@@ -66,8 +65,8 @@ describe("dbx scan", () => {
       2: [{ id: "m1", total: 3 }],
       5: [{ title: "c", score: wrap(7) }],
     };
-    const { app, dbx } = stub((params) => byParam[params.p0 as number] ?? []);
-    const db = createDbx(app, dbx);
+    const { app } = stub((params) => byParam[params.p0 as number] ?? []);
+    const db = createDbx(app);
     const posts = db.select(POSTS.title, sql.real`${POSTS.score}`.as("score")).from(POSTS).where(POSTS.score.gt(1));
     const members = db.select(MEMBERS.id, count().as("total")).from(MEMBERS).where(MEMBERS.level.gt(2)).groupBy(MEMBERS.id);
     const expected = [
@@ -89,12 +88,12 @@ describe("dbx scan", () => {
 
   it("names unscannable columns by position and maps the rows back to the output keys in select order", () => {
     const wrap = (value: unknown) => ({ valueOf: () => value });
-    const { app, dbx, runs } = stub(() => [
+    const { app, runs } = stub(() => [
       { c0: "a", c1: wrap(2), c2: 1 },
       { c0: "b", c1: null, c2: 0 },
     ]);
     const shapes: Model[] = [];
-    const db = createDbx(app, dbx, {
+    const db = createDbx(app, {
       helpers: {
         DynamicModel: function (this: Model, shape: Model) {
           shapes.push(shape);
@@ -111,8 +110,8 @@ describe("dbx scan", () => {
   });
 
   it.each(["title", "sF"])("returns plain extensible rows with own writable keys when %s is selected", (key) => {
-    const { app, dbx } = stub(() => [{ title: "a", c0: "a" }]);
-    const rows = createDbx(app, dbx).select(POSTS.title.as(key)).from(POSTS).fetch();
+    const { app } = stub(() => [{ title: "a", c0: "a" }]);
+    const rows = createDbx(app).select(POSTS.title.as(key)).from(POSTS).fetch();
     expect(Array.isArray(rows)).toBe(true);
     const row = rows[0] as object;
     expect(Object.getPrototypeOf(row)).toBe(Object.prototype);
@@ -121,11 +120,11 @@ describe("dbx scan", () => {
   });
 
   it("reads rows of a native list that is no JS array and returns an empty array for no rows", () => {
-    const { app, dbx } = stub(() => []);
+    const { app } = stub(() => []);
     const native = { length: 2, 0: { title: "a" }, 1: { title: "b" } };
     const list = (rows: ArrayLike<Model>) => ({ helpers: { arrayOf: () => Object.assign(Object.create({ push: () => 0 }) as object, rows) as ArrayLike<Model> } });
-    expect(createDbx(app, dbx, list(native)).select(POSTS.title).from(POSTS).fetch()).toStrictEqual([{ title: "a" }, { title: "b" }]);
-    expect(createDbx(app, dbx).select(POSTS.title).from(POSTS).fetch()).toStrictEqual([]);
+    expect(createDbx(app, list(native)).select(POSTS.title).from(POSTS).fetch()).toStrictEqual([{ title: "a" }, { title: "b" }]);
+    expect(createDbx(app).select(POSTS.title).from(POSTS).fetch()).toStrictEqual([]);
   });
 });
 
@@ -133,8 +132,8 @@ describe("dbx select execution path", () => {
   it.each(["where", "on", "having"] as const)(
     "runs sql fragments in %s through newQuery with the clause text and params the $dbx.exp builder path would get",
     (clause) => {
-      const { app, dbx, runs } = stub(() => []);
-      const db = createDbx(app, dbx);
+      const { app, runs } = stub(() => []);
+      const db = createDbx(app);
       const query = {
         where: db.select(POSTS.id).from(POSTS).where(sql`${POSTS.title} GLOB ${"a*"}`).limit(3),
         on: db.select(POSTS.id, MEMBERS.nickname).from(POSTS).leftJoin(MEMBERS).on(sql`${MEMBERS.id} = ${POSTS.author} AND ${MEMBERS.level} > ${2}`),

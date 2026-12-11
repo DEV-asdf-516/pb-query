@@ -1,17 +1,16 @@
 import { describe, expectTypeOf, it } from "vitest";
-import { createDbx, type JsvmApp, type JsvmDbx, type SqlWriteNode } from "../src/jsvm.js";
+import { createDbx, type JsvmApp, type SqlWriteNode } from "../src/jsvm.js";
 import { fn, jsonRows, scalar, select } from "../src/sql.js";
 import { MEMBERS, POSTS } from "./schema-fixture.js";
 
 declare const app: JsvmApp;
-declare const dbx: JsvmDbx;
 
 describe("jsonRows and INSERT ... SELECT types", () => {
   it("types jsonRows columns by their declared kinds and scopes them to the alias", () => {
     // Type-only: never executed.
     const check = () => {
       const src = jsonRows("src", [{ id: "a", n: 1, ok: true, note: null }], { id: "text", n: "number", ok: "bool", note: "text?" });
-      const row = createDbx(app, dbx).select(src.id.as("id"), src.n.as("n"), src.ok.as("ok"), src.note.as("note")).from(src).fetchOne();
+      const row = createDbx(app).select(src.id.as("id"), src.n.as("n"), src.ok.as("ok"), src.note.as("note")).from(src).fetchOne();
       expectTypeOf(row).toEqualTypeOf<{ id: string; n: number; ok: boolean; note: string | null }>();
       // @ts-expect-error a row value of the wrong kind
       jsonRows("src", [{ n: "1" }], { n: "number" });
@@ -21,7 +20,7 @@ describe("jsonRows and INSERT ... SELECT types", () => {
 
   it("accepts per-key updates through coalesce(scalar(), column) and inserts whose keys and values match the table", () => {
     const check = () => {
-      const db = createDbx(app, dbx);
+      const db = createDbx(app);
       const src = jsonRows("src", [{ id: "p1", title: "t", score: 2 }], { id: "text", title: "text", score: "number" });
       db.update(POSTS)
         .set({
@@ -36,7 +35,7 @@ describe("jsonRows and INSERT ... SELECT types", () => {
 
   it("types columns declared by fields so a select field takes them without a cast, and keeps plain text out of it", () => {
     const check = () => {
-      const db = createDbx(app, dbx);
+      const db = createDbx(app);
       const src = jsonRows("src", [{ status: "live", meta: null }], { status: POSTS.status, meta: POSTS.meta });
       const row = db.select(src.status.as("status"), src.meta.as("meta")).from(src).fetchOne();
       expectTypeOf(row).toEqualTypeOf<{ status: "draft" | "review" | "live"; meta: string | null }>();
@@ -52,7 +51,7 @@ describe("jsonRows and INSERT ... SELECT types", () => {
 
   it("rejects a bare scalar() on a NOT NULL column and invalid INSERT ... SELECT queries", () => {
     const invalid = () => {
-      const db = createDbx(app, dbx);
+      const db = createDbx(app);
       const src = jsonRows("src", [{ id: "p1", title: "t", n: 1, maybe: null }], { id: "text", title: "text", n: "number", maybe: "text?" });
       // @ts-expect-error scalar() is nullable and title is NOT NULL
       db.update(POSTS).set({ title: scalar(select(src.title.as("title")).from(src).where(src.id.eq(POSTS.id))) }).allRows();

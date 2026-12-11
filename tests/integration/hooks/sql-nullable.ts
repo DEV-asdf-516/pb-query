@@ -1,5 +1,5 @@
 import { collection, f } from "pb-query";
-import { createDbx, type JsvmApp, type JsvmDbx } from "pb-query/jsvm";
+import { createDbx, type JsvmApp } from "pb-query/jsvm";
 import { max, select, sql } from "pb-query/sql";
 
 declare const $security: { sha256(text: string): string };
@@ -18,8 +18,8 @@ const JSON_TEXT = '{"a":1}';
 const typeOf = (value: unknown) => (value === null ? "null" : typeof value);
 
 /** Reads every nullable slot kind through createDbx and checks the results inside the JSVM, where native wrappers are visible. */
-export function run(app: JsvmApp, dbx: JsvmDbx): unknown {
-  const db = createDbx(app, dbx);
+export function run(app: JsvmApp): unknown {
+  const db = createDbx(app);
   try {
     const json = db.select(POSTS.title, POSTS.meta).from(POSTS).where(POSTS.title.startsWith("d1-json-")).orderBy(POSTS.title.asc()).fetch();
     const jsonNull = json.find((row) => row.title === "d1-json-null")?.meta;

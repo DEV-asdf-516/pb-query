@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { alias, PbQueryError, TooManyRowsError } from "../src/index.js";
-import { createDbx, type JsvmApp, type JsvmDbx, type JsvmSelectQuery } from "../src/jsvm.js";
+import { createDbx, type JsvmApp, type JsvmSelectQuery } from "../src/jsvm.js";
 import { count, scalar, select, selectDistinct } from "../src/sql.js";
 import { MEMBERS, POSTS } from "./schema-fixture.js";
 
@@ -51,14 +51,13 @@ function stub(rows: Model[]) {
       },
     }),
   } as unknown as JsvmApp;
-  const dbx: JsvmDbx = { exp: (sql: string, params?: Record<string, unknown>) => ({ exp: sql, params }) };
-  return { app, dbx, runs };
+  return { app, runs };
 }
 
 describe("builder reuse and branch independence", () => {
   it("keeps conditions, sorts and limits of branches derived from one builder apart", () => {
-    const { app, dbx } = stub([]);
-    const base = createDbx(app, dbx).select(POSTS.id).from(POSTS).where(POSTS.score.gt(1));
+    const { app } = stub([]);
+    const base = createDbx(app).select(POSTS.id).from(POSTS).where(POSTS.score.gt(1));
     const first = base.where(POSTS.published.eq(true)).orderBy(POSTS.id.asc()).limit(3);
     const second = base.orderBy(POSTS.score.desc()).limit(7);
 
@@ -85,8 +84,8 @@ describe("builder reuse and branch independence", () => {
   });
 
   it("binds the params of each run when a query is executed repeatedly", () => {
-    const { app, dbx, runs } = stub([{ id: "a" }]);
-    const db = createDbx(app, dbx);
+    const { app, runs } = stub([{ id: "a" }]);
+    const db = createDbx(app);
     const byScore = (min: number) => db.select(POSTS.id).from(POSTS).where(POSTS.score.gt(min));
     const fixed = byScore(5);
     fixed.fetch();
@@ -101,8 +100,8 @@ describe("builder reuse and branch independence", () => {
   });
 
   it("fetchFirst asks for at most 1 row without raising a smaller limit, and fetchOne probes 2", () => {
-    const { app, dbx, runs } = stub([{ id: "a" }, { id: "b" }]);
-    const db = createDbx(app, dbx);
+    const { app, runs } = stub([{ id: "a" }, { id: "b" }]);
+    const db = createDbx(app);
     const sqlText = () => String(runs.at(-1)?.[0]?.[1]);
 
     expect(db.select(POSTS.id).from(POSTS).limit(5).fetchFirst()).toEqual({ id: "a" });
@@ -119,8 +118,8 @@ describe("builder reuse and branch independence", () => {
 
 describe("detached methods", () => {
   it("runs every createDbx start method taken off the adapter", () => {
-    const { app, dbx, runs } = stub([{ id: "a" }]);
-    const { select: from, selectDistinct, insertInto, update, deleteFrom } = createDbx(app, dbx);
+    const { app, runs } = stub([{ id: "a" }]);
+    const { select: from, selectDistinct, insertInto, update, deleteFrom } = createDbx(app);
     expect(from(POSTS.id).from(POSTS).fetch()).toEqual([{ id: "a" }]);
     expect(selectDistinct(POSTS.id).from(POSTS).fetch()).toEqual([{ id: "a" }]);
     expect(runs.map((calls) => calls[0]?.[1])).toEqual(["SELECT [[posts.id]] AS [[id]] FROM {{posts}}", "SELECT DISTINCT [[posts.id]] AS [[id]] FROM {{posts}}"]);
@@ -130,8 +129,8 @@ describe("detached methods", () => {
   });
 
   it("rejects methods taken off a select, union or field instead of running another query", () => {
-    const { app, dbx, runs } = stub([{ id: "a" }]);
-    const query = createDbx(app, dbx).select(POSTS.id).from(POSTS);
+    const { app, runs } = stub([{ id: "a" }]);
+    const query = createDbx(app).select(POSTS.id).from(POSTS);
     const { where, limit, fetch, fetchFirst, fetchOne } = query;
     const { fetch: fetchUnion, limit: limitUnion } = query.union(query);
     const { compile } = select(POSTS.id).from(POSTS);
@@ -153,8 +152,8 @@ describe("detached methods", () => {
   });
 
   it("keeps detached write and condition methods working", () => {
-    const { app, dbx } = stub([]);
-    const { where } = createDbx(app, dbx).deleteFrom(POSTS);
+    const { app } = stub([]);
+    const { where } = createDbx(app).deleteFrom(POSTS);
     const { compile } = where(POSTS.id.eq("a"));
     expect(compile().params).toEqual({ p0: "a" });
     const { and } = POSTS.id.eq("a");
@@ -166,8 +165,8 @@ const starts = [
   { name: "DSL", from: select, distinct: selectDistinct, node: (q: unknown) => (q as { node: unknown }).node },
   {
     name: "createDbx",
-    from: ((...items: never[]) => createDbx(stub([]).app, stub([]).dbx).select(...items)) as unknown as typeof select,
-    distinct: ((...items: never[]) => createDbx(stub([]).app, stub([]).dbx).selectDistinct(...items)) as unknown as typeof selectDistinct,
+    from: ((...items: never[]) => createDbx(stub([]).app).select(...items)) as unknown as typeof select,
+    distinct: ((...items: never[]) => createDbx(stub([]).app).selectDistinct(...items)) as unknown as typeof selectDistinct,
     node: (q: unknown) => (q as { query: { node: unknown } }).query.node,
   },
 ];
@@ -355,8 +354,8 @@ describe("createDbx targets", () => {
         Object.assign(this, shape);
       } as unknown as new (shape: Model) => Model,
     });
-    const a = createDbx(first.app, first.dbx, { helpers: named("first") }).select(POSTS.id).from(POSTS);
-    const b = createDbx(second.app, second.dbx, { helpers: named("second") }).select(POSTS.id).from(POSTS);
+    const a = createDbx(first.app, { helpers: named("first") }).select(POSTS.id).from(POSTS);
+    const b = createDbx(second.app, { helpers: named("second") }).select(POSTS.id).from(POSTS);
     expect(a.where(POSTS.score.gt(1)).limit(1).fetch()).toEqual([{ id: "a" }]);
     expect(b.innerJoin(MEMBERS).on(MEMBERS.id.eq(POSTS.author)).fetchOne()).toEqual({ id: "b" });
     expect(a.union(b).limit(1).fetchFirst()).toEqual({ id: "a" });
@@ -367,8 +366,8 @@ describe("createDbx targets", () => {
   it("keeps the target of every branch out of its keys, its copies and other adapters", () => {
     const first = stub([{ id: "a" }]);
     const second = stub([{ id: "b" }]);
-    const a = createDbx(first.app, first.dbx).select(POSTS.id).from(POSTS);
-    const b = createDbx(second.app, second.dbx).select(POSTS.id).from(POSTS);
+    const a = createDbx(first.app).select(POSTS.id).from(POSTS);
+    const b = createDbx(second.app).select(POSTS.id).from(POSTS);
     const branches = [a, a.where(POSTS.score.gt(1)), a.orderBy(POSTS.id.asc()), a.limit(5), a.innerJoin(MEMBERS).on(MEMBERS.id.eq(POSTS.author))];
     for (const branch of branches) {
       expect(Object.isFrozen(branch)).toBe(true);
@@ -387,8 +386,8 @@ describe("createDbx targets", () => {
 
 describe(".query of createDbx builders", () => {
   const build = () => {
-    const { app, dbx } = stub([]);
-    const query = createDbx(app, dbx).select(POSTS.author).from(POSTS).where(POSTS.score.gt(1));
+    const { app } = stub([]);
+    const query = createDbx(app).select(POSTS.author).from(POSTS).where(POSTS.score.gt(1));
     return { query, compound: query.unionAll(query.limit(2)).limit(3) };
   };
   const querySql = "SELECT [[posts.author]] AS [[author]] FROM {{posts}} WHERE [[posts.score]] > {:p0}";

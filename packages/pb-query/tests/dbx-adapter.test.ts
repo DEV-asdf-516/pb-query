@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NoRowsError, PbQueryError, TooManyRowsError } from "../src/index.js";
-import { createDbx, type JsvmApp, type JsvmDbx, type JsvmDbxHelpers, type JsvmSelectQuery } from "../src/jsvm.js";
+import { createDbx, type JsvmApp, type JsvmDbxHelpers, type JsvmSelectQuery } from "../src/jsvm.js";
 import { add, avg, caseWhen, count, div, fn, jsonRows, max, scalar, select, sql, sum } from "../src/sql.js";
 import { MEMBERS, POSTS } from "./schema-fixture.js";
 
@@ -57,17 +57,16 @@ function stub(rows: Model[]) {
       },
     }),
   } as unknown as JsvmApp;
-  const dbx: JsvmDbx = { exp: (sql: string) => ({ exp: sql }) };
-  return { app, dbx, calls, shapes };
+  return { app, calls, shapes };
 }
 
 describe("createDbx", () => {
   it("runs the compiled select through newQuery and scans typed rows", () => {
-    const { app, dbx, calls, shapes } = stub([
+    const { app, calls, shapes } = stub([
       { userId: "m1", name: "ann", title: "hello", extra: 1 },
       { userId: "m3", name: "cat", title: null },
     ]);
-    const rows = createDbx(app, dbx)
+    const rows = createDbx(app)
       .select(MEMBERS.id.as("userId"), MEMBERS.nickname.as("name"), POSTS.title)
       .from(MEMBERS)
       .leftJoin(POSTS)
@@ -93,8 +92,8 @@ describe("createDbx", () => {
   });
 
   it("derives DynamicModel defaults from SQL storage and nullability", () => {
-    const { app, dbx, calls, shapes } = stub([]);
-    createDbx(app, dbx)
+    const { app, calls, shapes } = stub([]);
+    createDbx(app)
       .selectDistinct(POSTS.score, POSTS.published, POSTS.meta, POSTS.tags, MEMBERS.level, MEMBERS.nickname)
       .from(POSTS)
       .innerJoin(MEMBERS)
@@ -105,22 +104,22 @@ describe("createDbx", () => {
     expect(shapes).toEqual([{ score: -0, published: false, meta: NULL_STRING, tags: "", level: -0, nickname: "" }]);
     expect(Object.is(shapes[0]?.score, -0)).toBe(true);
 
-    createDbx(app, dbx).select(POSTS.score, POSTS.published).from(MEMBERS).leftJoin(POSTS).on(POSTS.author.eq(MEMBERS.id)).fetch();
+    createDbx(app).select(POSTS.score, POSTS.published).from(MEMBERS).leftJoin(POSTS).on(POSTS.author.eq(MEMBERS.id)).fetch();
     expect(shapes[1]).toEqual({ score: NULL_FLOAT, published: NULL_BOOL });
   });
 
   it("fetchFirst and fetchOne cap the limit at 1 and 2", () => {
     const two = stub([{ id: "a" }, { id: "b" }]);
-    const db = createDbx(two.app, two.dbx);
+    const db = createDbx(two.app);
     expect(db.select(POSTS.id).from(POSTS).fetchFirst()).toEqual({ id: "a" });
     expect(two.calls[0]?.[1]).toMatch(/ LIMIT 1$/);
     expect(() => db.select(POSTS.id).from(POSTS).fetchOne()).toThrow(TooManyRowsError);
     expect(two.calls[0]?.[1]).toMatch(/ LIMIT 2$/);
 
     const none = stub([]);
-    expect(createDbx(none.app, none.dbx).select(POSTS.id).from(POSTS).fetchFirst()).toBeNull();
-    expect(() => createDbx(none.app, none.dbx).select(POSTS.id).from(POSTS).fetchOne()).toThrow(NoRowsError);
-    expect(() => createDbx(two.app, two.dbx).select(POSTS.id).from(POSTS).limit(1).fetchOne()).toThrow(TooManyRowsError);
+    expect(createDbx(none.app).select(POSTS.id).from(POSTS).fetchFirst()).toBeNull();
+    expect(() => createDbx(none.app).select(POSTS.id).from(POSTS).fetchOne()).toThrow(NoRowsError);
+    expect(() => createDbx(two.app).select(POSTS.id).from(POSTS).limit(1).fetchOne()).toThrow(TooManyRowsError);
     expect(two.calls[0]?.[1]).toMatch(/ LIMIT 2$/);
   });
 
@@ -131,7 +130,7 @@ describe("createDbx", () => {
         throw failure;
       },
     } as unknown as JsvmApp;
-    const query = createDbx(app, { exp: () => ({}) }).select(POSTS.id).from(POSTS);
+    const query = createDbx(app).select(POSTS.id).from(POSTS);
     expect(() => query.fetch()).toThrow(failure);
     delete (globalThis as Record<string, unknown>).DynamicModel;
     expect(() => query.fetch()).toThrow(PbQueryError);
@@ -139,26 +138,26 @@ describe("createDbx", () => {
 
   it("scans with injected helpers without JSVM globals, falls back per helper to the globals and throws when one is missing in both", () => {
     for (const name of Object.keys(helpers)) delete (globalThis as Record<string, unknown>)[name];
-    const { app, dbx, shapes } = stub([{ id: "a", title: "x" }]);
+    const { app, shapes } = stub([{ id: "a", title: "x" }]);
     // The fake DynamicModel is a plain constructor function, which TypeScript does not treat as `new`-able.
     const typed = helpers as unknown as JsvmDbxHelpers;
     const injected = { ...typed, nullString: () => ({ null: "injected" }) };
-    const db = createDbx(app, dbx, { helpers: injected });
+    const db = createDbx(app, { helpers: injected });
     expect(db.select(POSTS.id, POSTS.title).from(POSTS).fetch()).toEqual([{ id: "a", title: "x" }]);
     const nullable = db.select(fn.nullif(POSTS.title, "").as("t")).from(POSTS);
     nullable.fetch();
     expect(shapes.at(-1)).toEqual({ t: { null: "injected" } });
 
     const { DynamicModel, ...rest } = typed;
-    const partial = createDbx(app, dbx, { helpers: rest }).select(POSTS.id).from(POSTS);
+    const partial = createDbx(app, { helpers: rest }).select(POSTS.id).from(POSTS);
     expect(() => partial.fetch()).toThrow(PbQueryError);
     Object.assign(globalThis, { DynamicModel });
     expect(partial.fetch()).toEqual([{ id: "a" }]);
   });
 
   it("runs GROUP BY and HAVING through newQuery with aggregate slots", () => {
-    const { app, dbx, calls, shapes } = stub([]);
-    createDbx(app, dbx)
+    const { app, calls, shapes } = stub([]);
+    createDbx(app)
       .select(POSTS.author, count().as("total"), sum(POSTS.score).as("scoreSum"), max(POSTS.title).as("last"), avg(POSTS.score).as("mean"))
       .from(POSTS)
       .groupBy(POSTS.author)
@@ -175,8 +174,8 @@ describe("createDbx", () => {
   });
 
   it("runs compound queries and raw fragments through newQuery", () => {
-    const { app, dbx, calls, shapes } = stub([{ title: "a" }, { title: "b" }]);
-    const db = createDbx(app, dbx);
+    const { app, calls, shapes } = stub([{ title: "a" }, { title: "b" }]);
+    const db = createDbx(app);
     const rows = db
       .select(POSTS.title)
       .from(POSTS)
@@ -205,8 +204,8 @@ describe("createDbx", () => {
   });
 
   it("scans selected raw expressions with the caller-chosen scan type", () => {
-    const { app, dbx, shapes } = stub([]);
-    createDbx(app, dbx)
+    const { app, shapes } = stub([]);
+    createDbx(app)
       .select(
         sql<string>`upper(${"x"})`.as("plain"),
         sql.text`upper(${POSTS.title})`.as("text"),
@@ -222,11 +221,11 @@ describe("createDbx", () => {
   it("unwraps nullable slots with valueOf, keeps NULL as null and leaves non-null slots untouched", () => {
     // Mirrors the JSVM: a non-NULL nullable value scans as a wrapper whose valueOf() is the primitive; Boolean(wrapper) is always true.
     const wrap = (value: unknown) => ({ valueOf: () => value });
-    const { app, dbx } = stub([
+    const { app } = stub([
       { title: "", score: -0, published: true, text: wrap(""), weighted: wrap(0), high: wrap(false), position: wrap(1.5) },
       { title: "x", score: 2.5, published: false, text: null, weighted: undefined, high: null, position: wrap(3) },
     ]);
-    const rows = createDbx(app, dbx)
+    const rows = createDbx(app)
       .select(
         POSTS.title,
         POSTS.score,
@@ -245,8 +244,8 @@ describe("createDbx", () => {
   });
 
   it("keeps the scan shape in select order, with its placeholders, for joined, aggregate, arithmetic and CASE columns", () => {
-    const { app, dbx, shapes } = stub([]);
-    createDbx(app, dbx)
+    const { app, shapes } = stub([]);
+    createDbx(app)
       .select(
         POSTS.score.as("z"),
         MEMBERS.nickname.as("a"),
@@ -279,8 +278,8 @@ describe("createDbx", () => {
   });
 
   it("scans the members of a compound as nullable when any member is", () => {
-    const { app, dbx, shapes } = stub([]);
-    createDbx(app, dbx)
+    const { app, shapes } = stub([]);
+    createDbx(app)
       .select(POSTS.title.as("label"), POSTS.score.as("n"))
       .from(POSTS)
       .union(select(MEMBERS.nickname.as("label"), sql.real`NULL`.as("n")).from(MEMBERS) as never)
@@ -289,8 +288,8 @@ describe("createDbx", () => {
   });
 
   it("asks for at most one row with fetchFirst, keeps a smaller limit and the offset, and leaves the query unchanged", () => {
-    const { app, dbx, calls } = stub([{ id: "a" }]);
-    const base = createDbx(app, dbx).select(POSTS.id).from(POSTS);
+    const { app, calls } = stub([{ id: "a" }]);
+    const base = createDbx(app).select(POSTS.id).from(POSTS);
     base.limit(5).offset(3).fetchFirst();
     expect(calls[0]?.[1]).toMatch(/ LIMIT 1 OFFSET 3$/);
     expect(base.limit(0).fetchFirst()).toBeNull();
@@ -304,9 +303,9 @@ describe("createDbx", () => {
   });
 
   it("binds a jsonRows source after the parameters of the other clauses", () => {
-    const { app, dbx, calls, shapes } = stub([{ id: "a", n: 1 }]);
+    const { app, calls, shapes } = stub([{ id: "a", n: 1 }]);
     const src = jsonRows("src", [{ id: "a", n: 1 }], { id: "text", n: "number" });
-    expect(createDbx(app, dbx).select(src.id.as("id"), src.n.as("n")).from(src).where(src.id.ne("x")).fetch()).toStrictEqual([{ id: "a", n: 1 }]);
+    expect(createDbx(app).select(src.id.as("id"), src.n.as("n")).from(src).where(src.id.ne("x")).fetch()).toStrictEqual([{ id: "a", n: 1 }]);
     expect(calls).toEqual([
       ["newQuery", expect.stringMatching(/ FROM json_each\(\{:p1\}\) \[\[src\]\] WHERE .*\{:p0\}$/)],
       ["bind", { p0: "x", p1: '[{"id":"a","n":1}]' }],

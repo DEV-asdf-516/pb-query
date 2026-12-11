@@ -20,7 +20,7 @@ npm install pb-query
 | `pb-query/filter` | Record filter builder and compiler: `recordQuery`, `path`, `via`, `filter` tag, `compileFilter`, `compileRecordQuery` |
 | `pb-query/sql` | SQL builder and compiler: `select`, `selectDistinct`, aggregates, `fn.*`, `add`/`sub`/`mul`/`div`/`neg`, `caseWhen`, subqueries, derived tables, `jsonRows`, `keyset`, `sql` tag |
 | `pb-query/sdk` | `createRecords(pb)`: async Record API adapter over your JS SDK client |
-| `pb-query/jsvm` | `createRecords(app)`, `createDbx(app, $dbx)`, `createRecordSql(app, $dbx)` and `dbxExp(...)`: synchronous adapters for server hooks |
+| `pb-query/jsvm` | `createRecords(app)`, `createDbx(app)`, `createRecordSql(app, $dbx)` and `dbxExp(...)`: synchronous adapters for server hooks |
 | `pb-query/codegen` | Node-only `generateSchemaModule` / `checkSchemaModule` / `normalizeSchema` |
 | `pb-query` (bin) | CLI: `pb-query generate` / `pb-query check` / `pb-query normalize` |
 
@@ -119,7 +119,7 @@ const visible = and(POSTS.published.eq(true), keyword ? POSTS.title.contains(key
   no typed operators; use the raw escape hatch. Using an operator a kind does not support is a type error.
 - Field methods are called on their field (`POSTS.title.eq(x)`); a method detached from its field is not supported. The
   same holds for select and union builders (`query.where(...)`, `query.fetch()`): a detached call throws `TypeError`.
-  The methods of `createDbx(...)` itself can be destructured (`const { select, insertInto } = createDbx(app, $dbx)`).
+  The methods of `createDbx(...)` itself can be destructured (`const { select, insertInto } = createDbx(app)`).
 
 ## Record API: JS SDK
 
@@ -171,12 +171,12 @@ Bundle hook code to CommonJS and call it from a handler with the handler's app. 
 
 ```ts
 // src/posts.ts, bundled to pb_hooks/lib/posts.js
-import { createDbx, createRecords, type JsvmApp, type JsvmDbx } from "pb-query/jsvm";
+import { createDbx, createRecords, type JsvmApp } from "pb-query/jsvm";
 import { MEMBERS, POSTS } from "./generated/schema.js";
 
-export function report(app: JsvmApp, dbx: JsvmDbx) {
+export function report(app: JsvmApp) {
   const latest = createRecords(app).select(POSTS.title).from(POSTS).orderBy(POSTS.created.desc()).fetchFirst();
-  const rows = createDbx(app, dbx)
+  const rows = createDbx(app)
     .select(MEMBERS.id.as("userId"), MEMBERS.nickname.as("name"), POSTS.title) // title: string | null (LEFT JOIN)
     .from(MEMBERS)
     .leftJoin(POSTS)
@@ -193,7 +193,7 @@ export function report(app: JsvmApp, dbx: JsvmDbx) {
 // pb_hooks/report.pb.js
 routerAdd("GET", "/api/report", (e) => {
   const lib = require(`${__hooks}/lib/posts.js`);
-  return e.json(200, lib.report(e.app, $dbx));
+  return e.json(200, lib.report(e.app));
 });
 ```
 
@@ -203,7 +203,7 @@ routerAdd("GET", "/api/report", (e) => {
   cast. Your own app type works wherever it has these members.
 - Transactions: the library never opens one and never reads the global `$app`. Inside
   `app.runInTransaction((txApp) => { ... })` create the adapters from `txApp`.
-- JSVM helpers: `createDbx(app, dbx, { helpers })` and `createRecords(app, { helpers: { Record } })` accept the JSVM
+- JSVM helpers: `createDbx(app, { helpers })` and `createRecords(app, { helpers: { Record } })` accept the JSVM
   globals they use (`DynamicModel`, `arrayOf`, `nullString`, `nullInt`, `nullFloat`, `nullBool`, `Record`). An
   injected helper wins; otherwise the global is looked up when a query runs, and a missing one throws
   `PbQueryError`. Node unit tests can run the adapters on a fake app with injected helpers and no global stubs.
@@ -364,7 +364,7 @@ subqueries, and compiling the same query twice gives identical output.
 ### SQL writes (server only)
 
 ```ts
-const db = createDbx(app, dbx);
+const db = createDbx(app);
 db.insertInto(TEAMS).values([{ title: "a" }, { title: "b" }]).execute();
 db.update(TEAMS).set({ title: "x", rank: add(TEAMS.rank, 1) }).where(TEAMS.id.eq(id)).execute();
 db.deleteFrom(TEAMS).where(TEAMS.title.startsWith("tmp-")).execute();

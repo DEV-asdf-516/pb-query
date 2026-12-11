@@ -5,7 +5,7 @@ import { createDbx, type JsvmApp } from "../src/jsvm.js";
 import { add, caseWhen, div, fn, mul, neg, scalar, select, sub } from "../src/sql.js";
 import { MEMBERS, POSTS } from "./schema-fixture.js";
 
-const db = createDbx({} as JsvmApp, { exp: () => ({}) });
+const db = createDbx({} as JsvmApp);
 const P2 = alias(POSTS, "p2");
 
 describe("SQL expressions", () => {

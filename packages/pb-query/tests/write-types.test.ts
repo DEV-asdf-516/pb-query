@@ -1,12 +1,11 @@
 import { describe, expectTypeOf, it } from "vitest";
 import { collection, f } from "../src/index.js";
-import { createDbx, createRecords as createJsvmRecords, type JsvmApp, type JsvmDbx, type JsvmReturning, type JsvmWritableRecord, type JsvmWriteOptions } from "../src/jsvm.js";
+import { createDbx, createRecords as createJsvmRecords, type JsvmApp, type JsvmReturning, type JsvmWritableRecord, type JsvmWriteOptions } from "../src/jsvm.js";
 import { createRecords, type CreateOf, type ReadOf, type SdkClient, type UpdateOf } from "../src/sdk.js";
 import { DAILY_TOTALS, MEMBERS, POSTS } from "./schema-fixture.js";
 
 declare const pb: SdkClient;
 declare const app: JsvmApp;
-declare const dbx: JsvmDbx;
 
 const POST_STATS = collection("post_stats", "view", { id: f.text({ required: true }), comment_count: f.number() });
 
@@ -132,11 +131,11 @@ describe("write types", () => {
       // @ts-expect-error JSVM payloads exclude file fields
       createJsvmRecords(app).update(POSTS, "p1", { cover: "a.png" });
       // @ts-expect-error unknown SQL column
-      createDbx(app, dbx).insertInto(POSTS).values({ nope: 1 });
+      createDbx(app).insertInto(POSTS).values({ nope: 1 });
       // @ts-expect-error SQL values use storage form: multi columns take JSON text
-      createDbx(app, dbx).update(POSTS).set({ tags: ["news"] });
+      createDbx(app).update(POSTS).set({ tags: ["news"] });
       // @ts-expect-error insert has no where
-      createDbx(app, dbx).insertInto(POSTS).values({ title: "t" }).where(POSTS.id.eq("x"));
+      createDbx(app).insertInto(POSTS).values({ title: "t" }).where(POSTS.id.eq("x"));
     };
     void invalid;
   });

@@ -113,8 +113,13 @@ function pbQueryFrom(src: string): Plugin {
   };
 }
 
-async function bundle(entry: string, outfile: string, plugins: Plugin[] = []): Promise<number> {
-  await build({ ...BUNDLE_SETTINGS, entryPoints: [join(perfRoot, "hooks", entry)], outfile, logLevel: "warning", plugins });
+async function createDbxTakesDbx(src: string): Promise<boolean> {
+  const adapter = await readFile(join(src, "adapters", "jsvm", "dbx.ts"), "utf8");
+  return /^export function createDbx\(app: \w+, dbx: /m.test(adapter);
+}
+
+async function bundle(entry: string, outfile: string, plugins: Plugin[] = [], define: Record<string, string> = {}): Promise<number> {
+  await build({ ...BUNDLE_SETTINGS, entryPoints: [join(perfRoot, "hooks", entry)], outfile, logLevel: "warning", plugins, define });
   return (await stat(outfile)).size;
 }
 
@@ -139,7 +144,8 @@ export async function buildVariants(specs: { name: string; source: string }[]): 
     // The post-0.1.0 APIs arrived together; createRecordSql is the last of them, so its file marks a source that has them all.
     const entry = (await exists(join(resolved.src, "adapters", "jsvm", "record-sql.ts"))) ? "pb-query-next.ts" : "pb-query.ts";
     const sourceSha256 = await hashFiles(resolved.src, ["."]);
-    const bytes = await bundle(entry, outfile, [pbQueryFrom(resolved.src)]);
+    const define = { CREATE_DBX_TAKES_DBX: String(await createDbxTakesDbx(resolved.src)) };
+    const bytes = await bundle(entry, outfile, [pbQueryFrom(resolved.src)], define);
     variants.push({ name: spec.name, kind: "pb-query", source: spec.source, commit: resolved.commit, ...(resolved.dirty === undefined ? {} : { dirty: resolved.dirty }), sourceSha256, bundleBytes: bytes });
   }
   return { hooksDir, variants, runtimeBytes, harnessSha256 };

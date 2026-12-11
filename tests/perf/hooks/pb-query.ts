@@ -1,7 +1,7 @@
 // pb-query side of every fixture, written against the 0.1.0 API so the same source bundles for every pb-query variant.
 // A fixture that needs a newer API belongs in a separate entry used only by variants that have it; the others report it unsupported.
 import { collection, f } from "pb-query";
-import { createDbx, createRecords, type JsvmApp, type JsvmDbx } from "pb-query/jsvm";
+import { createDbx, createRecords, type Dbx, type JsvmApp } from "pb-query/jsvm";
 import { count, keyset, max, sql, sum } from "pb-query/sql";
 import {
   BULK_ROWS,
@@ -89,7 +89,12 @@ const TOKENS = collection("pf_tokens", "base", {
 });
 
 const app = (ctx: Ctx) => ctx.app as JsvmApp;
-const db = (ctx: Ctx) => createDbx(app(ctx), ctx.dbx as JsvmDbx);
+
+/** Set by the harness for each variant: sources up to 0.2.1 declare createDbx(app, dbx), and 0.1.0 cannot run a select without dbx. */
+declare const CREATE_DBX_TAKES_DBX: boolean;
+type CreateDbxWithDbx = (app: JsvmApp, dbx: unknown) => Dbx;
+const openDbx: CreateDbxWithDbx = (app, dbx) => (CREATE_DBX_TAKES_DBX ? (createDbx as unknown as CreateDbxWithDbx)(app, dbx) : createDbx(app));
+const db = (ctx: Ctx) => openDbx(app(ctx), ctx.dbx);
 
 const WIDE = [
   ITEMS.id,
@@ -321,7 +326,7 @@ const fixtures: Fixtures = {
   transaction: {
     run: (ctx, i) =>
       (app(ctx) as unknown as TransactionalApp).runInTransaction((txApp) => {
-        const tx = createDbx(txApp, ctx.dbx as JsvmDbx);
+        const tx = openDbx(txApp, ctx.dbx);
         tx.insertInto(EVENTS)
           .values({ id: txEventId(i), item: itemId(itemNumber(ctx.scale, i)), kind: "share", amount: 1, data: '{"tx":1}', created: EVENT_TIME, updated: EVENT_TIME })
           .execute();

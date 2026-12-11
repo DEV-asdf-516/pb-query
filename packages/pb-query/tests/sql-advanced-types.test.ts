@@ -1,17 +1,16 @@
 import { describe, expectTypeOf, it } from "vitest";
 import { filter } from "../src/filter.js";
-import { createDbx, type JsvmApp, type JsvmDbx } from "../src/jsvm.js";
+import { createDbx, type JsvmApp } from "../src/jsvm.js";
 import { avg, count, countDistinct, fn, keyset, max, min, scalar, select, sql, sum } from "../src/sql.js";
 import { DAILY_TOTALS, MEMBERS, POSTS } from "./schema-fixture.js";
 
 declare const app: JsvmApp;
-declare const dbx: JsvmDbx;
 
 describe("advanced SQL types", () => {
   it("follows SQLite aggregate NULL rules", () => {
     // Type-only: never executed.
     const check = () => {
-      const row = createDbx(app, dbx)
+      const row = createDbx(app)
         .select(
           POSTS.author,
           count().as("total"),
@@ -41,7 +40,7 @@ describe("advanced SQL types", () => {
   it("types functions, scalar subqueries, LEFT JOIN propagation and raw expressions", () => {
     // Type-only: never executed.
     const check = () => {
-      const rows = createDbx(app, dbx)
+      const rows = createDbx(app)
         .select(
           fn.lower(MEMBERS.nickname).as("lowered"),
           fn.length(POSTS.title).as("titleLength"),

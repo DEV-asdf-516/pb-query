@@ -23,7 +23,7 @@ function stub() {
       },
     }),
   } as unknown as JsvmApp;
-  return { db: createDbx(app, { exp: () => ({}) }), calls };
+  return { db: createDbx(app), calls };
 }
 
 describe("SQL writes", () => {
@@ -114,7 +114,7 @@ describe("SQL writes", () => {
         }),
       }),
     } as unknown as JsvmApp;
-    expect(() => createDbx(app, { exp: () => ({}) }).insertInto(POSTS).values({ title: "t" }).execute()).toThrow(failure);
+    expect(() => createDbx(app).insertInto(POSTS).values({ title: "t" }).execute()).toThrow(failure);
   });
 
   it("checks insert rows before converting them: column names first, then values, emptiness and column order", () => {

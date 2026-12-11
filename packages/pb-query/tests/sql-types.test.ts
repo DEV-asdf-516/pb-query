@@ -1,18 +1,17 @@
 import { describe, expectTypeOf, it } from "vitest";
 import { alias } from "../src/index.js";
-import { createDbx, type JsvmApp, type JsvmDbx } from "../src/jsvm.js";
+import { createDbx, type JsvmApp } from "../src/jsvm.js";
 import { and, or } from "../src/index.js";
 import { exists, notExists, scalar, select, sql, type CompiledSql } from "../src/sql.js";
 import { DAILY_TOTALS, MEMBERS, POSTS } from "./schema-fixture.js";
 
 declare const app: JsvmApp;
-declare const dbx: JsvmDbx;
 
 describe("SQL select types", () => {
   it("infers the goal example row with LEFT JOIN columns as T | null", () => {
     // Type-only: never executed.
     const check = () => {
-      const rows = createDbx(app, dbx)
+      const rows = createDbx(app)
         .select(MEMBERS.id.as("userId"), MEMBERS.nickname.as("name"), POSTS.title)
         .from(MEMBERS)
         .leftJoin(POSTS)
@@ -30,7 +29,7 @@ describe("SQL select types", () => {
     // Type-only: never executed.
     const check = () => {
       const author = alias(MEMBERS, "author");
-      const query = createDbx(app, dbx)
+      const query = createDbx(app)
         .select(POSTS.score, POSTS.published, POSTS.status, POSTS.tags, POSTS.meta, author.level.as("authorLevel"))
         .from(POSTS)
         .innerJoin(author)
@@ -50,7 +49,7 @@ describe("SQL select types", () => {
       // @ts-expect-error posts is not in FROM/JOIN
       select(MEMBERS.id, POSTS.title).from(MEMBERS).compile();
       // @ts-expect-error posts is not in FROM/JOIN
-      createDbx(app, dbx).select(POSTS.title).from(MEMBERS).fetch();
+      createDbx(app).select(POSTS.title).from(MEMBERS).fetch();
       // @ts-expect-error duplicate output key id without alias
       select(MEMBERS.id, POSTS.id);
       // @ts-expect-error duplicate output key from an alias
@@ -88,9 +87,9 @@ describe("SQL select types", () => {
       // @ts-expect-error a scalar subquery's outer reference must be in the outer scope
       select(MEMBERS.id).from(MEMBERS).where(scalar(select(POSTS.score).from(POSTS).where(POSTS.score.gt(DAILY_TOTALS.total))).lt(MEMBERS.level)).compile();
       // @ts-expect-error UPDATE conditions are limited to the written table
-      createDbx(app, dbx).update(POSTS).set({ score: 1 }).where(MEMBERS.level.gt(1));
+      createDbx(app).update(POSTS).set({ score: 1 }).where(MEMBERS.level.gt(1));
       // @ts-expect-error DELETE conditions are limited to the written table
-      createDbx(app, dbx).deleteFrom(POSTS).where(MEMBERS.level.gt(1));
+      createDbx(app).deleteFrom(POSTS).where(MEMBERS.level.gt(1));
     };
     void invalid;
   });
@@ -118,9 +117,9 @@ describe("SQL select types", () => {
         .compile();
       select(MEMBERS.id).from(MEMBERS).where(sql`${MEMBERS.level} > 1`).compile();
       select(MEMBERS.id).from(MEMBERS).where(and(undefined)).compile();
-      createDbx(app, dbx).update(POSTS).set({ score: 1 }).where(POSTS.id.eq("p1"));
-      createDbx(app, dbx).deleteFrom(POSTS).where(POSTS.id.eq("p1"));
-      createDbx(app, dbx)
+      createDbx(app).update(POSTS).set({ score: 1 }).where(POSTS.id.eq("p1"));
+      createDbx(app).deleteFrom(POSTS).where(POSTS.id.eq("p1"));
+      createDbx(app)
         .select(MEMBERS.id)
         .from(MEMBERS)
         .where(exists(select(POSTS.id).from(POSTS).where(POSTS.author.eq(MEMBERS.id))))

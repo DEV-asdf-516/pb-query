@@ -1,5 +1,5 @@
 import { alias, collection, f } from "pb-query";
-import { createDbx, type JsvmApp, type JsvmDbx } from "pb-query/jsvm";
+import { createDbx, type JsvmApp } from "pb-query/jsvm";
 import { add, caseWhen, div, fn, jsonRows, mul, neg, scalar, select } from "pb-query/sql";
 
 declare const DynamicModel: new (shape: Record<string, unknown>) => Record<string, unknown>;
@@ -58,7 +58,7 @@ function rolledBack(app: RawApp, write: (txApp: JsvmApp & RawApp) => void): unkn
 const idOf = (app: RawApp, label: string) =>
   rawRows(app, "SELECT id FROM seq_items WHERE label = {:label}", { label }, { id: "" })[0]?.id as string;
 
-export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown {
+export function run(app: JsvmApp & RawApp, name: string): unknown {
   try {
     const a = idOf(app, "s-a");
     const b = idOf(app, "s-b");
@@ -80,7 +80,7 @@ export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown 
           "UPDATE seq_items SET sort_order = COALESCE((SELECT json_extract(src.value, '$.sort_order') FROM json_each({:rows}) src WHERE json_extract(src.value, '$.id') = seq_items.id), sort_order) WHERE id IN ({:a}, {:b})";
         // The caller's transaction runs two statements: the negating UPDATE, then one UPDATE carrying every per-key value.
         const pbq = rolledBack(app, (tx) => {
-          const db = createDbx(tx, dbx);
+          const db = createDbx(tx);
           flipOf(db).execute();
           perKeyOf(db).execute();
         });
@@ -88,13 +88,13 @@ export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown 
           tx.db().newQuery("UPDATE seq_items SET sort_order = -sort_order WHERE id IN ({:a}, {:b})").bind({ a, b }).execute();
           tx.db().newQuery(perKeyHand).bind({ rows: JSON.stringify(targets), a, b }).execute();
         });
-        const db = createDbx(app, dbx);
+        const db = createDbx(app);
         return { pbq, hand, compiled: [flipOf(db).compile(), perKeyOf(db).compile()], rows: JSON.stringify(targets), ids: [a, b], after: state(app) };
       }
       case "transition": {
         const transition = caseWhen(SEQ.status.eq("draft"), "review").when(SEQ.status.eq("review"), "live").else(SEQ.status);
         const pbq = rolledBack(app, (tx) => {
-          createDbx(tx, dbx).update(SEQ).set({ status: transition }).where(SEQ.label.startsWith("t-")).execute();
+          createDbx(tx).update(SEQ).set({ status: transition }).where(SEQ.label.startsWith("t-")).execute();
         });
         const hand = rolledBack(app, (tx) => {
           tx.db()
@@ -107,7 +107,7 @@ export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown 
         return { pbq, hand };
       }
       case "arith": {
-        const pbq = createDbx(app, dbx)
+        const pbq = createDbx(app)
           .select(
             SEQ.label,
             add(SEQ.weight, 1).as("w1"),
@@ -130,7 +130,7 @@ export function run(app: JsvmApp & RawApp, dbx: JsvmDbx, name: string): unknown 
       }
       case "neighbours": {
         const x = idOf(app, "t-d");
-        const db = createDbx(app, dbx);
+        const db = createDbx(app);
         const pbq = {
           before: db
             .select(SEQ.label)
