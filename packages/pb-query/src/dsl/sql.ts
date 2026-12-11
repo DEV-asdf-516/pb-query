@@ -1,7 +1,8 @@
 import { PbQueryError } from "../ast/errors.js";
-import { patchNode, type Scalar } from "../ast/nodes.js";
+import { patchNode, type ConditionNode, type Scalar } from "../ast/nodes.js";
 import {
   compoundMember,
+  copySelectNode,
   derivedRef,
   joinNode,
   outputKey,
@@ -214,6 +215,12 @@ function derived(node: SqlQueryNode, alias: string): AnyDerivedTable {
   return Object.freeze(table) as unknown as AnyDerivedTable;
 }
 
+/** The where or having node after one more condition; undefined, which untyped callers pass, adds none. */
+function added(current: ConditionNode, condition: Condition): ConditionNode {
+  if (current.kind === "empty" && condition !== undefined) return condition.node;
+  return and({ node: current } as Condition, condition).node;
+}
+
 /** Builds the immutable SQL select builder; the compiler injects compile so dsl never imports it. */
 export function createSelectStart(compile: (node: SqlQueryNode) => CompiledSql): SqlSelectStart {
   // Methods are shared per start and read the immutable node from `this`, so a chained call allocates one frozen object.
@@ -238,7 +245,7 @@ export function createSelectStart(compile: (node: SqlQueryNode) => CompiledSql):
     },
   };
   const compound = (node: SqlCompoundNode): AnySqlCompound =>
-    Object.freeze(Object.assign(Object.create(compoundMethods) as object, { node })) as unknown as AnySqlCompound;
+    Object.freeze({ __proto__: compoundMethods, node }) as unknown as AnySqlCompound;
 
   const join = (node: SqlSelectNode, kind: JoinNode["kind"], table: AnyTable | AnyDerivedTable) => {
     const ref = refOf(table);
@@ -246,7 +253,11 @@ export function createSelectStart(compile: (node: SqlQueryNode) => CompiledSql):
       throw new PbQueryError(`Table alias ${ref.alias} is already in the query; use alias() to join it again`);
     }
     return Object.freeze({
-      on: (condition: Condition) => query(patchNode(node, { joins: Object.freeze([...node.joins, joinNode(kind, ref, condition.node)]) })),
+      on: (condition: Condition) => {
+        const joined = copySelectNode(node);
+        joined.joins = Object.freeze([...joined.joins, joinNode(kind, ref, condition.node)]);
+        return query(Object.freeze(joined));
+      },
     });
   };
   const selectMethods = {
@@ -260,22 +271,38 @@ export function createSelectStart(compile: (node: SqlQueryNode) => CompiledSql):
       return join(this.node, "cross", table);
     },
     where(this: { node: SqlSelectNode }, condition: Condition) {
-      return query(patchNode(this.node, { where: and({ node: this.node.where } as Condition, condition).node }));
+      const node = copySelectNode(this.node);
+      node.where = added(node.where, condition);
+      return query(Object.freeze(node));
     },
     groupBy(this: { node: SqlSelectNode }, ...items: GroupItem[]) {
-      return query(patchNode(this.node, { groupBy: Object.freeze([...this.node.groupBy, ...items.map((item) => item.node as ExprNode)]) }));
+      const node = copySelectNode(this.node);
+      const groupBy = [...node.groupBy];
+      for (let i = 0; i < items.length; i++) groupBy.push((items[i] as GroupItem).node as ExprNode);
+      node.groupBy = Object.freeze(groupBy);
+      return query(Object.freeze(node));
     },
     having(this: { node: SqlSelectNode }, condition: Condition) {
-      return query(patchNode(this.node, { having: and({ node: this.node.having } as Condition, condition).node }));
+      const node = copySelectNode(this.node);
+      node.having = added(node.having, condition);
+      return query(Object.freeze(node));
     },
     orderBy(this: { node: SqlSelectNode }, ...sorts: Sort[]) {
-      return query(patchNode(this.node, { orderBy: Object.freeze([...this.node.orderBy, ...sorts.map((s) => s.node)]) }));
+      const node = copySelectNode(this.node);
+      const orderBy = [...node.orderBy];
+      for (let i = 0; i < sorts.length; i++) orderBy.push((sorts[i] as Sort).node);
+      node.orderBy = Object.freeze(orderBy);
+      return query(Object.freeze(node));
     },
     limit(this: { node: SqlSelectNode }, value: number) {
-      return query(patchNode(this.node, { limit: count(value, "limit") }));
+      const node = copySelectNode(this.node);
+      node.limit = count(value, "limit");
+      return query(Object.freeze(node));
     },
     offset(this: { node: SqlSelectNode }, value: number) {
-      return query(patchNode(this.node, { offset: count(value, "offset") }));
+      const node = copySelectNode(this.node);
+      node.offset = count(value, "offset");
+      return query(Object.freeze(node));
     },
     union(this: { node: SqlSelectNode }, other: SelectOf<unknown>) {
       return compound(sqlCompoundNode(this.node, [compoundMember(false, other.node)]));
@@ -291,18 +318,20 @@ export function createSelectStart(compile: (node: SqlQueryNode) => CompiledSql):
     },
   };
   const query = (node: SqlSelectNode): AnySqlSelect =>
-    Object.freeze(Object.assign(Object.create(selectMethods) as object, { node })) as unknown as AnySqlSelect;
+    Object.freeze({ __proto__: selectMethods, node }) as unknown as AnySqlSelect;
 
   const start = (distinct: boolean) => (...items: SelectItem[]) => {
     if (items.length === 0) throw new PbQueryError("select() needs at least one column or expression");
-    const keys = new Set<string>();
+    const keys: string[] = [];
+    const nodes: SelectItem["node"][] = [];
     for (const item of items) {
       const key = outputKey(item.node);
-      if (keys.has(key)) throw new PbQueryError(`Duplicate output key ${key}; alias one of the columns with .as()`);
-      keys.add(key);
+      if (keys.includes(key)) throw new PbQueryError(`Duplicate output key ${key}; alias one of the columns with .as()`);
+      keys.push(key);
+      nodes.push(item.node);
     }
     return Object.freeze({
-      from: (table: AnyTable | JsonRowsSource | AnyDerivedTable) => query(sqlSelectNode(distinct, items.map((item) => item.node), refOf(table))),
+      from: (table: AnyTable | JsonRowsSource | AnyDerivedTable) => query(sqlSelectNode(distinct, nodes, refOf(table))),
     });
   };
 

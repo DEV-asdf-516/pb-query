@@ -1,7 +1,7 @@
 import { describe, expectTypeOf, it } from "vitest";
 import { alias, type SharedCondition } from "../src/index.js";
 import { createDbx, type JsvmApp, type JsvmDbx } from "../src/jsvm.js";
-import { count, keyset, scalar, select, sum } from "../src/sql.js";
+import { count, keyset, scalar, select, sum, type SqlCompound, type SqlSelect } from "../src/sql.js";
 import { MEMBERS, POSTS } from "./schema-fixture.js";
 
 declare const app: JsvmApp;
@@ -77,6 +77,29 @@ describe("derived table types", () => {
       select(ranked.id).from(ranked).where(keyset(order, { score: 1, id: "a" })).compile();
       // @ts-expect-error the cursor needs every sort key
       keyset(order, { score: 1 });
+    };
+    void check;
+  });
+});
+
+describe(".query types of createDbx builders", () => {
+  it("types .query as the DSL builder of the same items, scope and rows", () => {
+    // Type-only: never executed.
+    const check = () => {
+      const dsl = select(POSTS.id, MEMBERS.nickname).from(POSTS).leftJoin(MEMBERS).on(MEMBERS.id.eq(POSTS.author));
+      const query = createDbx(app, dbx).select(POSTS.id, MEMBERS.nickname).from(POSTS).leftJoin(MEMBERS).on(MEMBERS.id.eq(POSTS.author));
+      expectTypeOf(query.query).toEqualTypeOf<typeof dsl>();
+      expectTypeOf(query.query).toExtend<SqlSelect<readonly [typeof POSTS.id, typeof MEMBERS.nickname], "posts" | "members", "members", "posts" | "members">>();
+      expectTypeOf(query.where(POSTS.score.gt(1)).limit(1).query.compile()).toEqualTypeOf<ReturnType<typeof dsl.compile>>();
+
+      type Row = { id: string; nickname: string | null };
+      const compound = query.union(query).unionAll(query.query).union({ query: query.query });
+      expectTypeOf(compound.query).toEqualTypeOf<SqlCompound<Row, never>>();
+      expectTypeOf(compound.fetch()).toEqualTypeOf<Row[]>();
+      const ids = createDbx(app, dbx).select(POSTS.author).from(POSTS);
+      void select(MEMBERS.id).from(MEMBERS).where(MEMBERS.id.in(ids.query)).compile();
+      // @ts-expect-error query is readonly
+      query.query = dsl;
     };
     void check;
   });

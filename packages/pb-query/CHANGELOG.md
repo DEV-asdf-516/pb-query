@@ -50,6 +50,9 @@
   methods instead of creating closures per call, `fetchFirst`/`fetchOne` cap the compiled limit, AST patches avoid
   object spread, every select runs as `newQuery(...).bind(...).all()`, field methods are created once per field
   category, and `in()` lists and `insertInto().values()` allocate less per value.
+- `createDbx` selects allocate less and take less time per query: builders, AST copies, SQL compilation, scan shapes and row
+  conversion create fewer temporary objects. SQL, bindings, rows, types and errors are unchanged. Figures are in
+  `tests/perf/RESULTS.md` (`select-final`).
 - `insertInto().values()` keeps its cells in one flat list instead of a node per cell. SQL, bindings and errors are
   unchanged. The exported type `SqlWriteNode` keeps its 0.1.0 shape and is deprecated: no API returns or accepts such a
   node, so there is nothing to migrate to.

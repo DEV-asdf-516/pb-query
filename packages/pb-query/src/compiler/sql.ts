@@ -103,59 +103,82 @@ const PLACEHOLDERS = PARAM_NAMES.map((name) => `{:${name}}`);
 /**
  * One compile call: a single parameter namespace shared by the query and all of its subqueries. A prefix names the
  * parameters <prefix>_pN, for expressions that share one native query with other bound expressions.
+ * A class, because closures over the state would be allocated again for every query. The fields are only declared: the
+ * es2015 bundles lower a class field to a defineProperty call.
  */
-function renderer(prefix?: string, outer?: OuterAlias, scope?: SqlConditionNode) {
-  const params: SqlParams = {};
-  let next = 0;
-  let raw = false;
-  // The outer alias is not visible inside a subquery that declares the same alias itself.
-  let rename = outer;
-  // A subquery table that declares the stored name of the renamed outer alias would capture the outer columns, so it
-  // gets a fresh alias for the duration of its scope.
-  let shadowed: ReadonlyMap<string, string> | undefined;
-  let fresh = 0;
-  // Generated aliases must not equal any alias or table name the condition itself declares or references.
-  const taken = outer === undefined ? undefined : namesIn(scope);
-  const freshAlias = (name: string): string => {
-    let candidate = `${name}__scope${fresh++}`;
-    while (taken?.has(candidate)) candidate = `${name}__scope${fresh++}`;
+class Renderer {
+  declare readonly params: SqlParams;
+  declare raw: boolean;
+  declare private next: number;
+  declare private readonly prefix: string | undefined;
+  /** The outer alias is not visible inside a subquery that declares the same alias itself. */
+  declare private rename: OuterAlias | undefined;
+  /**
+   * A subquery table that declares the stored name of the renamed outer alias would capture the outer columns, so it
+   * gets a fresh alias for the duration of its scope.
+   */
+  declare private shadowed: ReadonlyMap<string, string> | undefined;
+  declare private fresh: number;
+  /** Generated aliases must not equal any alias or table name the condition itself declares or references. */
+  declare private readonly taken: ReadonlySet<string> | undefined;
+
+  constructor(prefix?: string, outer?: OuterAlias, scope?: SqlConditionNode) {
+    this.params = {};
+    this.raw = false;
+    this.next = 0;
+    this.prefix = prefix;
+    this.rename = outer;
+    this.shadowed = undefined;
+    this.fresh = 0;
+    this.taken = outer === undefined ? undefined : namesIn(scope);
+  }
+
+  private freshAlias(name: string): string {
+    let candidate = `${name}__scope${this.fresh++}`;
+    while (this.taken?.has(candidate)) candidate = `${name}__scope${this.fresh++}`;
     return candidate;
-  };
-  const aliasName = (alias: string): string => {
-    const own = shadowed?.get(alias);
+  }
+
+  private aliasName(alias: string): string {
+    const own = this.shadowed?.get(alias);
     if (own !== undefined) return own;
-    return rename !== undefined && alias === rename.alias ? rename.name : alias;
-  };
-  const column = (field: FieldNode): string => `[[${aliasName(field.alias)}.${field.name}]]`;
-  const bind = (value: Scalar): string => {
-    const index = next++;
-    if (prefix === undefined && index < PARAM_NAMES.length) {
-      params[PARAM_NAMES[index] as string] = value;
+    return this.rename !== undefined && alias === this.rename.alias ? this.rename.name : alias;
+  }
+
+  private column(field: FieldNode): string {
+    return `[[${this.aliasName(field.alias)}.${field.name}]]`;
+  }
+
+  private bind(value: Scalar): string {
+    const index = this.next++;
+    if (this.prefix === undefined && index < PARAM_NAMES.length) {
+      this.params[PARAM_NAMES[index] as string] = value;
       return PLACEHOLDERS[index] as string;
     }
-    const name = prefix === undefined ? `p${index}` : `${prefix}_p${index}`;
-    params[name] = value;
+    const name = this.prefix === undefined ? `p${index}` : `${this.prefix}_p${index}`;
+    this.params[name] = value;
     return `{:${name}}`;
-  };
-  const bindList = (values: readonly Scalar[]): string => {
-    const from = next;
-    if (prefix !== undefined || from + values.length > PARAM_NAMES.length) return values.map(bind).join(", ");
-    for (let i = 0; i < values.length; i++) params[PARAM_NAMES[from + i] as string] = values[i] as Scalar;
-    next += values.length;
-    return PLACEHOLDERS.slice(from, next).join(", ");
-  };
+  }
 
-  const renderRaw = (node: RawNode): string => {
-    raw = true;
+  bindList(values: readonly Scalar[]): string {
+    const { params, next: from } = this;
+    if (this.prefix !== undefined || from + values.length > PARAM_NAMES.length) return values.map((value) => this.bind(value)).join(", ");
+    for (let i = 0; i < values.length; i++) params[PARAM_NAMES[from + i] as string] = values[i] as Scalar;
+    this.next += values.length;
+    return PLACEHOLDERS.slice(from, this.next).join(", ");
+  }
+
+  private renderRaw(node: RawNode): string {
+    this.raw = true;
     const rendered = node.strings
       .map((text, i) => {
         if (i === node.strings.length - 1) return text;
         const value = node.values[i] as RawNode["values"][number];
         switch (value.kind) {
           case "value":
-            return text + bind(value.value);
+            return text + this.bind(value.value);
           case "table":
-            return text + (aliasName(value.alias) === value.name ? `{{${value.name}}}` : `[[${aliasName(value.alias)}]]`);
+            return text + (this.aliasName(value.alias) === value.name ? `{{${value.name}}}` : `[[${this.aliasName(value.alias)}]]`);
           case "field":
           case "agg":
           case "fn":
@@ -164,166 +187,159 @@ function renderer(prefix?: string, outer?: OuterAlias, scope?: SqlConditionNode)
           case "arith":
           case "neg":
           case "case":
-            return text + expression(value);
+            return text + this.expression(value);
           default:
-            return `${text}(${render(value)})`;
+            return `${text}(${this.render(value)})`;
         }
       })
       .join("");
     return `(${rendered})`;
-  };
+  }
 
-  const fnCall = (name: FnName, args: readonly (ExprNode | ValueNode)[]): string => `${name.toUpperCase()}(${args.map(expression).join(", ")})`;
+  private fnCall(name: FnName, args: readonly (ExprNode | ValueNode)[]): string {
+    return `${name.toUpperCase()}(${args.map((arg) => this.expression(arg)).join(", ")})`;
+  }
 
-  function expression(node: ExprNode | ValueNode): string {
+  expression(node: ExprNode | ValueNode): string {
     switch (node.kind) {
       case "value":
-        return bind(node.value);
+        return this.bind(node.value);
       case "field":
-        return column(node);
+        return this.column(node);
       case "agg":
         if (node.arg === undefined) return "COUNT(*)";
-        return `${AGGREGATES[node.fn]}(${node.fn === "countDistinct" ? "DISTINCT " : ""}${expression(node.arg)})`;
+        return `${AGGREGATES[node.fn]}(${node.fn === "countDistinct" ? "DISTINCT " : ""}${this.expression(node.arg)})`;
       case "fn":
-        return fnCall(node.name, node.args);
+        return this.fnCall(node.name, node.args);
       case "scalar":
-        return `(${query(node.query)})`;
+        return `(${this.query(node.query)})`;
       case "raw":
-        return renderRaw(node);
+        return this.renderRaw(node);
       case "arith":
-        return `(${expression(node.left)} ${node.op} ${expression(node.right)})`;
+        return `(${this.expression(node.left)} ${node.op} ${this.expression(node.right)})`;
       case "neg":
-        return `(-${expression(node.operand)})`;
+        return `(-${this.expression(node.operand)})`;
       case "case": {
-        const branches = node.branches.map((branch) => `WHEN ${render(branch.when)} THEN ${expression(branch.then)}`);
-        return `(CASE ${branches.join(" ")}${node.else === undefined ? "" : ` ELSE ${expression(node.else)}`} END)`;
+        const branches = node.branches.map((branch) => `WHEN ${this.render(branch.when)} THEN ${this.expression(branch.then)}`);
+        return `(CASE ${branches.join(" ")}${node.else === undefined ? "" : ` ELSE ${this.expression(node.else)}`} END)`;
       }
     }
   }
 
-  function render(condition: SqlConditionNode): string {
+  render(condition: SqlConditionNode): string {
     switch (condition.kind) {
       case "empty":
         return ALWAYS_TRUE;
       case "compare":
       case "exprCompare":
-        return `${expression(condition.left)} ${OPERATORS[condition.op]} ${expression(condition.right)}`;
+        return `${this.expression(condition.left)} ${OPERATORS[condition.op]} ${this.expression(condition.right)}`;
       case "in":
         if (inScalars(condition).length === 0) return condition.negated ? ALWAYS_TRUE : ALWAYS_FALSE;
-        return `${column(condition.field)} ${condition.negated ? "NOT IN" : "IN"} (${bindList(inScalars(condition))})`;
+        return `${this.column(condition.field)} ${condition.negated ? "NOT IN" : "IN"} (${this.bindList(inScalars(condition))})`;
       case "inQuery":
-        return `${column(condition.field)} ${condition.negated ? "NOT IN" : "IN"} (${query(condition.query)})`;
+        return `${this.column(condition.field)} ${condition.negated ? "NOT IN" : "IN"} (${this.query(condition.query)})`;
       case "inJson":
-        return `${column(condition.field)} ${condition.negated ? "NOT IN" : "IN"} (SELECT value FROM json_each(${bind(condition.json)}))`;
+        return `${this.column(condition.field)} ${condition.negated ? "NOT IN" : "IN"} (SELECT value FROM json_each(${this.bind(condition.json)}))`;
       case "exists":
-        return `${condition.negated ? "NOT EXISTS" : "EXISTS"} (${query(condition.query)})`;
+        return `${condition.negated ? "NOT EXISTS" : "EXISTS"} (${this.query(condition.query)})`;
       case "like":
-        return `${column(condition.field)} LIKE ${bind(likePattern(condition.value.value, condition.mode))} ESCAPE '\\'`;
+        return `${this.column(condition.field)} LIKE ${this.bind(likePattern(condition.value.value, condition.mode))} ESCAPE '\\'`;
       case "isNull":
-        return `${column(condition.field)} ${condition.negated ? "IS NOT NULL" : "IS NULL"}`;
+        return `${this.column(condition.field)} ${condition.negated ? "IS NOT NULL" : "IS NULL"}`;
       case "exprIsNull":
-        return `${expression(condition.expr)} ${condition.negated ? "IS NOT NULL" : "IS NULL"}`;
+        return `${this.expression(condition.expr)} ${condition.negated ? "IS NOT NULL" : "IS NULL"}`;
       case "raw":
-        return renderRaw(condition);
+        return this.renderRaw(condition);
       case "and":
       case "or":
         return condition.conditions
-          .map((c) => (c.kind === "and" || c.kind === "or" ? `(${render(c)})` : render(c)))
+          .map((c) => (c.kind === "and" || c.kind === "or" ? `(${this.render(c)})` : this.render(c)))
           .join(condition.kind === "and" ? " AND " : " OR ");
       case "not":
-        return `NOT (${render(condition.condition)})`;
+        return `NOT (${this.render(condition.condition)})`;
       case "isEmpty":
       case "element":
         throw new PbQueryError(`${condition.kind} conditions are Record API filters; SQL queries use isNull/isNotNull and IN`);
     }
   }
 
-  const source = (table: TableRef | JsonRowsRef): string => {
-    const alias = aliasName(table.alias);
-    if ("json" in table) return `json_each(${bind(table.json)}) [[${alias}]]`;
-    return table.query === undefined ? tableSql(table, alias) : `(${query(table.query)}) [[${alias}]]`;
-  };
+  private source(table: TableRef | JsonRowsRef): string {
+    const alias = this.aliasName(table.alias);
+    if ("json" in table) return `json_each(${this.bind(table.json)}) [[${alias}]]`;
+    return table.query === undefined ? tableSql(table, alias) : `(${this.query(table.query)}) [[${alias}]]`;
+  }
 
   /** positional names the output columns c0, c1, ... instead of their keys; only the outermost executed select uses it. */
-  function parts(node: SqlSelectNode, positional = false): CompiledSelectParts {
-    if (rename === undefined) return scopedParts(node, positional);
-    const outerRename = rename;
-    const outerShadowed = shadowed;
+  parts(node: SqlSelectNode, positional = false): CompiledSelectParts {
+    if (this.rename === undefined) return this.scopedParts(node, positional);
+    const outerRename = this.rename;
+    const outerShadowed = this.shadowed;
     const declared = [node.from, ...node.joins.map((join) => join.table)];
-    if (declared.some((table) => table.alias === rename?.alias)) rename = undefined;
-    if (rename !== undefined && declared.some((table) => table.alias === rename?.name)) {
-      shadowed = new Map([...(shadowed ?? []), [rename.name, freshAlias(rename.name)]]);
+    if (declared.some((table) => table.alias === outerRename.alias)) this.rename = undefined;
+    if (this.rename !== undefined && declared.some((table) => table.alias === outerRename.name)) {
+      this.shadowed = new Map([...(outerShadowed ?? []), [outerRename.name, this.freshAlias(outerRename.name)]]);
     }
     try {
-      return scopedParts(node, positional);
+      return this.scopedParts(node, positional);
     } finally {
-      rename = outerRename;
-      shadowed = outerShadowed;
+      this.rename = outerRename;
+      this.shadowed = outerShadowed;
     }
   }
 
-  function scopedParts(node: SqlSelectNode, positional: boolean): CompiledSelectParts {
+  private scopedParts(node: SqlSelectNode, positional: boolean): CompiledSelectParts {
     const select = positional
-      ? node.items.map((item, i) => `${expression(itemExpr(item))} AS [[c${i}]]`)
-      : node.items.map((item) => `${expression(itemExpr(item))} AS [[${outputKey(item)}]]`);
-    const joins = node.joins.map((join) => ({ kind: join.kind, table: source(join.table), on: render(join.on) }));
-    const where = node.where.kind === "empty" ? "" : render(node.where);
-    const groupBy = node.groupBy.map(expression);
-    const having = node.having.kind === "empty" ? "" : render(node.having);
+      ? node.items.map((item, i) => `${this.expression(itemExpr(item))} AS [[c${i}]]`)
+      : node.items.map((item) => `${this.expression(itemExpr(item))} AS [[${outputKey(item)}]]`);
+    const joins = node.joins.map((join) => ({ kind: join.kind, table: this.source(join.table), on: this.render(join.on) }));
+    const where = node.where.kind === "empty" ? "" : this.render(node.where);
+    const groupBy = node.groupBy.map((expr) => this.expression(expr));
+    const having = node.having.kind === "empty" ? "" : this.render(node.having);
     const orderBy = node.orderBy.map((sort) => {
       const sortNode = sort as unknown as ExprSortNode;
-      return `${expression(sortNode.expr)} ${sortNode.direction === "desc" ? "DESC" : "ASC"}`;
+      return `${this.expression(sortNode.expr)} ${sortNode.direction === "desc" ? "DESC" : "ASC"}`;
     });
-    return {
-      distinct: node.distinct,
-      select,
-      from: source(node.from),
-      joins,
-      where,
-      groupBy,
-      having,
-      orderBy,
-      ...(node.limit === undefined ? {} : { limit: node.limit }),
-      ...(node.offset === undefined ? {} : { offset: node.offset }),
-      params,
-      raw,
-    };
+    // The FROM source binds after every other clause, and raw is read after it. No object spread: see patchNode().
+    const from = this.source(node.from);
+    const compiled: CompiledSelectParts = { distinct: node.distinct, select, from, joins, where, groupBy, having, orderBy, params: this.params, raw: this.raw };
+    if (node.limit !== undefined) compiled.limit = node.limit;
+    if (node.offset !== undefined) compiled.offset = node.offset;
+    return compiled;
   }
 
   // SQLite rejects ORDER BY/LIMIT on compound members, so such members are wrapped as derived tables.
-  const member = (node: SqlSelectNode, positional = false): string => {
-    const text = selectSql(parts(node, positional));
+  private member(node: SqlSelectNode, positional = false): string {
+    const text = selectSql(this.parts(node, positional));
     return node.orderBy.length > 0 || node.limit !== undefined || node.offset !== undefined ? `SELECT * FROM (${text})` : text;
-  };
-
-  const compound = (node: SqlCompoundNode, positional: boolean): string =>
-    [member(node.first, positional), ...node.rest.map((m) => `${m.all ? "UNION ALL" : "UNION"} ${member(m.query)}`), ...limitClause(node.limit, node.offset)].join(" ");
-
-  function query(node: SqlQueryNode, positional = false): string {
-    return node.kind === "sqlSelect" ? selectSql(parts(node, positional)) : compound(node, positional);
   }
 
-  return { parts, query, render, expression, bindList, state: () => ({ params, raw }) };
+  private compound(node: SqlCompoundNode, positional: boolean): string {
+    return [this.member(node.first, positional), ...node.rest.map((m) => `${m.all ? "UNION ALL" : "UNION"} ${this.member(m.query)}`), ...limitClause(node.limit, node.offset)].join(" ");
+  }
+
+  query(node: SqlQueryNode, positional = false): string {
+    return node.kind === "sqlSelect" ? selectSql(this.parts(node, positional)) : this.compound(node, positional);
+  }
 }
 
 export function compileSelectParts(node: SqlSelectNode, positional = false): CompiledSelectParts {
-  return renderer().parts(node, positional);
+  return new Renderer().parts(node, positional);
 }
 
 export function compileQuery(node: SqlQueryNode, positional = false): CompiledSql & { raw: boolean } {
-  const r = renderer();
+  const r = new Renderer();
   const sql = r.query(node, positional);
-  return { sql, ...r.state() };
+  return { sql, params: r.params, raw: r.raw };
 }
 
 /**
- * A condition on its own, for native queries (dbx.exp); see renderer() for prefix. outer renders columns of the alias
+ * A condition on its own, for native queries (dbx.exp); see Renderer for prefix. outer renders columns of the alias
  * under the stored table name, for a native query that exposes the table without its alias.
  */
 export function compileCondition(node: SqlConditionNode, prefix?: string, outer?: OuterAlias): CompiledSql {
-  const r = renderer(prefix, outer, node);
+  const r = new Renderer(prefix, outer, node);
   const sql = r.render(node);
-  return { sql, params: r.state().params };
+  return { sql, params: r.params };
 }
 
 export const { select, selectDistinct } = createSelectStart((node) => {
@@ -345,7 +361,7 @@ export function compileWrite(node: WriteNode): CompiledSql {
   if (node.kind !== "insert" && node.where.kind === "empty" && !node.allRows) {
     throw new UnsafeWriteError(`${node.kind} on ${node.table.name} has no condition; add where() or call .allRows()`);
   }
-  const r = renderer();
+  const r = new Renderer();
   const where = () => (node.where.kind === "empty" ? "" : ` WHERE ${r.render(node.where)}`);
   let sql: string;
   switch (node.kind) {
@@ -370,5 +386,5 @@ export function compileWrite(node: WriteNode): CompiledSql {
       sql = `DELETE FROM ${writeTable(node.table)}${where()}`;
       break;
   }
-  return { sql, params: r.state().params };
+  return { sql, params: r.params };
 }

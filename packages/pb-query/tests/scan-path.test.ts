@@ -86,6 +86,47 @@ describe("dbx scan", () => {
     ]);
     expect(posts.fetch()).toStrictEqual(expected);
   });
+
+  it("names unscannable columns by position and maps the rows back to the output keys in select order", () => {
+    const wrap = (value: unknown) => ({ valueOf: () => value });
+    const { app, dbx, runs } = stub(() => [
+      { c0: "a", c1: wrap(2), c2: 1 },
+      { c0: "b", c1: null, c2: 0 },
+    ]);
+    const shapes: Model[] = [];
+    const db = createDbx(app, dbx, {
+      helpers: {
+        DynamicModel: function (this: Model, shape: Model) {
+          shapes.push(shape);
+        } as never,
+      },
+    });
+    const rows = db.select(POSTS.title.as("sF"), sql.real`${POSTS.score}`.as("__proto__"), count().as("n")).from(POSTS).fetch() as Model[];
+    expect(shapes.map((shape) => Object.entries(shape))).toEqual([[["c0", ""], ["c1", { null: "float" }], ["c2", 0]]]);
+    expect(runs[0]?.[0]?.[1]).toBe("SELECT [[posts.title]] AS [[c0]], ([[posts.score]]) AS [[c1]], COUNT(*) AS [[c2]] FROM {{posts}}");
+    expect(rows.map((row) => Object.entries(row))).toEqual([
+      [["sF", "a"], ["__proto__", 2], ["n", 1]],
+      [["sF", "b"], ["__proto__", null], ["n", 0]],
+    ]);
+  });
+
+  it.each(["title", "sF"])("returns plain extensible rows with own writable keys when %s is selected", (key) => {
+    const { app, dbx } = stub(() => [{ title: "a", c0: "a" }]);
+    const rows = createDbx(app, dbx).select(POSTS.title.as(key)).from(POSTS).fetch();
+    expect(Array.isArray(rows)).toBe(true);
+    const row = rows[0] as object;
+    expect(Object.getPrototypeOf(row)).toBe(Object.prototype);
+    expect(Object.isExtensible(row)).toBe(true);
+    expect(Object.getOwnPropertyDescriptors(row)).toEqual({ [key]: { value: "a", writable: true, enumerable: true, configurable: true } });
+  });
+
+  it("reads rows of a native list that is no JS array and returns an empty array for no rows", () => {
+    const { app, dbx } = stub(() => []);
+    const native = { length: 2, 0: { title: "a" }, 1: { title: "b" } };
+    const list = (rows: ArrayLike<Model>) => ({ helpers: { arrayOf: () => Object.assign(Object.create({ push: () => 0 }) as object, rows) as ArrayLike<Model> } });
+    expect(createDbx(app, dbx, list(native)).select(POSTS.title).from(POSTS).fetch()).toStrictEqual([{ title: "a" }, { title: "b" }]);
+    expect(createDbx(app, dbx).select(POSTS.title).from(POSTS).fetch()).toStrictEqual([]);
+  });
 });
 
 describe("dbx select execution path", () => {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NoRowsError, PbQueryError, TooManyRowsError } from "../src/index.js";
 import { createDbx, type JsvmApp, type JsvmDbx, type JsvmDbxHelpers, type JsvmSelectQuery } from "../src/jsvm.js";
-import { avg, count, fn, max, scalar, select, sql, sum } from "../src/sql.js";
+import { add, avg, caseWhen, count, div, fn, jsonRows, max, scalar, select, sql, sum } from "../src/sql.js";
 import { MEMBERS, POSTS } from "./schema-fixture.js";
 
 type Model = Record<string, unknown>;
@@ -242,5 +242,76 @@ describe("createDbx", () => {
       { title: "", score: -0, published: true, text: "", weighted: 0, high: false, position: 1.5 },
       { title: "x", score: 2.5, published: false, text: null, weighted: null, high: null, position: 3 },
     ]);
+  });
+
+  it("keeps the scan shape in select order, with its placeholders, for joined, aggregate, arithmetic and CASE columns", () => {
+    const { app, dbx, shapes } = stub([]);
+    createDbx(app, dbx)
+      .select(
+        POSTS.score.as("z"),
+        MEMBERS.nickname.as("a"),
+        count().as("m"),
+        add(POSTS.score, 1).as("b"),
+        div(POSTS.score, 2).as("half"),
+        fn.length(MEMBERS.nickname).as("size"),
+        fn.coalesce(MEMBERS.nickname, "none").as("shown"),
+        caseWhen(POSTS.published.eq(true), 1).else(0).as("flag"),
+        caseWhen(POSTS.published.eq(true), "yes").as("word"),
+      )
+      .from(POSTS)
+      .leftJoin(MEMBERS)
+      .on(MEMBERS.id.eq(POSTS.author))
+      .groupBy(POSTS.id)
+      .fetch();
+    const shape = shapes[0] as Model;
+    expect(Object.keys(shape)).toEqual(["z", "a", "m", "b", "half", "size", "shown", "flag", "word"]);
+    expect(shape).toStrictEqual({
+      z: -0,
+      a: NULL_STRING,
+      m: 0,
+      b: -0,
+      half: NULL_FLOAT,
+      size: { null: "int" },
+      shown: "",
+      flag: -0,
+      word: NULL_STRING,
+    });
+  });
+
+  it("scans the members of a compound as nullable when any member is", () => {
+    const { app, dbx, shapes } = stub([]);
+    createDbx(app, dbx)
+      .select(POSTS.title.as("label"), POSTS.score.as("n"))
+      .from(POSTS)
+      .union(select(MEMBERS.nickname.as("label"), sql.real`NULL`.as("n")).from(MEMBERS) as never)
+      .fetch();
+    expect(shapes).toEqual([{ label: "", n: NULL_FLOAT }]);
+  });
+
+  it("asks for at most one row with fetchFirst, keeps a smaller limit and the offset, and leaves the query unchanged", () => {
+    const { app, dbx, calls } = stub([{ id: "a" }]);
+    const base = createDbx(app, dbx).select(POSTS.id).from(POSTS);
+    base.limit(5).offset(3).fetchFirst();
+    expect(calls[0]?.[1]).toMatch(/ LIMIT 1 OFFSET 3$/);
+    expect(base.limit(0).fetchFirst()).toBeNull();
+    expect(calls[0]?.[1]).toMatch(/ LIMIT 0$/);
+    base.offset(3).fetch();
+    expect(calls[0]?.[1]).toMatch(/ LIMIT -1 OFFSET 3$/);
+    base.limit(5).fetchOne();
+    expect(calls[0]?.[1]).toMatch(/ LIMIT 2$/);
+    base.fetch();
+    expect(calls[0]?.[1]).toBe("SELECT [[posts.id]] AS [[id]] FROM {{posts}}");
+  });
+
+  it("binds a jsonRows source after the parameters of the other clauses", () => {
+    const { app, dbx, calls, shapes } = stub([{ id: "a", n: 1 }]);
+    const src = jsonRows("src", [{ id: "a", n: 1 }], { id: "text", n: "number" });
+    expect(createDbx(app, dbx).select(src.id.as("id"), src.n.as("n")).from(src).where(src.id.ne("x")).fetch()).toStrictEqual([{ id: "a", n: 1 }]);
+    expect(calls).toEqual([
+      ["newQuery", expect.stringMatching(/ FROM json_each\(\{:p1\}\) \[\[src\]\] WHERE .*\{:p0\}$/)],
+      ["bind", { p0: "x", p1: '[{"id":"a","n":1}]' }],
+      ["all", expect.anything()],
+    ]);
+    expect(Object.keys(shapes[0] as Model)).toEqual(["id", "n"]);
   });
 });

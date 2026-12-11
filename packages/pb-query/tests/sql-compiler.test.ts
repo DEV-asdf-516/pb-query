@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_CONDITION, InvalidIdentifierError, PbQueryError, alias, and, not, or } from "../src/index.js";
-import { select, selectDistinct } from "../src/sql.js";
+import { compileSelectParts } from "../src/compiler/sql.js";
+import { count, fn, jsonRows, select, selectDistinct, sql } from "../src/sql.js";
 import { DAILY_TOTALS, MEMBERS, POSTS } from "./schema-fixture.js";
 
 describe("SQL select compiler", () => {
@@ -144,6 +145,49 @@ describe("SQL select compiler", () => {
     expect(compiled.sql).toContain("ON [[posts.author]] = [[members.id]] AND [[posts.score]] > {:p0}");
     expect(compiled.sql).toContain("WHERE [[members.nickname]] = {:p1} OR [[members.level]] IN ({:p2}, {:p3})");
     expect(compiled.params).toEqual({ p0: 1, p1: "ann", p2: 1, p3: 2 });
+  });
+
+  it("numbers params in the order select, joins, WHERE, GROUP BY, HAVING, ORDER BY and FROM", () => {
+    const src = jsonRows("src", [{ id: "j" }], { id: "text" });
+    const compiled = select(sql<string>`${"select"}`.as("s"), count().as("n"))
+      .from(src)
+      .leftJoin(POSTS)
+      .on(POSTS.title.eq("join"))
+      .where(POSTS.title.ne("where"))
+      .groupBy(fn.coalesce(POSTS.title, "group"))
+      .having(count().gt(7))
+      .orderBy(fn.coalesce(POSTS.title, "order").desc())
+      .limit(4)
+      .offset(2)
+      .compile();
+    expect(compiled.params).toEqual({ p0: "select", p1: "join", p2: "where", p3: "group", p4: 7, p5: "order", p6: '[{"id":"j"}]' });
+    expect(Object.keys(compiled.params)).toEqual(["p0", "p1", "p2", "p3", "p4", "p5", "p6"]);
+    expect(compiled.sql).toBe(
+      "SELECT ({:p0}) AS [[s]], COUNT(*) AS [[n]] FROM json_each({:p6}) [[src]] LEFT JOIN {{posts}} ON [[posts.title]] = {:p1} " +
+        "WHERE [[posts.title]] <> {:p2} GROUP BY COALESCE([[posts.title]], {:p3}) HAVING COUNT(*) > {:p4} " +
+        "ORDER BY COALESCE([[posts.title]], {:p5}) DESC LIMIT 4 OFFSET 2",
+    );
+  });
+
+  it("gives the clause parts a limit and an offset only when the query has them, and marks raw fragments of any clause", () => {
+    const base = select(POSTS.id).from(POSTS);
+    expect(compileSelectParts(base.node)).toStrictEqual({
+      distinct: false,
+      select: ["[[posts.id]] AS [[id]]"],
+      from: "{{posts}}",
+      joins: [],
+      where: "",
+      groupBy: [],
+      having: "",
+      orderBy: [],
+      params: {},
+      raw: false,
+    });
+    expect(compileSelectParts(base.limit(0).offset(2).node)).toMatchObject({ limit: 0, offset: 2 });
+    expect(Object.keys(compileSelectParts(base.limit(3).node))).not.toContain("offset");
+    expect(compileSelectParts(base.where(sql`1 = 1`).node).raw).toBe(true);
+    const derived = select(sql.int`1`.as("one")).from(POSTS).as("d");
+    expect(compileSelectParts(select(derived.one).from(derived).node).raw).toBe(true);
   });
 
   it("reuses conditions and queries without changing them and compiles deterministically", () => {

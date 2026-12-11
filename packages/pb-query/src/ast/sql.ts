@@ -226,7 +226,7 @@ export function itemExpr(item: SelectItemNode): ExprNode {
 }
 
 export function aggNode(fn: AggFn, arg?: ExprNode): AggNode {
-  return Object.freeze({ kind: "agg", fn, ...(arg === undefined ? {} : { arg }) });
+  return Object.freeze<AggNode>(arg === undefined ? { kind: "agg", fn } : { kind: "agg", fn, arg });
 }
 
 export function arithNode(op: ArithOp, left: ExprNode | ValueNode, right: ExprNode | ValueNode): ArithNode {
@@ -238,7 +238,8 @@ export function negNode(operand: ExprNode | ValueNode): NegNode {
 }
 
 export function caseNode(branches: readonly CaseBranch[], otherwise?: ExprNode | ValueNode): CaseNode {
-  return Object.freeze({ kind: "case", branches: Object.freeze([...branches]), ...(otherwise === undefined ? {} : { else: otherwise }) });
+  const frozen = Object.freeze([...branches]);
+  return Object.freeze<CaseNode>(otherwise === undefined ? { kind: "case", branches: frozen } : { kind: "case", branches: frozen, else: otherwise });
 }
 
 /** Value kind an expression scans as (INTEGER counts as NUMERIC); every CASE branch must share one. */
@@ -273,7 +274,9 @@ export interface Slot {
   nullable: boolean;
 }
 
-function leftAliases(node: SqlSelectNode): Set<string> {
+/** undefined without a join: most selects have none and need no Set. */
+function leftAliases(node: SqlSelectNode): Set<string> | undefined {
+  if (node.joins.length === 0) return undefined;
   return new Set(node.joins.filter((j) => j.kind === "left").map((j) => j.table.alias));
 }
 
@@ -282,21 +285,20 @@ export function firstSelect(node: SqlQueryNode): SqlSelectNode {
 }
 
 /** SQLite result type and NULL-ability of an expression, following the storage table and aggregate/function NULL rules. */
-function slotOf(node: ExprNode | ValueNode, left: Set<string>): Slot {
-  const args = (list: readonly (ExprNode | ValueNode)[]) => list.map((arg) => slotOf(arg, left));
+function slotOf(node: ExprNode | ValueNode, left: Set<string> | undefined): Slot {
   switch (node.kind) {
     case "value":
       return { type: typeof node.value === "number" ? "NUMERIC" : typeof node.value === "boolean" ? "BOOLEAN" : "TEXT", nullable: false };
     case "field": {
       const type = node.spec.sqlType === "NUMERIC" || node.spec.sqlType === "BOOLEAN" ? node.spec.sqlType : "TEXT";
-      return { type, nullable: !node.spec.notNull || left.has(node.alias) };
+      return { type, nullable: !node.spec.notNull || left?.has(node.alias) === true };
     }
     case "agg":
       if (node.fn === "count" || node.fn === "countDistinct") return { type: "INTEGER", nullable: false };
       if (node.fn === "sum" || node.fn === "avg") return { type: "NUMERIC", nullable: true };
       return { type: slotOf(node.arg as ExprNode, left).type, nullable: true };
     case "fn": {
-      const slots = args(node.args);
+      const slots = slotsOf(node.args, left);
       const anyNullable = slots.some((slot) => slot.nullable);
       switch (node.name) {
         case "length":
@@ -323,16 +325,20 @@ function slotOf(node: ExprNode | ValueNode, left: Set<string>): Slot {
     case "raw":
       return { type: node.scan, nullable: true };
     case "arith":
-      return { type: "NUMERIC", nullable: node.op === "/" || args([node.left, node.right]).some((slot) => slot.nullable) };
+      return { type: "NUMERIC", nullable: node.op === "/" || slotOf(node.left, left).nullable || slotOf(node.right, left).nullable };
     case "neg":
       return { type: "NUMERIC", nullable: slotOf(node.operand, left).nullable };
     case "case": {
-      const slots = args([...node.branches.map((branch) => branch.then), ...(node.else === undefined ? [] : [node.else])]);
+      const slots = slotsOf([...node.branches.map((branch) => branch.then), ...(node.else === undefined ? [] : [node.else])], left);
       // Branches share one kind (caseWhen enforces it); integer-only branches keep the integer slot.
       const type = slots.find((slot) => slot.type !== "INTEGER")?.type ?? "INTEGER";
       return { type, nullable: node.else === undefined || slots.some((slot) => slot.nullable) };
     }
   }
+}
+
+function slotsOf(list: readonly (ExprNode | ValueNode)[], left: Set<string> | undefined): Slot[] {
+  return list.map((arg) => slotOf(arg, left));
 }
 
 function selectSlots(node: SqlSelectNode): Slot[] {
@@ -342,11 +348,14 @@ function selectSlots(node: SqlSelectNode): Slot[] {
 
 /** Output key and scan slot of each column of a query; a compound column is nullable when any member's is. */
 export function querySlots(node: SqlQueryNode): (readonly [key: string, slot: Slot])[] {
-  const first = firstSelect(node);
-  const members = node.kind === "sqlSelect" ? [] : node.rest.map((m) => selectSlots(m.query));
-  return selectSlots(first).map((slot, i) => {
+  if (node.kind === "sqlSelect") {
+    const left = leftAliases(node);
+    return node.items.map((item) => [outputKey(item), slotOf(itemExpr(item), left)] as const);
+  }
+  const members = node.rest.map((m) => selectSlots(m.query));
+  return selectSlots(node.first).map((slot, i) => {
     const nullable = slot.nullable || members.some((slots) => slots[i]?.nullable === true);
-    return [outputKey(first.items[i] as SelectItemNode), { type: slot.type, nullable }] as const;
+    return [outputKey(node.first.items[i] as SelectItemNode), { type: slot.type, nullable }] as const;
   });
 }
 
@@ -414,18 +423,42 @@ export function compoundMember(all: boolean, query: SqlSelectNode): CompoundMemb
   return Object.freeze({ all, query });
 }
 
+const EMPTY_LIST: readonly never[] = Object.freeze([]);
+
+/** Freezes and keeps the given item list. */
 export function sqlSelectNode(distinct: boolean, items: readonly SelectItemNode[], from: TableRef | JsonRowsRef): SqlSelectNode {
   return Object.freeze({
     kind: "sqlSelect",
     distinct,
-    items: Object.freeze([...items]),
+    items: Object.freeze(items),
     from,
-    joins: Object.freeze([]),
+    joins: EMPTY_LIST,
     where: EMPTY_NODE,
-    groupBy: Object.freeze([]),
+    groupBy: EMPTY_LIST,
     having: EMPTY_NODE,
-    orderBy: Object.freeze([]),
+    orderBy: EMPTY_LIST,
   });
+}
+
+/**
+ * An unfrozen copy of a select for one transition, which sets the changed member and freezes the copy. Every member is named, because
+ * Object.assign allocates more in the JSVM: a new member of SqlSelectNode belongs here too.
+ */
+export function copySelectNode(node: SqlSelectNode): { -readonly [K in keyof SqlSelectNode]: SqlSelectNode[K] } {
+  const copy: ReturnType<typeof copySelectNode> = {
+    kind: "sqlSelect",
+    distinct: node.distinct,
+    items: node.items,
+    from: node.from,
+    joins: node.joins,
+    where: node.where,
+    groupBy: node.groupBy,
+    having: node.having,
+    orderBy: node.orderBy,
+  };
+  if (node.limit !== undefined) copy.limit = node.limit;
+  if (node.offset !== undefined) copy.offset = node.offset;
+  return copy;
 }
 
 export function sqlCompoundNode(first: SqlSelectNode, rest: readonly CompoundMember[]): SqlCompoundNode {

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { TooManyRowsError } from "../src/index.js";
+import { alias, PbQueryError, TooManyRowsError } from "../src/index.js";
 import { createDbx, type JsvmApp, type JsvmDbx, type JsvmSelectQuery } from "../src/jsvm.js";
-import { select } from "../src/sql.js";
-import { POSTS } from "./schema-fixture.js";
+import { count, scalar, select, selectDistinct } from "../src/sql.js";
+import { MEMBERS, POSTS } from "./schema-fixture.js";
 
 type Model = Record<string, unknown>;
 
@@ -159,5 +159,274 @@ describe("detached methods", () => {
     expect(compile().params).toEqual({ p0: "a" });
     const { and } = POSTS.id.eq("a");
     expect(and(POSTS.title.eq("t")).node.kind).toBe("and");
+  });
+});
+
+const starts = [
+  { name: "DSL", from: select, distinct: selectDistinct, node: (q: unknown) => (q as { node: unknown }).node },
+  {
+    name: "createDbx",
+    from: ((...items: never[]) => createDbx(stub([]).app, stub([]).dbx).select(...items)) as unknown as typeof select,
+    distinct: ((...items: never[]) => createDbx(stub([]).app, stub([]).dbx).selectDistinct(...items)) as unknown as typeof selectDistinct,
+    node: (q: unknown) => (q as { query: { node: unknown } }).query.node,
+  },
+];
+
+const compiled = (q: unknown) => ("query" in (q as object) ? (q as { query: ReturnType<typeof select> }).query : q) as unknown as { compile(): { sql: string; params: object } };
+
+const deepFrozen = (value: unknown): boolean =>
+  typeof value !== "object" || value === null || (Object.isFrozen(value) && Object.values(value).every(deepFrozen));
+
+describe.each(starts)("builder contract of $name", ({ from, distinct, node }) => {
+  it("freezes every builder, join step, node and node list", () => {
+    const start = from(POSTS.id);
+    const base = start.from(POSTS);
+    const step = base.leftJoin(MEMBERS);
+    const joined = step.on(MEMBERS.id.eq(POSTS.author));
+    const where = joined.where(POSTS.score.gt(1));
+    const where2 = where.where(POSTS.published.eq(true));
+    const grouped = where2.groupBy(POSTS.id);
+    const having = grouped.having(count().gt(1));
+    const ordered = having.orderBy(POSTS.id.asc());
+    const limited = ordered.limit(3);
+    const offset = limited.offset(2);
+    const union = from(POSTS.id).from(POSTS).union(base as never);
+    const unionAll = union.unionAll(base as never);
+    const capped = unionAll.limit(4);
+    const skipped = capped.offset(5);
+    for (const builder of [start, step, base, joined, where, where2, grouped, having, ordered, limited, offset, union, unionAll, capped, skipped]) {
+      expect(Object.isFrozen(builder)).toBe(true);
+    }
+    for (const builder of [base, joined, where, where2, grouped, having, ordered, limited, offset, union, unionAll, capped, skipped]) {
+      expect(deepFrozen(node(builder))).toBe(true);
+    }
+    expect(compiled(offset).compile()).toEqual({
+      sql: "SELECT [[posts.id]] AS [[id]] FROM {{posts}} LEFT JOIN {{members}} ON [[members.id]] = [[posts.author]] WHERE [[posts.score]] > {:p0} AND [[posts.published]] = {:p1} GROUP BY [[posts.id]] HAVING COUNT(*) > {:p2} ORDER BY [[posts.id]] ASC LIMIT 3 OFFSET 2",
+      params: { p0: 1, p1: true, p2: 1 },
+    });
+    expect(compiled(skipped).compile().sql).toBe(
+      "SELECT [[posts.id]] AS [[id]] FROM {{posts}} UNION SELECT [[posts.id]] AS [[id]] FROM {{posts}} UNION ALL SELECT [[posts.id]] AS [[id]] FROM {{posts}} LIMIT 4 OFFSET 5",
+    );
+  });
+
+  it("keeps the source of every step unchanged", () => {
+    const base = distinct(POSTS.id).from(POSTS).where(POSTS.score.gt(1));
+    const union = base.union(base as never);
+    const before = [JSON.stringify(node(base)), JSON.stringify(node(union))];
+    const step = base.innerJoin(MEMBERS);
+    const branches = [
+      step.on(MEMBERS.id.eq(POSTS.author)),
+      step.on(MEMBERS.id.eq("m")),
+      base.where(POSTS.title.eq("a")),
+      base.where(POSTS.title.eq("b")),
+      base.groupBy(POSTS.id),
+      base.having(count().gt(1)),
+      base.orderBy(POSTS.id.asc()),
+      base.limit(1),
+      base.offset(1),
+    ];
+    const texts = branches.map((branch) => JSON.stringify(compiled(branch).compile()));
+    expect(new Set(texts).size).toBe(branches.length);
+    for (const text of texts) expect(text).toContain("SELECT DISTINCT");
+    for (const branch of [union.limit(1), union.offset(1), union.union(base as never), union.unionAll(base as never)]) expect(node(branch)).not.toBe(node(union));
+    expect([JSON.stringify(node(base)), JSON.stringify(node(union))]).toEqual(before);
+  });
+
+  it("reuses one select step for several sources", () => {
+    const step = from(count().as("n"));
+    const posts = step.from(POSTS);
+    const members = step.from(MEMBERS);
+    const ordered = posts.groupBy(POSTS.id, POSTS.title).groupBy(POSTS.score).orderBy(POSTS.id.asc(), POSTS.title.desc()).orderBy(POSTS.score.asc());
+    expect(compiled(posts).compile().sql).toBe("SELECT COUNT(*) AS [[n]] FROM {{posts}}");
+    expect(compiled(members).compile().sql).toBe("SELECT COUNT(*) AS [[n]] FROM {{members}}");
+    expect(compiled(ordered).compile().sql).toBe(
+      "SELECT COUNT(*) AS [[n]] FROM {{posts}} GROUP BY [[posts.id]], [[posts.title]], [[posts.score]] ORDER BY [[posts.id]] ASC, [[posts.title]] DESC, [[posts.score]] ASC",
+    );
+  });
+
+  it("keeps every member a later step does not change", () => {
+    const full = distinct(POSTS.id)
+      .from(POSTS)
+      .innerJoin(MEMBERS)
+      .on(MEMBERS.id.eq(POSTS.author))
+      .where(POSTS.score.gt(1))
+      .groupBy(POSTS.id)
+      .having(count().gt(2))
+      .orderBy(POSTS.id.asc())
+      .offset(5)
+      .limit(3);
+    const before = node(full);
+    expect(Object.keys(before as object).sort()).toEqual(
+      ["distinct", "from", "groupBy", "having", "items", "joins", "kind", "limit", "offset", "orderBy", "where"],
+    );
+    expect(node(full.limit(3))).toEqual(before);
+    expect(node(full.offset(5))).toEqual(before);
+    for (const [member, step] of [
+      ["where", full.where(POSTS.title.eq("a"))],
+      ["having", full.having(count().lt(9))],
+      ["groupBy", full.groupBy(POSTS.title)],
+      ["orderBy", full.orderBy(POSTS.title.desc())],
+      ["joins", full.leftJoin(alias(POSTS, "p2")).on(POSTS.id.eq("x"))],
+      ["limit", full.limit(8)],
+      ["offset", full.offset(9)],
+    ] as const) {
+      const after = node(step) as Record<string, unknown>;
+      expect(after[member]).not.toEqual((before as Record<string, unknown>)[member]);
+      expect({ ...after, [member]: null }).toEqual({ ...(before as object), [member]: null });
+    }
+  });
+
+  it("adds no condition for where(undefined) and having(undefined)", () => {
+    const base = from(POSTS.id).from(POSTS);
+    const none = undefined as never;
+    expect(node(base.where(none).having(none))).toEqual(node(base));
+    const filtered = base.where(POSTS.score.gt(1)).having(count().gt(2));
+    expect(node(filtered.where(none).having(none))).toEqual(node(filtered));
+    const twice = filtered.where(POSTS.title.eq("a"));
+    expect(compiled(twice).compile()).toEqual({
+      sql: "SELECT [[posts.id]] AS [[id]] FROM {{posts}} WHERE [[posts.score]] > {:p0} AND [[posts.title]] = {:p1} HAVING COUNT(*) > {:p2}",
+      params: { p0: 1, p1: "a", p2: 2 },
+    });
+  });
+
+  it("rejects bad steps in the call that makes them", () => {
+    const error = (run: () => unknown): unknown => {
+      try {
+        run();
+      } catch (thrown) {
+        expect(thrown).toBeInstanceOf(PbQueryError);
+        return (thrown as Error).message;
+      }
+      return "no error";
+    };
+    // createDbx checks the items when from() names the source, the DSL when select() gets them.
+    const empty = () => (from as (...items: never[]) => { from(table: unknown): unknown })();
+    const duplicate = () => (from as (...items: unknown[]) => unknown)(POSTS.id, MEMBERS.id) as { from(table: unknown): unknown };
+    if (from === select) {
+      expect(error(empty)).toBe("select() needs at least one column or expression");
+      expect(error(duplicate)).toBe("Duplicate output key id; alias one of the columns with .as()");
+    } else {
+      const [emptyStep, duplicateStep] = [empty(), duplicate()];
+      expect(error(() => emptyStep.from(POSTS))).toBe("select() needs at least one column or expression");
+      expect(error(() => duplicateStep.from(POSTS))).toBe("Duplicate output key id; alias one of the columns with .as()");
+    }
+
+    const base = from(POSTS.id).from(POSTS);
+    const union = base.union(base as never);
+    const joined = base.innerJoin(MEMBERS).on(MEMBERS.id.eq(POSTS.author));
+    for (const join of ["innerJoin", "leftJoin", "crossJoin"] as const) {
+      expect(error(() => base[join](POSTS as never))).toBe("Table alias posts is already in the query; use alias() to join it again");
+      expect(error(() => joined[join](MEMBERS as never))).toBe("Table alias members is already in the query; use alias() to join it again");
+    }
+    for (const value of [-1, 1.5, Number.NaN]) {
+      for (const builder of [base, union]) {
+        expect(error(() => builder.limit(value))).toBe(`limit must be a non-negative integer, got ${value}`);
+        expect(error(() => builder.offset(value))).toBe(`offset must be a non-negative integer, got ${value}`);
+      }
+    }
+  });
+
+  it("rejects every method taken off a select or compound", () => {
+    const base = from(POSTS.id).from(POSTS);
+    const union = base.union(base as never);
+    const call = (builder: object, method: string, ...args: unknown[]) => {
+      const detached = (builder as Record<string, (...args: unknown[]) => unknown>)[method] as (...args: unknown[]) => unknown;
+      expect(() => detached(...args), method).toThrow(TypeError);
+    };
+    for (const method of ["innerJoin", "leftJoin", "crossJoin"]) call(base, method, MEMBERS);
+    for (const method of ["where", "having"]) call(base, method, POSTS.id.eq("a"));
+    call(base, "groupBy", POSTS.id);
+    call(base, "orderBy", POSTS.id.asc());
+    for (const builder of [base, union]) {
+      for (const method of ["union", "unionAll"]) call(builder, method, base);
+      for (const method of ["limit", "offset"]) call(builder, method, 1);
+    }
+  });
+});
+
+describe("createDbx targets", () => {
+  it("runs the builders of two adapters against their own app and helpers", () => {
+    const first = stub([{ id: "a" }]);
+    const second = stub([{ id: "b" }]);
+    const models: string[] = [];
+    const named = (name: string) => ({
+      DynamicModel: function DynamicModel(this: Model, shape: Model) {
+        models.push(name);
+        Object.assign(this, shape);
+      } as unknown as new (shape: Model) => Model,
+    });
+    const a = createDbx(first.app, first.dbx, { helpers: named("first") }).select(POSTS.id).from(POSTS);
+    const b = createDbx(second.app, second.dbx, { helpers: named("second") }).select(POSTS.id).from(POSTS);
+    expect(a.where(POSTS.score.gt(1)).limit(1).fetch()).toEqual([{ id: "a" }]);
+    expect(b.innerJoin(MEMBERS).on(MEMBERS.id.eq(POSTS.author)).fetchOne()).toEqual({ id: "b" });
+    expect(a.union(b).limit(1).fetchFirst()).toEqual({ id: "a" });
+    expect(models).toEqual(["first", "second", "first"]);
+    expect([first.runs.length, second.runs.length]).toEqual([2, 1]);
+  });
+
+  it("keeps the target of every branch out of its keys, its copies and other adapters", () => {
+    const first = stub([{ id: "a" }]);
+    const second = stub([{ id: "b" }]);
+    const a = createDbx(first.app, first.dbx).select(POSTS.id).from(POSTS);
+    const b = createDbx(second.app, second.dbx).select(POSTS.id).from(POSTS);
+    const branches = [a, a.where(POSTS.score.gt(1)), a.orderBy(POSTS.id.asc()), a.limit(5), a.innerJoin(MEMBERS).on(MEMBERS.id.eq(POSTS.author))];
+    for (const branch of branches) {
+      expect(Object.isFrozen(branch)).toBe(true);
+      expect(Object.keys(branch)).toEqual(["query"]);
+      const { fetch } = branch;
+      expect(() => (fetch as () => unknown)()).toThrow(TypeError);
+    }
+    expect([first.runs.length, second.runs.length]).toEqual([0, 0]);
+
+    for (const branch of branches) expect(branch.fetch()).toEqual([{ id: "a" }]);
+    expect([first.runs.length, second.runs.length]).toEqual([branches.length, 0]);
+    expect(b.union({ ...a }).fetch()).toEqual([{ id: "b" }]);
+    expect([first.runs.length, second.runs.length]).toEqual([branches.length, 1]);
+  });
+});
+
+describe(".query of createDbx builders", () => {
+  const build = () => {
+    const { app, dbx } = stub([]);
+    const query = createDbx(app, dbx).select(POSTS.author).from(POSTS).where(POSTS.score.gt(1));
+    return { query, compound: query.unionAll(query.limit(2)).limit(3) };
+  };
+  const querySql = "SELECT [[posts.author]] AS [[author]] FROM {{posts}} WHERE [[posts.score]] > {:p0}";
+
+  it("is one frozen object per builder and an own enumerable key", () => {
+    const { query, compound } = build();
+    for (const builder of [query, compound]) {
+      const first = builder.query;
+      expect(builder.query).toBe(first);
+      expect(Object.isFrozen(first)).toBe(true);
+      expect("query" in builder).toBe(true);
+      expect(Object.keys(builder)).toEqual(["query"]);
+      expect(Object.getOwnPropertyDescriptor(builder, "query")).toMatchObject({ value: first, enumerable: true, writable: false, configurable: false });
+      expect({ ...builder }.query).toBe(first);
+      expect(Object.assign({}, builder).query).toBe(first);
+    }
+  });
+
+  it("compiles, joins a union and feeds subqueries like the builder", () => {
+    const { query, compound } = build();
+    expect(query.query.compile()).toEqual({ sql: querySql, params: { p0: 1 } });
+    expect(query.query.node.kind).toBe("sqlSelect");
+    expect(compound.query.node.kind).toBe("sqlCompound");
+    const compoundSql = compound.query.compile();
+    expect(compoundSql.params).toEqual({ p0: 1, p1: 1 });
+
+    const members = [query.union(query), query.union(query.query), query.union({ query: query.query }), query.union({ ...query })];
+    const texts = members.map((member) => member.query.compile());
+    for (const text of texts) expect(text).toEqual(query.query.union(query.query).compile());
+
+    const inner = select(MEMBERS.id).from(MEMBERS);
+    expect(inner.where(MEMBERS.id.in(query.query)).compile()).toEqual({
+      sql: `SELECT [[members.id]] AS [[id]] FROM {{members}} WHERE [[members.id]] IN (${querySql})`,
+      params: { p0: 1 },
+    });
+    const derived = query.query.as("d");
+    expect(select(derived.author).from(derived).compile()).toEqual({ sql: `SELECT [[d.author]] AS [[author]] FROM (${querySql}) [[d]]`, params: { p0: 1 } });
+    const compoundTable = compound.query.as("c");
+    expect(select(scalar(compound.query).as("one")).from(compoundTable).compile().params).toEqual({ p0: 1, p1: 1, p2: 1, p3: 1 });
   });
 });

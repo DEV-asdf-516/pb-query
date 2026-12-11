@@ -25,7 +25,6 @@ import {
 import { createWriteStart, type SqlWriteStart } from "../../dsl/sql-write.js";
 import type { AnyTable } from "../../schema/tables.js";
 import type { JsonRowsSource } from "../../dsl/json-rows.js";
-import { toArray } from "./records.js";
 
 export interface JsvmDbx {
   exp(sql: string, params?: Record<string, unknown>): unknown;
@@ -166,15 +165,20 @@ function scan(helpers: Helpers, { shape, keys }: RowPlan, execute: (rows: unknow
   const names = Object.keys(shape);
   // null* helpers are the only object slots; a non-NULL value in them scans as a Go wrapper whose valueOf() is the primitive.
   const nullable = names.map((name) => typeof shape[name] === "object");
-  const scanned = toArray(rows).map((model) => {
+  const count = rows.length;
+  const width = names.length;
+  const scanned: Row[] = [];
+  for (let r = 0; r < count; r++) {
+    const model = rows[r] as Row;
     const row: Row = {};
-    names.forEach((name, i) => {
+    for (let i = 0; i < width; i++) {
+      const name = names[i] as string;
       const value = model[name];
       row[name] = nullable[i] ? (value === null || value === undefined ? null : (value as { valueOf(): unknown }).valueOf()) : value;
-    });
-    return row;
-  });
-  return keys === undefined ? scanned : scanned.map((row) => renamed(row, keys));
+    }
+    scanned.push(keys === undefined ? row : renamed(row, keys));
+  }
+  return scanned;
 }
 
 /** defineProperty, because an assignment to a __proto__ key would be lost. */
@@ -185,7 +189,7 @@ function renamed(row: Row, keys: readonly string[]): Row {
 }
 
 /** max/probe cap the compiled limit like capped() without building a new limited query. */
-function runSelect({ app, helpers: injected }: Target, dbx: JsvmDbx, node: SqlSelectNode, max?: number, probe = false): Row[] {
+function runSelect({ app, helpers: injected }: Target, node: SqlSelectNode, max?: number, probe = false): Row[] {
   const helpers = jsvmHelpers(injected);
   const plan = rowPlan(node, helpers);
   const parts = compileSelectParts(node, plan.keys !== undefined);
@@ -263,9 +267,8 @@ export interface Dbx extends SqlWriteStart {
 
 const unionMember = (input: UnionInput<unknown>): SelectOf<unknown> => ("query" in input ? input.query : input);
 
-// The target and dbx sit under symbols so the shared methods reach them without making them enumerable builder fields.
+// The target sits under a symbol so the shared methods reach it without making it an enumerable builder field.
 const APP = Symbol("app");
-const DBX = Symbol("dbx");
 
 interface CompoundState {
   readonly [APP]: Target;
@@ -296,18 +299,17 @@ const compoundMethods = {
   },
 };
 
-function wrapCompound(app: Target, query: AnySqlCompound): DbxCompound<unknown, string> {
-  return Object.freeze(Object.assign(Object.create(compoundMethods) as object, { [APP]: app, query })) as unknown as DbxCompound<unknown, string>;
+function wrapCompound(target: Target, query: AnySqlCompound): DbxCompound<unknown, string> {
+  return Object.freeze({ __proto__: compoundMethods, [APP]: target, query }) as unknown as DbxCompound<unknown, string>;
 }
 
 interface SelectState {
   readonly [APP]: Target;
-  readonly [DBX]: JsvmDbx;
   readonly query: AnySqlSelect;
 }
 
 const join = (state: SelectState, step: { on(condition: SqlCondition): AnySqlSelect }) =>
-  Object.freeze({ on: (condition: SqlCondition) => wrap(state[APP], state[DBX], step.on(condition)) });
+  Object.freeze({ on: (condition: SqlCondition) => wrap(state[APP], step.on(condition)) });
 
 const selectMethods = {
   innerJoin(this: SelectState, table: AnyTable) {
@@ -320,22 +322,22 @@ const selectMethods = {
     return join(this, this.query.crossJoin(table as never));
   },
   where(this: SelectState, condition: SqlCondition) {
-    return wrap(this[APP], this[DBX], this.query.where(condition));
+    return wrap(this[APP], this.query.where(condition));
   },
   groupBy(this: SelectState, ...items: GroupItem[]) {
-    return wrap(this[APP], this[DBX], this.query.groupBy(...(items as never[])));
+    return wrap(this[APP], this.query.groupBy(...(items as never[])));
   },
   having(this: SelectState, condition: SqlCondition) {
-    return wrap(this[APP], this[DBX], this.query.having(condition));
+    return wrap(this[APP], this.query.having(condition));
   },
   orderBy(this: SelectState, ...sorts: Sort[]) {
-    return wrap(this[APP], this[DBX], this.query.orderBy(...(sorts as Sort<string>[])));
+    return wrap(this[APP], this.query.orderBy(...(sorts as Sort<string>[])));
   },
   limit(this: SelectState, count: number) {
-    return wrap(this[APP], this[DBX], this.query.limit(count));
+    return wrap(this[APP], this.query.limit(count));
   },
   offset(this: SelectState, count: number) {
-    return wrap(this[APP], this[DBX], this.query.offset(count));
+    return wrap(this[APP], this.query.offset(count));
   },
   union(this: SelectState, other: UnionInput<unknown>) {
     return wrapCompound(this[APP], this.query.union(unionMember(other) as never) as AnySqlCompound);
@@ -344,23 +346,18 @@ const selectMethods = {
     return wrapCompound(this[APP], this.query.unionAll(unionMember(other) as never) as AnySqlCompound);
   },
   fetch(this: SelectState) {
-    return runSelect(this[APP], this[DBX], this.query.node);
+    return runSelect(this[APP], this.query.node);
   },
   fetchFirst(this: SelectState) {
-    return runSelect(this[APP], this[DBX], this.query.node, 1)[0] ?? null;
+    return runSelect(this[APP], this.query.node, 1)[0] ?? null;
   },
   fetchOne(this: SelectState) {
-    return fetchOneOf(runSelect(this[APP], this[DBX], this.query.node, 2, true), this.query.node.from.name);
+    return fetchOneOf(runSelect(this[APP], this.query.node, 2, true), this.query.node.from.name);
   },
 };
 
-function wrap(app: Target, dbx: JsvmDbx, query: AnySqlSelect): DbxSelect<readonly SelectItem[], string, string, string> {
-  return Object.freeze(Object.assign(Object.create(selectMethods) as object, { [APP]: app, [DBX]: dbx, query })) as unknown as DbxSelect<
-    readonly SelectItem[],
-    string,
-    string,
-    string
-  >;
+function wrap(target: Target, query: AnySqlSelect): DbxSelect<readonly SelectItem[], string, string, string> {
+  return Object.freeze({ __proto__: selectMethods, [APP]: target, query }) as unknown as DbxSelect<readonly SelectItem[], string, string, string>;
 }
 
 type Begin = (...items: SelectItem[]) => { from(table: AnyTable | JsonRowsSource | AnyDerivedTable): unknown };
@@ -372,6 +369,6 @@ export function createDbx(app: JsvmDbApp, dbx: JsvmDbx, options?: DbxOptions): D
   const target: Target = Object.freeze({ app, helpers: options?.helpers ?? {} });
   // Closures, so `const { select } = createDbx(...)` works like the destructured write starts.
   const start = (begin: Begin) => (...items: SelectItem[]) =>
-    Object.freeze({ from: (table: AnyTable | JsonRowsSource | AnyDerivedTable) => wrap(target, dbx, begin(...items).from(table) as AnySqlSelect) });
+    Object.freeze({ from: (table: AnyTable | JsonRowsSource | AnyDerivedTable) => wrap(target, begin(...items).from(table) as AnySqlSelect) });
   return Object.freeze(Object.assign({ select: start(sqlSelect as Begin), selectDistinct: start(sqlSelectDistinct as Begin) }, writes)) as unknown as Dbx;
 }
