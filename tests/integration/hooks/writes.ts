@@ -1,5 +1,5 @@
 import { collection, f } from "pb-query";
-import { createDbx, createRecords, type JsvmApp } from "pb-query/jsvm";
+import { createContext, createDbx, createRecords, type JsvmApp, type JsvmContext } from "pb-query/jsvm";
 import { count } from "pb-query/sql";
 
 const MEMBERS = collection("members", "auth", { id: f.text({ required: true }), nickname: f.text({ required: true }), level: f.number() });
@@ -12,6 +12,9 @@ const TEAMS = collection("teams", "base", {
 function teamCount(app: JsvmApp, prefix: string): number {
   return createDbx(app).select(count().as("n")).from(TEAMS).where(TEAMS.title.startsWith(prefix)).fetchOne().n;
 }
+
+const titlesOf = (ctx: JsvmContext, prefix: string) =>
+  ctx.db.select(TEAMS.title).from(TEAMS).where(TEAMS.title.startsWith(prefix)).orderBy(TEAMS.title.asc()).fetch().map((row) => row.title);
 
 function errorName(run: () => void): string {
   try {
@@ -82,6 +85,31 @@ export function run(app: JsvmApp, name: string, arg: string): unknown {
           error = String((thrown as Error).message);
         }
         return { inside, after: teamCount(app, arg), rolledBack: error.includes("roll back") };
+      }
+      case "context": {
+        const ctx = createContext(app);
+        ctx.db.insertInto(TEAMS).values([{ title: `${arg}-a` }, { title: `${arg}-b` }]).execute();
+        ctx.db.update(TEAMS).set({ title: `${arg}-renamed` }).where(TEAMS.title.eq(`${arg}-a`)).execute();
+        ctx.db.deleteFrom(TEAMS).where(TEAMS.title.eq(`${arg}-b`)).execute();
+        const created = ctx.records.create(TEAMS, { title: `${arg}-record` });
+        return { titles: titlesOf(ctx, `${arg}-`), read: ctx.records.select(TEAMS.title).from(TEAMS).where(TEAMS.id.eq(created.id)).fetchOne() };
+      }
+      case "context-transaction": {
+        const outer = createContext(app);
+        let seen: Record<string, string[]> = {};
+        let error = "";
+        try {
+          app.runInTransaction((txApp) => {
+            const tx = createContext(txApp);
+            tx.db.insertInto(TEAMS).values({ title: `${arg}-sql` }).execute();
+            tx.records.create(TEAMS, { title: `${arg}-record` });
+            seen = { inside: titlesOf(tx, `${arg}-`), outside: titlesOf(outer, `${arg}-`) };
+            throw new Error("roll back");
+          });
+        } catch (thrown) {
+          error = String((thrown as Error).message);
+        }
+        return { ...seen, after: titlesOf(outer, `${arg}-`), rolledBack: error.includes("roll back") };
       }
       default:
         return { error: `unknown case ${name}` };

@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import layerBoundaries from "../src/rules/layer-boundaries.js";
+import noGlobalAppInTransaction from "../src/rules/no-global-app-in-transaction.js";
 import noQueryInLoop from "../src/rules/no-query-in-loop.js";
 import noUnboundedQuery from "../src/rules/no-unbounded-query.js";
 import noUnsafeBulkWrite from "../src/rules/no-unsafe-bulk-write.js";
@@ -278,6 +279,210 @@ plainTester.run("layer-boundaries dbAccess (parameter receivers and pb-query ada
         { messageId: "dbAccess", data: { layer: "ui", method: "update", allowed: "data" } },
         { messageId: "dbAccess", data: { layer: "ui", method: "delete", allowed: "data" } },
       ],
+    },
+  ],
+});
+
+const ctxImport = 'import { createContext } from "pb-query/jsvm"; ';
+
+jsvmTester.run("no-query-in-loop (pb-query createContext)", asRule(noQueryInLoop), {
+  valid: [
+    `${ctxImport}const ctx = createContext(app); for (const id of ids) { ctx.db.select(POSTS.id).from(POSTS); }`,
+    'import { createContext } from "./context.js"; const ctx = createContext(app); for (const id of ids) { ctx.records.delete(POSTS, id); ctx.db.select(POSTS.id).from(POSTS).fetchOne(); }',
+    // Only db and records are adapters, and an untyped parameter named ctx is not a context.
+    `${ctxImport}const ctx = createContext(app); for (const id of ids) { ctx.constructor.fetch(id); ctx.other.fetch(id); }`,
+    "function f(ctx, ids) { for (const id of ids) { ctx.db.select(POSTS.id).from(POSTS).fetchOne(); } }",
+  ],
+  invalid: [
+    {
+      code: `${ctxImport}const ctx = createContext(app); const same = ctx; for (const id of ids) { same.db.select(POSTS.id).from(POSTS).fetchOne(); ctx.records.from(POSTS).where(POSTS.id.eq(id)).fetchFirst(); }`,
+      errors: [{ messageId: "queryInLoop", data: { method: "fetchOne" } }, { messageId: "queryInLoop", data: { method: "fetchFirst" } }],
+    },
+    {
+      code: `${ctxImport}const { db: sql, records } = createContext(app); for (const id of ids) { sql.deleteFrom(POSTS).where(POSTS.id.eq(id)).execute(); records.delete(POSTS, id); }`,
+      options: [{ includeWrites: true }],
+      errors: [{ messageId: "writeInLoop", data: { method: "execute" } }, { messageId: "writeInLoop", data: { method: "delete" } }],
+    },
+    {
+      code: `${ctxImport}const { "db": sql, ["records"]: rows } = createContext(app); for (const id of ids) { sql.select(POSTS.id).from(POSTS).fetchOne(); rows.from(POSTS).fetchFirst(); }`,
+      errors: [{ messageId: "queryInLoop", data: { method: "fetchOne" } }, { messageId: "queryInLoop", data: { method: "fetchFirst" } }],
+    },
+    {
+      code: `${ctxImport}const db = createContext(app).db; for (const id of ids) { db.select(POSTS.id).from(POSTS).fetchOne(); }`,
+      errors: [{ messageId: "queryInLoop", data: { method: "fetchOne" } }],
+    },
+  ],
+});
+
+// A context is made to be passed on: with type information a JsvmContext parameter is recognised.
+pbQuerySourceTester.run("no-query-in-loop (JsvmContext parameters)", asRule(noQueryInLoop), {
+  valid: [
+    {
+      filename: pbQuerySourceFile,
+      code: "interface JsvmContext { db: { fetch(id: string): void } } function f(ctx: JsvmContext, ids: string[]) { for (const id of ids) ctx.db.fetch(id); }",
+    },
+  ],
+  invalid: [
+    {
+      filename: pbQuerySourceFile,
+      code: 'import type { JsvmContext } from "pb-query/jsvm"; declare const POSTS: never; function f(ctx: JsvmContext, ids: string[]) { const { records } = ctx; for (const id of ids) { ctx.db.select().from(POSTS).fetchOne(); records.from(POSTS).fetchFirst(); } }',
+      errors: [{ messageId: "queryInLoop", data: { method: "fetchOne" } }, { messageId: "queryInLoop", data: { method: "fetchFirst" } }],
+    },
+  ],
+});
+
+jsvmTester.run("no-unbounded-query (pb-query createContext)", asRule(noUnboundedQuery), {
+  valid: [`${ctxImport}const ctx = createContext(app); ctx.db.select(POSTS.id).from(POSTS).limit(20).fetch(); ctx.records.from(POSTS).fetchAll();`],
+  invalid: [
+    { code: `${ctxImport}const ctx = createContext(app); ctx.db.select(POSTS.id).from(POSTS).fetch();`, errors: [{ messageId: "pbQuerySelectWithoutLimit" }] },
+    { code: `${ctxImport}const { db } = createContext(app); db.select(POSTS.id).from(POSTS).fetch();`, errors: [{ messageId: "pbQuerySelectWithoutLimit" }] },
+  ],
+});
+
+const ctxTypes = 'import type { JsvmContext } from "pb-query/jsvm"; declare const POSTS: never; ';
+const destructuredParams = [
+  ["a declaration", "function f({ db, records }: JsvmContext, ids: string[]) { BODY }"],
+  ["renamed and string keys", 'const f = ({ db: sql, "records": rows }: JsvmContext, ids: string[]) => { const db = sql; const records = rows; BODY };'],
+  ["a default value", "declare const shared: JsvmContext; function f({ db, records }: JsvmContext = shared, ids: string[] = []) { BODY }"],
+  ["a nested pattern", "function f({ ctx: { db, records } }: { ctx: JsvmContext }, ids: string[]) { BODY }"],
+  ["a contextual type", "declare function handler(run: (ctx: JsvmContext, ids: string[]) => void): void; handler(({ db, records }, ids) => { BODY });"],
+] as const;
+const withBody = (code: string, body: string) => ctxTypes + code.replace("BODY", body);
+
+pbQuerySourceTester.run("no-query-in-loop (destructured JsvmContext parameters)", asRule(noQueryInLoop), {
+  valid: [
+    {
+      filename: pbQuerySourceFile,
+      code: "interface JsvmContext { db: { fetch(id: string): void } } function f({ db }: JsvmContext, ids: string[]) { for (const id of ids) db.fetch(id); }",
+    },
+    {
+      name: "a property that is no adapter, and a shadowing local",
+      filename: pbQuerySourceFile,
+      code: withBody("function f({ db, other }: JsvmContext & { other: { fetch(id: string): void } }, make: () => { fetch(id: string): void }, ids: string[]) { BODY }", "void db; for (const id of ids) { const db = make(); db.fetch(id); other.fetch(id); }"),
+    },
+  ],
+  invalid: destructuredParams.map(([name, code]) => ({
+    name,
+    filename: pbQuerySourceFile,
+    code: withBody(code, "for (const id of ids) { db.select().from(POSTS).fetchOne(); records.from(POSTS).fetchFirst(); }"),
+    errors: [{ messageId: "queryInLoop", data: { method: "fetchOne" } }, { messageId: "queryInLoop", data: { method: "fetchFirst" } }],
+  })),
+});
+
+pbQuerySourceTester.run("no-unbounded-query (destructured JsvmContext parameters)", asRule(noUnboundedQuery), {
+  valid: [{ filename: pbQuerySourceFile, code: `${ctxTypes}function f({ db }: JsvmContext) { return db.select().from(POSTS).limit(5).fetch(); }` }],
+  invalid: destructuredParams.map(([name, code]) => ({
+    name,
+    filename: pbQuerySourceFile,
+    code: withBody(code, "void records; void ids; return void db.select().from(POSTS).fetch();"),
+    errors: [{ messageId: "pbQuerySelectWithoutLimit" }],
+  })),
+});
+
+const noDbLayer = [{ layers: [{ name: "ui", files: ["**/pbq-source/**"] }], allow: [], dbAccess: ["data"] }];
+pbQuerySourceTester.run("layer-boundaries dbAccess (destructured JsvmContext parameters)", asRule(layerBoundaries), {
+  valid: [{ filename: pbQuerySourceFile, code: `${ctxTypes}function f({ db }: JsvmContext) { return db.select().from(POSTS); }`, options: noDbLayer }],
+  invalid: destructuredParams.map(([name, code]) => ({
+    name,
+    filename: pbQuerySourceFile,
+    code: withBody(code, "void ids; db.select().from(POSTS).fetchFirst(); records.delete(POSTS, \"x\");"),
+    options: noDbLayer,
+    errors: [{ messageId: "dbAccess" }, { messageId: "dbAccess" }],
+  })),
+});
+
+const adapters = 'import { createContext, createDbx, createRecords } from "pb-query/jsvm"; import { createRecords as sdkRecords } from "pb-query/sdk"; ';
+jsvmTester.run("no-global-app-in-transaction (pb-query contexts and adapters)", asRule(noGlobalAppInTransaction), {
+  valid: [
+    `${adapters}const ctx = createContext($app); ctx.records.create(POSTS, data); $app.runInTransaction((txApp) => { const tx = createContext(txApp); tx.records.create(POSTS, data); });`,
+    `${adapters}const ctx = createContext($app); $app.runInTransaction((txApp) => { const ctx = createContext(txApp); ctx.db.update(POSTS).set(data).allRows().execute(); createDbx(txApp).deleteFrom(POSTS).allRows().execute(); });`,
+    // A query built outside runs nothing by itself: it may be a subquery or a union member of the transaction's query.
+    `${adapters}const ids = createDbx($app).select(POSTS.id).from(POSTS); $app.runInTransaction((txApp) => { createDbx(txApp).deleteFrom(POSTS).where(POSTS.id.in(ids.query)).execute(); });`,
+    `${adapters}const remote = sdkRecords(pb); $app.runInTransaction((txApp) => { txApp.save(record); remote.from(POSTS); });`,
+    "const ctx = makeContext($app); $app.runInTransaction((txApp) => { ctx.records.create(POSTS, data); txApp.save(record); });",
+  ],
+  invalid: [
+    {
+      code: `${adapters}const ctx = createContext($app); $app.runInTransaction((txApp) => { ctx.records.create(POSTS, data); txApp.save(record); });`,
+      errors: [{ messageId: "outerAdapter" }],
+    },
+    {
+      code: `${adapters}const ctx = createContext($app); const same = ctx; const { db } = ctx; const records = ctx.records; $app.runInTransaction((txApp) => { service(same, txApp); db.deleteFrom(POSTS).allRows().execute(); records.delete(POSTS, id); });`,
+      errors: [{ messageId: "outerAdapter" }, { messageId: "outerAdapter" }, { messageId: "outerAdapter" }],
+    },
+    {
+      code: `${adapters}routerAdd("POST", "/x", (e) => { const db = createDbx(e.app); const records = createRecords(e.app); e.app.runInTransaction((txApp) => { db.insertInto(POSTS).values(data).execute(); [1].forEach(() => records.create(POSTS, data)); txApp.save(a); }); });`,
+      errors: [{ messageId: "outerAdapter" }, { messageId: "outerAdapter" }],
+    },
+  ],
+});
+
+pbQuerySourceTester.run("no-global-app-in-transaction (JsvmContext parameters)", asRule(noGlobalAppInTransaction), {
+  valid: [],
+  invalid: [
+    {
+      filename: pbQuerySourceFile,
+      code: 'import type { JsvmApp, JsvmContext } from "pb-query/jsvm"; declare const POSTS: never; function f(app: JsvmApp, ctx: JsvmContext, { records }: JsvmContext) { app.runInTransaction(() => { ctx.records.delete(POSTS, "a"); records.delete(POSTS, "b"); }); }',
+      errors: [{ messageId: "outerAdapter" }, { messageId: "outerAdapter" }],
+    },
+  ],
+});
+
+const builders =
+  'import { createContext, createDbx, createRecordSql } from "pb-query/jsvm"; import { select } from "pb-query/sql"; ' +
+  "const ctx = createContext($app); const remove = ctx.db.deleteFrom(POSTS).where(POSTS.id.eq(id)); const rows = ctx.db.select(POSTS.id).from(POSTS); " +
+  "const records = ctx.records.from(POSTS); const native = createRecordSql($app, $dbx).from(POSTS); ";
+const inTransaction = (body: string) => `${builders}$app.runInTransaction((txApp) => { const tx = createContext(txApp); ${body} });`;
+
+jsvmTester.run("no-global-app-in-transaction (pb-query queries built outside)", asRule(noGlobalAppInTransaction), {
+  valid: [
+    { name: ".query as a subquery", code: inTransaction("tx.db.deleteFrom(POSTS).where(POSTS.id.in(rows.query)).execute();") },
+    { name: "a union member", code: inTransaction("tx.db.select(POSTS.id).from(POSTS).union(rows).limit(5).fetch();") },
+    { name: ".compile()", code: inTransaction("log(remove.compile().sql, rows.query.compile());") },
+    { name: "building on it without running it", code: inTransaction("const more = rows.where(POSTS.score.gt(1)); tx.db.deleteFrom(POSTS).where(POSTS.id.in(more.query)).execute();") },
+    { name: "queries of the transaction app", code: inTransaction("const own = tx.db.deleteFrom(POSTS).allRows(); own.execute(); const list = tx.records.from(POSTS); list.fetchAll();") },
+    { name: "a shadowing query of the transaction app", code: inTransaction("const remove = tx.db.deleteFrom(POSTS).allRows(); remove.execute();") },
+    { name: "running it outside the callback", code: `${inTransaction("tx.db.deleteFrom(POSTS).allRows().execute();")} remove.execute(); rows.fetch();` },
+    { name: "a query of the DSL, which has no app", code: inTransaction("const dsl = select(POSTS.id).from(POSTS); dsl.compile();") },
+    { name: "an unrelated object with the same methods", code: `const job = makeJob(); $app.runInTransaction((txApp) => { job.execute(); job.fetch(); txApp.save(record); });` },
+  ],
+  invalid: [
+    { name: "execute()", code: inTransaction("remove.execute();"), errors: [{ messageId: "outerQuery", data: { method: "execute" } }] },
+    ...["fetch", "fetchFirst", "fetchOne"].map((method) => ({
+      name: `${method}() of every adapter`,
+      code: inTransaction(`rows.${method}(); records.${method}(); native.${method}();`),
+      errors: Array.from({ length: 3 }, () => ({ messageId: "outerQuery", data: { method } })),
+    })),
+    {
+      name: "fetchAll() and fetchPage() of the Record adapter",
+      code: inTransaction("records.fetchAll(); records.fetchPage(1, 20);"),
+      errors: [{ messageId: "outerQuery", data: { method: "fetchAll" } }, { messageId: "outerQuery", data: { method: "fetchPage" } }],
+    },
+    {
+      name: "continued inside the callback, through an alias and in a nested function",
+      code: inTransaction("rows.limit(5).fetch(); const more = rows.where(POSTS.score.gt(1)); const same = more; [1].forEach(() => same.fetchFirst());"),
+      errors: [{ messageId: "outerQuery", data: { method: "fetch" } }, { messageId: "outerQuery", data: { method: "fetchFirst" } }],
+    },
+    {
+      name: "a handler's e.app",
+      code: 'import { createDbx } from "pb-query/jsvm"; routerAdd("POST", "/x", (e) => { const query = createDbx(e.app).update(POSTS).set(data).allRows(); e.app.runInTransaction((txApp) => { txApp.save(a); query.execute(); }); });',
+      errors: [{ messageId: "outerQuery", data: { method: "execute" } }],
+    },
+    {
+      name: "once when the adapter itself is the outer one",
+      code: inTransaction("ctx.db.select(POSTS.id).from(POSTS).fetch(); const late = ctx.db.deleteFrom(POSTS).allRows(); late.execute();"),
+      errors: [{ messageId: "outerAdapter" }, { messageId: "outerAdapter" }],
+    },
+  ],
+});
+
+pbQuerySourceTester.run("no-global-app-in-transaction (queries of JsvmContext parameters)", asRule(noGlobalAppInTransaction), {
+  valid: [],
+  invalid: [
+    {
+      filename: pbQuerySourceFile,
+      code: 'import type { JsvmApp, JsvmContext } from "pb-query/jsvm"; declare const POSTS: never; function f(app: JsvmApp, { db }: JsvmContext) { const query = db.deleteFrom(POSTS).allRows(); app.runInTransaction(() => { query.execute(); }); }',
+      errors: [{ messageId: "outerQuery", data: { method: "execute" } }],
     },
   ],
 });

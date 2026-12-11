@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from "vitest";
-import { createDbx, createRecordSql, createRecords, type JsvmApp, type JsvmDb, type JsvmDbApp, type JsvmDbx, type JsvmDbxHelpers, type JsvmRecordSqlApp, type JsvmRecordsApp } from "../src/jsvm.js";
+import { createContext, createDbx, createRecordSql, createRecords, type Dbx, type JsvmApp, type JsvmDb, type JsvmDbApp, type JsvmDbx, type JsvmDbxHelpers, type JsvmRecordSqlApp, type JsvmRecordsApp, type RecordConstructor, type SyncRecords } from "../src/jsvm.js";
 import { count } from "../src/sql.js";
 import { POSTS } from "./record-fixture.js";
 
@@ -27,6 +27,23 @@ describe("JSVM adapter app types", () => {
       createDbx(app, { exp: () => ({}) });
       // @ts-expect-error there is no third argument
       createDbx(app, dbx, { helpers });
+    };
+    void check;
+  });
+
+  it("types createContext as both adapters of an app that satisfies both, with the helpers of both", () => {
+    // Type-only: never executed.
+    const check = (e: { app: JsvmApp }, dbOnly: JsvmDbApp, recordsOnly: JsvmRecordsApp, helpers: Partial<JsvmDbxHelpers> & { Record: RecordConstructor }) => {
+      const ctx = createContext(e.app, { helpers });
+      expectTypeOf(ctx).toEqualTypeOf<{ readonly db: Dbx; readonly records: SyncRecords }>();
+      createContext({ ...dbOnly, ...recordsOnly });
+      e.app.runInTransaction((txApp) => void createContext(txApp).records.create(POSTS, { title: "t" }));
+      // @ts-expect-error the Record adapter needs the Record methods
+      createContext(dbOnly);
+      // @ts-expect-error the SQL adapter needs db()
+      createContext(recordsOnly);
+      // @ts-expect-error the second argument is the options, not $dbx
+      createContext(e.app, dbx);
     };
     void check;
   });

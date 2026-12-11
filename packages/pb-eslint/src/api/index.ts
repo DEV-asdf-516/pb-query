@@ -10,7 +10,7 @@ export type RuleContext = Readonly<TSESLint.RuleContext<string, readonly unknown
 
 export type QueryTarget = "filter" | "sql";
 
-/** pb-query adapters: createDbx, createRecords and createRecordSql of pb-query/jsvm, and createRecords of pb-query/sdk. */
+/** pb-query adapters: createDbx, createRecords, createRecordSql and the two of createContext of pb-query/jsvm, and createRecords of pb-query/sdk. */
 export type PbQueryAdapter = "dbx" | "jsvmRecords" | "recordSql" | "sdkRecords";
 
 export type ApiCall =
@@ -260,8 +260,8 @@ function parameterOf(context: RuleContext, identifier: TSESTree.Identifier): TSE
   return def.name.type === AST_NODE_TYPES.Identifier ? def.name : undefined;
 }
 
-/** Type names of a TypeScript type and of the members of its unions and intersections, with their declaration files. */
-function typeNames(context: RuleContext, param: TSESTree.Identifier): { name: string; file: string }[] | undefined {
+/** Type names of the type of a binding and of the members of its unions and intersections, with their declaration files. */
+function typeNames(context: RuleContext, param: TSESTree.Identifier | TSESTree.ObjectPattern): { name: string; file: string }[] | undefined {
   if (!context.sourceCode.parserServices?.program) return undefined;
   const services = ESLintUtils.getParserServices(context);
   const type = services.getTypeAtLocation(param);
@@ -329,30 +329,114 @@ function isParameterReceiver(context: RuleContext, node: TSESTree.Node, role: Re
   return init !== undefined && isParameterReceiver(context, init, role, depth + 1);
 }
 
-/** The pb-query adapter a factory call creates, from its import of pb-query/jsvm or pb-query/sdk (renamed specifiers included). */
-function adapterFactory(context: RuleContext, call: TSESTree.CallExpression): PbQueryAdapter | undefined {
+/** The module and exported name of an imported function a call runs (renamed specifiers included). */
+function importedCallee(context: RuleContext, call: TSESTree.CallExpression): { source: string; name: string } | undefined {
   const callee = unwrap(call.callee);
   if (callee.type !== AST_NODE_TYPES.Identifier) return undefined;
   const def = variableOf(context, callee)?.defs[0];
   if (def?.type !== "ImportBinding" || def.parent.type !== AST_NODE_TYPES.ImportDeclaration) return undefined;
   const specifier = def.node;
   if (specifier.type !== AST_NODE_TYPES.ImportSpecifier) return undefined;
-  const imported = specifier.imported.type === AST_NODE_TYPES.Identifier ? specifier.imported.name : specifier.imported.value;
-  return PB_QUERY_FACTORIES[String(def.parent.source.value)]?.[imported];
+  const name = specifier.imported.type === AST_NODE_TYPES.Identifier ? specifier.imported.name : specifier.imported.value;
+  return { source: String(def.parent.source.value), name };
 }
 
-/** The adapter behind a pb-query factory call, a method chain on it, or a const alias of either. */
+/** The pb-query adapter a factory call of pb-query/jsvm or pb-query/sdk creates. */
+function adapterFactory(context: RuleContext, call: TSESTree.CallExpression): PbQueryAdapter | undefined {
+  const callee = importedCallee(context, call);
+  return callee === undefined ? undefined : PB_QUERY_FACTORIES[callee.source]?.[callee.name];
+}
+
+function isContextType(context: RuleContext, binding: TSESTree.Identifier | TSESTree.ObjectPattern): boolean {
+  return (typeNames(context, binding) ?? []).some(({ name, file }) => name === "JsvmContext" && PB_QUERY_DECLARATION.test(file));
+}
+
+/** A createContext() call of pb-query/jsvm, a const alias of one, or a parameter typed with the pb-query JsvmContext. */
+function isPbQueryContext(context: RuleContext, node: TSESTree.Node, depth = 0): boolean {
+  const expression = unwrap(node);
+  if (depth > 8) return false;
+  if (expression.type === AST_NODE_TYPES.CallExpression) {
+    const callee = importedCallee(context, expression);
+    return callee?.source === "pb-query/jsvm" && callee.name === "createContext";
+  }
+  if (expression.type !== AST_NODE_TYPES.Identifier) return false;
+  const param = parameterOf(context, expression);
+  if (param !== undefined) return isContextType(context, param);
+  const init = constInit(context, expression);
+  return init !== undefined && isPbQueryContext(context, init, depth + 1);
+}
+
+function contextAdapter(property: string | undefined): PbQueryAdapter | undefined {
+  if (property === "db") return "dbx";
+  return property === "records" ? "jsvmRecords" : undefined;
+}
+
+/** The adapter that destructuring a context binds to this identifier, in a const declaration or a parameter: ({ db: sql }: JsvmContext) => ... */
+function destructuredAdapter(context: RuleContext, identifier: TSESTree.Identifier): PbQueryAdapter | undefined {
+  const variable = variableOf(context, identifier);
+  const def = variable?.defs[0];
+  if (variable === null || variable.defs.length !== 1 || def === undefined) return undefined;
+  if (def.type !== "Parameter" && (def.type !== "Variable" || def.node.parent.kind !== "const")) return undefined;
+  const property = def.name.parent;
+  if (property?.type !== AST_NODE_TYPES.Property || property.parent.type !== AST_NODE_TYPES.ObjectPattern) return undefined;
+  const key = property.computed || property.key.type !== AST_NODE_TYPES.Identifier ? property.key : property.key.name;
+  const adapter = contextAdapter(typeof key === "string" ? key : key.type === AST_NODE_TYPES.Literal ? String(key.value) : undefined);
+  if (adapter === undefined) return undefined;
+  const pattern = property.parent;
+  const isContext = def.type === "Variable" && def.node.id === pattern && def.node.init !== null && isPbQueryContext(context, def.node.init);
+  return isContext || isContextType(context, pattern) ? adapter : undefined;
+}
+
+/** An adapter itself, without a method chain: a factory call, db or records of a context, or a const alias of one. */
+function adapterObject(context: RuleContext, node: TSESTree.Node, depth = 0): PbQueryAdapter | undefined {
+  const expression = unwrap(node);
+  if (depth > 8) return undefined;
+  if (expression.type === AST_NODE_TYPES.CallExpression) return adapterFactory(context, expression);
+  if (expression.type === AST_NODE_TYPES.MemberExpression) {
+    const adapter = contextAdapter(propertyName(expression));
+    return adapter !== undefined && isPbQueryContext(context, expression.object) ? adapter : undefined;
+  }
+  if (expression.type !== AST_NODE_TYPES.Identifier) return undefined;
+  const init = constInit(context, expression);
+  return init === undefined ? destructuredAdapter(context, expression) : adapterObject(context, init, depth + 1);
+}
+
+/** A context or an adapter of pb-query/jsvm, not a query built from one. */
+export function isPbQueryJsvmObject(context: RuleContext, node: TSESTree.Node): boolean {
+  if (isPbQueryContext(context, node)) return true;
+  const adapter = adapterObject(context, node);
+  return adapter !== undefined && adapter !== "sdkRecords";
+}
+
+/** The adapter behind an adapter object, a method chain on it, or a const alias of either. */
 function pbQueryAdapter(context: RuleContext, node: TSESTree.Node, depth = 0): PbQueryAdapter | undefined {
   const expression = unwrap(node);
   if (depth > 32) return undefined;
   if (expression.type === AST_NODE_TYPES.CallExpression) {
     const callee = unwrap(expression.callee);
-    if (callee.type === AST_NODE_TYPES.Identifier) return adapterFactory(context, expression);
-    return callee.type === AST_NODE_TYPES.MemberExpression ? pbQueryAdapter(context, callee.object, depth + 1) : undefined;
+    if (callee.type === AST_NODE_TYPES.MemberExpression) return pbQueryAdapter(context, callee.object, depth + 1);
   }
-  if (expression.type !== AST_NODE_TYPES.Identifier) return undefined;
-  const init = constInit(context, expression);
-  return init === undefined ? undefined : pbQueryAdapter(context, init, depth + 1);
+  const init = expression.type === AST_NODE_TYPES.Identifier ? constInit(context, expression) : undefined;
+  return init === undefined ? adapterObject(context, expression) : pbQueryAdapter(context, init, depth + 1);
+}
+
+/** Does this receiver continue a pb-query query that was built outside the function? A query keeps the app it was built from. */
+export function isQueryBuiltOutside(context: RuleContext, receiver: TSESTree.Node, fn: TSESTree.FunctionLike): boolean {
+  let current: TSESTree.Node | undefined = receiver;
+  for (let depth = 0; current !== undefined && depth < 32; depth++) {
+    const expression = unwrap(current);
+    if (expression.type === AST_NODE_TYPES.CallExpression) {
+      const callee = unwrap(expression.callee);
+      current = callee.type === AST_NODE_TYPES.MemberExpression ? callee.object : undefined;
+      continue;
+    }
+    if (expression.type !== AST_NODE_TYPES.Identifier || isPbQueryJsvmObject(context, expression)) return false;
+    const declared = variableOf(context, expression)?.defs[0]?.name.range[0];
+    if (declared === undefined) return false;
+    if (declared < fn.range[0] || declared > fn.range[1]) return true;
+    current = constInit(context, expression);
+  }
+  return false;
 }
 
 /** Is this expression a dbx query builder: `<app>.db()`, `<app>.recordQuery()` or anything chained or const-bound from it? */

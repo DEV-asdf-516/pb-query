@@ -1,3 +1,5 @@
+export { createContext } from "./adapters/jsvm/context.js";
+export type { JsvmContext } from "./adapters/jsvm/context.js";
 export { createDbx } from "./adapters/jsvm/dbx.js";
 export type {
   Dbx,

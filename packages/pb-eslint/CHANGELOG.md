@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `db` and `records` of `createContext` (`pb-query/jsvm`) are pb-query adapters, through `const` aliases and
+  destructuring, and with type information on function parameters typed `JsvmContext`, destructured ones
+  (`({ db }: JsvmContext) => ...`) included. `no-query-in-loop`, `no-unbounded-query` and `layer-boundaries` report them
+  like `createDbx` and `createRecords`.
+- `no-global-app-in-transaction` reports a `pb-query/jsvm` context or adapter (`createContext`, `createDbx`, `createRecords`,
+  `createRecordSql`) that was created outside the `runInTransaction` callback and is used inside it, and `execute()` and
+  `fetch*()` of a query built outside. Its `.query`, `compile()` and use as a union member are allowed. Code that
+  already did this with `createDbx` or `createRecords` gets new reports.
+
 ## 0.2.0
 
 ### Added

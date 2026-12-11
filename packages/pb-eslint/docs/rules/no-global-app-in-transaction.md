@@ -1,9 +1,15 @@
 # pb/no-global-app-in-transaction
 
-Disallows `$app` or the outer app inside a `runInTransaction` callback.
+Disallows `$app`, the outer app and pb-query adapters of it inside a `runInTransaction` callback.
 
 Inside `app.runInTransaction((txApp) => ...)` only `txApp` runs in the transaction. Using `$app`, or the app the
 transaction was started from, writes outside it: those writes are not rolled back and can deadlock on SQLite.
+
+The same holds for a `pb-query/jsvm` context or adapter (`createContext`, `createDbx`, `createRecords`,
+`createRecordSql`) created outside the callback: any use of it inside is reported, reads included. A query built outside
+keeps the app it was built from, so running it inside (`execute()`, `fetch()`, `fetchFirst()`, `fetchOne()`,
+`fetchAll()`, `fetchPage()`) is reported too, also after more builder calls. Using it without running it is fine: its
+`.query` as a subquery, the query as a union member, and `compile()`.
 
 The pattern from the PocketBase docs, `e.app = txApp` followed by `e.next()`, is allowed: for an
 `e.app.runInTransaction(callback)` in a handler, an assignment `e.app = <the callback's first parameter>` that is a
@@ -32,6 +38,20 @@ $app.runInTransaction((txApp) => {
 ```
 
 ```js
+const ctx = createContext($app);
+$app.runInTransaction((txApp) => {
+  ctx.records.create(POSTS, data); // hangs: this write waits for the transaction
+});
+```
+
+```js
+const remove = createDbx($app).deleteFrom(POSTS).where(POSTS.id.eq(id));
+$app.runInTransaction((txApp) => {
+  remove.execute(); // hangs: the query still runs on $app
+});
+```
+
+```js
 onRecordCreateRequest((e) => {
   e.app.runInTransaction((txApp) => {
     e.app.save(e.record); // before the reassignment: still the outer app
@@ -46,6 +66,7 @@ Correct:
 ```js
 $app.runInTransaction((txApp) => {
   txApp.save(record);
+  createContext(txApp).records.create(POSTS, data);
 });
 
 onRecordCreateRequest((e) => {
@@ -60,5 +81,7 @@ onRecordCreateRequest((e) => {
 
 Transactions are recognised from `runInTransaction` calls on `$app`, `e.app` in handlers, migrate and transaction app
 parameters, parameters recognised through the `pb-eslint` settings or pb-query types, and their const aliases. Apps
-reached through helper functions called inside the callback are not analysed. The reassignment exemption applies only
-to `e.app` receivers and follows source order, except for the loops and nested functions described above.
+reached through helper functions called inside the callback are not analysed. A query is
+followed through `const` bindings of the same file, not when it is a parameter or the result of a helper function. A method
+taken off a query built outside (`const { execute } = remove`) is not followed either, and calling it inside the callback
+still runs the query on the outer app. The reassignment exemption applies only to `e.app` receivers and follows source order, except for the loops and nested functions described above.

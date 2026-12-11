@@ -58,7 +58,7 @@ export default [
 | [no-hook-outer-scope](docs/rules/no-hook-outer-scope.md) | jsvm | Hook/route/cron handlers referencing bindings declared outside the handler (`require` inside the handler is fine) |
 | [no-unsafe-query-interpolation](docs/rules/no-unsafe-query-interpolation.md) | recommended | Non-constant values spliced into filter or SQL text instead of bound parameters |
 | [no-filter-in-sql](docs/rules/no-filter-in-sql.md) | recommended | PocketBase filter expressions or `pb.filter()` results passed as SQL |
-| [no-global-app-in-transaction](docs/rules/no-global-app-in-transaction.md) | recommended | `$app` or the outer app used inside `runInTransaction` instead of the transaction app |
+| [no-global-app-in-transaction](docs/rules/no-global-app-in-transaction.md) | recommended | `$app`, the outer app or a pb-query adapter of it used inside `runInTransaction` instead of the transaction app |
 | [migration-isolation](docs/rules/migration-isolation.md) | migrations | `import`/`require` in the files it is enabled for, except allowed specifiers |
 | [prefer-typed-fields](docs/rules/prefer-typed-fields.md) | strict | String-literal collection and table names in SDK, JSVM and dbx calls |
 | [prefer-query-builder](docs/rules/prefer-query-builder.md) | strict | Raw `newQuery()` SQL the dbx builder could express (UNION, WITH, MATCH, PRAGMA, EXPLAIN allowed by default) |
@@ -86,9 +86,10 @@ objects are not reported. Every rule takes its receivers from the same shared an
     inside a pb-query package (`JsvmApp`, `JsvmDbApp`, `JsvmRecordsApp`, `JsvmRecordSqlApp` for apps, `JsvmDbx` for `$dbx`, `JsvmDb`
     for `app.db()`) or a type named in the settings below;
   - without type information, their name is listed in the settings, or their type annotation names a type listed there.
-- pb-query adapters are recognised from `pb-query/jsvm` (`createDbx`, `createRecords`, `createRecordSql`) and
-  `pb-query/sdk` (`createRecords`) imports, so their terminals (`fetch`, `fetchFirst`, `fetchOne`, `fetchAll`,
-  `fetchPage`, `getOne`, `execute`, `create`, `update`, `delete`) count as reads and writes in `no-query-in-loop`,
+- pb-query adapters are recognised from `pb-query/jsvm` (`createDbx`, `createRecords`, `createRecordSql`, and `db` and
+  `records` of a `createContext` result, through `const` aliases and destructuring) and `pb-query/sdk` (`createRecords`)
+  imports, and with type information from function parameters typed `JsvmContext` (`(ctx: JsvmContext)` and
+  `({ db }: JsvmContext)`), so their terminals (`fetch`, `fetchFirst`, `fetchOne`, `fetchAll`, `fetchPage`, `getOne`, `execute`, `create`, `update`, `delete`) count as reads and writes in `no-query-in-loop`,
   `no-unbounded-query` and `layer-boundaries`.
 
 Settings (all optional; nothing is configured by default):

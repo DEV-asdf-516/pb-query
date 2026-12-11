@@ -26,6 +26,13 @@
 
   `createRecordSql(app, dbx)` and `dbxExp(dbx, ...)` still take `dbx`.
 
+### Added
+
+- `createContext(app, { helpers }?)` in `pb-query/jsvm` returns `{ db, records }`, the `createDbx` and `createRecords`
+  adapters of one app, to create once per request and pass to services and repositories. Inside `runInTransaction`
+  create another one from `txApp`; a write through the outer one hangs the request there. Nothing is cached or shared
+  between calls. The type is `JsvmContext`.
+
 ## 0.2.1
 
 ### Added

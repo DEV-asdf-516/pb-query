@@ -20,7 +20,7 @@ npm install pb-query
 | `pb-query/filter` | Record filter builder and compiler: `recordQuery`, `path`, `via`, `filter` tag, `compileFilter`, `compileRecordQuery` |
 | `pb-query/sql` | SQL builder and compiler: `select`, `selectDistinct`, aggregates, `fn.*`, `add`/`sub`/`mul`/`div`/`neg`, `caseWhen`, subqueries, derived tables, `jsonRows`, `keyset`, `sql` tag |
 | `pb-query/sdk` | `createRecords(pb)`: async Record API adapter over your JS SDK client |
-| `pb-query/jsvm` | `createRecords(app)`, `createDbx(app)`, `createRecordSql(app, $dbx)` and `dbxExp(...)`: synchronous adapters for server hooks |
+| `pb-query/jsvm` | `createRecords(app)`, `createDbx(app)`, `createContext(app)`, `createRecordSql(app, $dbx)` and `dbxExp(...)`: synchronous adapters for server hooks |
 | `pb-query/codegen` | Node-only `generateSchemaModule` / `checkSchemaModule` / `normalizeSchema` |
 | `pb-query` (bin) | CLI: `pb-query generate` / `pb-query check` / `pb-query normalize` |
 
@@ -207,6 +207,30 @@ routerAdd("GET", "/api/report", (e) => {
   globals they use (`DynamicModel`, `arrayOf`, `nullString`, `nullInt`, `nullFloat`, `nullBool`, `Record`). An
   injected helper wins; otherwise the global is looked up when a query runs, and a missing one throws
   `PbQueryError`. Node unit tests can run the adapters on a fake app with injected helpers and no global stubs.
+
+### One context per request
+
+`createContext(app)` returns both adapters of an app, so services and repositories take one argument:
+
+```ts
+import { createContext, type JsvmApp, type JsvmContext } from "pb-query/jsvm";
+
+const teamTitles = (ctx: JsvmContext) => ctx.db.select(TEAMS.title).from(TEAMS).limit(20).fetch();
+
+export function addTeam(app: JsvmApp, title: string) {
+  app.runInTransaction((txApp) => {
+    const tx = createContext(txApp);
+    tx.records.create(TEAMS, { title });
+    tx.db.deleteFrom(TEAMS).where(TEAMS.title.eq("draft")).execute();
+  });
+  return teamTitles(createContext(app));
+}
+```
+
+- Create it in the handler from `e.app` and pass it on. Do not keep one at module level: it belongs to that app.
+- Inside `runInTransaction` create a new one from `txApp` and pass that. Never write through a context of the outer app
+  there: the write waits for the transaction that is waiting for it, and the request hangs (measured on PocketBase 0.40.6).
+- `{ helpers }` takes the helpers of both adapters. `createRecordSql` is not included, because it needs `$dbx`.
 
 ### Record API adapter (plain objects)
 

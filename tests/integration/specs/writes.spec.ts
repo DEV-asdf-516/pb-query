@@ -102,6 +102,17 @@ describe("Record writes, guarded SQL writes and transactions on PocketBase 0.40.
       expect(await route(bundler, "transaction", `${bundler}-tx`)).toEqual({ inside: 3, after: 0, rolledBack: true });
     });
 
+    it("keeps the contexts of parallel requests apart and rolls back only what was written through the txApp context", async () => {
+      const ids = Array.from({ length: 8 }, (_, i) => `${bundler}-ctx${i}`);
+      const results = await Promise.all(ids.map(async (id) => ({ kept: await route(bundler, "context", `${id}-kept`), undone: await route(bundler, "context-transaction", `${id}-undone`) })));
+      expect(results).toEqual(
+        ids.map((id) => ({
+          kept: { titles: [`${id}-kept-record`, `${id}-kept-renamed`], read: { title: `${id}-kept-record` } },
+          undone: { inside: [`${id}-undone-record`, `${id}-undone-sql`], outside: [], after: [], rolledBack: true },
+        })),
+      );
+    });
+
     it("runs protected and all-row writes after the explicit opt-ins", async () => {
       const level = bundler === "esbuild" ? "41" : "42";
       expect(await route(bundler, "opt-in", level)).toEqual({ level: Number(level), teams: 0 });
