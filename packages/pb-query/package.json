@@ -1,6 +1,6 @@
 {
   "name": "pb-query",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Schema-driven type-safe query DSL for the PocketBase Record API and server SQLite/dbx.",
   "license": "MIT",
   "repository": {

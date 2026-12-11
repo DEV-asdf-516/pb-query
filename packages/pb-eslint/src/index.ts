@@ -62,7 +62,7 @@ export interface PbEslintPlugin {
 const enable = (names: readonly string[]): NonNullable<FlatConfig["rules"]> => Object.fromEntries(names.map((name) => [`pb/${name}`, "error" as const]));
 
 const plugin: PbEslintPlugin = {
-  meta: { name: "pb-eslint", version: "0.1.0" },
+  meta: { name: "pb-eslint", version: "0.2.0" },
   rules,
   configs: {
     recommended: [],

@@ -1,6 +1,6 @@
 {
   "name": "pb-eslint",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "ESLint rules for PocketBase runtime constraints and query safety.",
   "license": "MIT",
   "repository": {
