@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `pb-query/sdk` exports `SdkCreateOf<C>` and `SdkUpdateOf<C>`. `records.create` and `records.update` take them as
+  `data`, so file fields accept `File` and `Blob` uploads: `string | Blob` for a single file field and
+  `(string | Blob)[]` for a multi file field. The PocketBase JS SDK sends such a body as multipart. `CreateOf` and
+  `UpdateOf` take an optional third `Upload` type argument (default `never`, so their meaning is unchanged). Results
+  and reads still hold stored file names, and JSVM payloads still exclude file fields. SDK code that uses these types
+  needs the DOM lib or `@types/node` for `Blob`.
+
 ## 0.3.0
 
 ### Breaking

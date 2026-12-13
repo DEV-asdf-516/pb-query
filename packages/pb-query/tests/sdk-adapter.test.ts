@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { NoRowsError, PbQueryError, TooManyRowsError } from "../src/index.js";
 import { createRecords, type SdkClient, type SdkListOptions, type SdkListResult, type SdkOneOptions } from "../src/sdk.js";
 import { POSTS } from "./record-fixture.js";
+import { POSTS as FILE_POSTS } from "./schema-fixture.js";
 
 function stubClient(items: unknown[], failure?: Error) {
   const calls: unknown[][] = [];
@@ -32,6 +33,7 @@ function stubClient(items: unknown[], failure?: Error) {
       },
       update: async (id: string, body: Record<string, unknown>) => {
         calls.push(["update", name, id, body]);
+        if (failure) throw failure;
         return { id, ...body };
       },
       delete: async (id: string) => {
@@ -178,5 +180,52 @@ describe("createRecords (SDK)", () => {
     ]);
     const failure = new Error("validation_required");
     await expect(createRecords(stubClient([], failure).pb).create(POSTS, { title: "t" })).rejects.toBe(failure);
+  });
+
+  it("passes File and Blob values to the native create and update by reference", async () => {
+    const { pb, calls } = stubClient([]);
+    const records = createRecords(pb);
+    const file = new File(["cover"], "cover.png", { type: "image/png" });
+    const blob = new Blob(["note"], { type: "text/plain" });
+    const attachments = ["old.txt", file, blob];
+    const createData = { title: "t", published: true, cover: file, attachments };
+    const updateData = { cover: blob, attachments: [blob, "kept.txt", file] };
+    await records.create(FILE_POSTS, createData, { extra: { reason: "import" } });
+    await records.update(FILE_POSTS, "p1", updateData, { extra: { reason: "fix" } });
+
+    expect(calls.map((call) => call.slice(0, -1))).toEqual([
+      ["create", "posts"],
+      ["update", "posts", "p1"],
+    ]);
+    const [created, updated] = calls.map((call) => call[call.length - 1] as Record<string, unknown>);
+    expect(created).toEqual({ title: "t", published: true, cover: file, attachments, reason: "import" });
+    expect(created?.cover).toBe(file);
+    expect(created?.attachments).toBe(attachments);
+    expect(attachments[1]).toBe(file);
+    expect(attachments[2]).toBe(blob);
+    expect(updated).toEqual({ cover: blob, attachments: [blob, "kept.txt", file], reason: "fix" });
+    expect(updated?.cover).toBe(blob);
+    expect(updated?.attachments).toBe(updateData.attachments);
+    expect((updated?.attachments as unknown[])[0]).toBe(blob);
+    expect((updated?.attachments as unknown[])[2]).toBe(file);
+
+    expect(createData).toEqual({ title: "t", published: true, cover: file, attachments: ["old.txt", file, blob] });
+    expect(createData.attachments).toBe(attachments);
+    expect(updateData).toEqual({ cover: blob, attachments: [blob, "kept.txt", file] });
+    expect(created).not.toBe(createData);
+    expect(updated).not.toBe(updateData);
+  });
+
+  it("rejects conflicting extra keys and propagates SDK errors on file writes", async () => {
+    const { pb, calls } = stubClient([]);
+    const file = new File(["cover"], "cover.png");
+    expect(() => createRecords(pb).create(FILE_POSTS, { title: "t", cover: file }, { extra: { title: "x" } as never })).toThrow(PbQueryError);
+    expect(() => createRecords(pb).update(FILE_POSTS, "p1", { cover: file }, { extra: { id: "forced" } as never })).toThrow(PbQueryError);
+    expect(calls).toHaveLength(0);
+
+    const failure = Object.assign(new Error("Failed to create record."), { status: 400 });
+    const failing = createRecords(stubClient([], failure).pb);
+    await expect(failing.create(FILE_POSTS, { title: "t", cover: file })).rejects.toBe(failure);
+    await expect(failing.update(FILE_POSTS, "p1", { attachments: [file] })).rejects.toBe(failure);
   });
 });

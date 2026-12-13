@@ -155,6 +155,40 @@ const commented = await records.from(POSTS).where(via(COMMENTS.post, COMMENTS.me
   `records.delete(POSTS, id)` call the SDK's `create`/`update`/`delete`, so validation, hooks and API rules apply.
   `options.extra` sends request-only body fields that your hooks read (for example `{ extra: { baseRevision } }`);
   a key that is a field of the collection or `id` is a type error and a runtime `PbQueryError` (pass it in `data`).
+- File uploads: `create` takes `SdkCreateOf<C>` and `update` takes `SdkUpdateOf<C>`, both from `pb-query/sdk`. In
+  these types a single file field takes `string | Blob` and a multi file field takes `(string | Blob)[]`. `File` is a
+  `Blob`, so both work. A string is the name of a file the record already stores; a `File` or `Blob` uploads a new
+  file. pb-query passes the values to the SDK as they are, and the PocketBase JS SDK sends a body that contains a
+  `File` or `Blob` as multipart. Results (`ReadOf<C>`) and reads hold the stored file names: `string` for a single
+  field and `string[]` for a multi field. `CreateOf<C>` and `UpdateOf<C>` keep string file names only.
+
+  ```ts
+  import { createRecords, type SdkCreateOf, type SdkUpdateOf } from "pb-query/sdk";
+
+  // cover is a single file field, attachments a multi file field.
+  const data: SdkCreateOf<typeof POSTS> = { title: "Release", cover: coverFile, attachments: [pdfFile, new Blob([bytes])] };
+  const post = await records.create(POSTS, data); // post.cover: string, post.attachments: string[]
+
+  await records.update(POSTS, post.id, { cover: new Blob([bytes], { type: "image/png" }) });
+  const keepFirst: SdkUpdateOf<typeof POSTS> = { attachments: [post.attachments[0]!, extraFile] };
+  await records.update(POSTS, post.id, keepFirst);
+  ```
+
+  Server behaviour, checked against the native SDK with the same payload on PocketBase 0.40.6 and JS SDK 0.29.0:
+
+  - New uploads replace the field's files; the replaced files are no longer served.
+  - An update with names only keeps exactly the listed names, in the listed order, and removes the rest.
+  - A mixed array keeps the listed existing names and stores them before the new uploads, wherever they appear in
+    the payload. Unlisted existing files are removed.
+  - `""` clears a single file field and `[]` clears a multi file field. An update without the field keeps its files.
+  - A stored name is the original name with `_` and ten random characters before the extension. A `Blob` without a
+    name is stored as `blob_…` with the extension of its detected type.
+  - Validation errors such as a missing required file or more files than the field allows reject with the same
+    `ClientResponseError` as the native SDK.
+
+  Other combinations and versions are not verified. The modifier keys `field+`, `+field` and `field-` are not typed.
+  `Blob` and `File` are global types: compile SDK code with the DOM lib or `@types/node`, as the `pocketbase`
+  package's own declarations require. JSVM and SQL code need neither.
 
 ### Back-relation expand
 
@@ -242,7 +276,9 @@ export function addTeam(app: JsvmApp, title: string) {
 - `update(C, id, data)` reads the record with `findRecordById` and saves it. `update(C, record, data)` saves a Record
   you already hold (`e.record`, `e.auth`, a `createRecordSql` result) without reading it again. It throws
   `PbQueryError` before `set`/`save` when the record's collection is not `C`, then runs `app.save` with validation and
-  hooks on the app you passed (`txApp` inside a transaction). File fields stay excluded from writes.
+  hooks on the app you passed (`txApp` inside a transaction). File fields stay excluded from writes:
+  `JsvmCreateOf<C>` and `JsvmUpdateOf<C>` have no file keys, and file uploads and the modifier keys `field+`,
+  `+field` and `field-` are not supported in JSVM.
 - `create` and `update` take an optional last argument `{ returning }` that chooses the result. The save itself is the
   same in every mode: same `set` calls, one `app.save`, same validation, hooks, SQL and rollback.
 

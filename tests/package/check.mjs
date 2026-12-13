@@ -13,6 +13,8 @@ const schemaFixture = join(root, "packages/pb-query/tests/fixtures/pb_schema.jso
 const toolVersion = (name) => JSON.parse(readFileSync(join(root, "node_modules", name, "package.json"), "utf8")).version;
 const TOOLS = ["typescript", "esbuild", "eslint"].map((name) => `${name}@${toolVersion(name)}`);
 const [TYPESCRIPT, ESBUILD, ESLINT] = TOOLS;
+const TYPES_NODE = `@types/node@${toolVersion("@types/node")}`;
+const PB_QUERY_EXPORTS = [".", "./filter", "./sql", "./sdk", "./jsvm", "./codegen"];
 
 const EXPECTED_ESLINT_HITS = [
   "pb/no-hook-outer-scope:outerReference",
@@ -79,7 +81,25 @@ function checkPbQuery(dir) {
   assert.equal(readFileSync(join(dir, "normalized.json"), "utf8"), readFileSync(join(dir, "pb_schema.json"), "utf8"), "pb-query normalize is byte-identical");
 
   // Types: the examples and the generated module typecheck against the published declarations, then run.
-  run(bin(dir, "tsc"), ["-p", "tsconfig.json"], dir);
+  // The JSVM and common program has no DOM or Node globals, so no SDK declaration, @types/node or lib.dom may reach it.
+  const jsvmFiles = run(bin(dir, "tsc"), ["-p", "tsconfig.json", "--listFiles"], dir).stdout.split("\n").map((line) => line.trim().replaceAll("\\", "/"));
+  assert.ok(jsvmFiles.some((file) => file.endsWith("node_modules/pb-query/dist/jsvm.d.ts")), "JSVM and common program loads pb-query/jsvm");
+  for (const file of jsvmFiles) {
+    assert.ok(
+      !file.includes("node_modules/pb-query/dist/adapters/sdk/") && !file.includes("node_modules/@types/node/") && !/\/lib\.dom[.\w]*\.d\.ts$/.test(file),
+      `JSVM and common program loads ${file}`,
+    );
+  }
+  // SDK consumers bring Blob and File from the DOM lib (browser) or @types/node (Node).
+  run(bin(dir, "tsc"), ["-p", "tsconfig.browser.json"], dir);
+  run(bin(dir, "tsc"), ["-p", "tsconfig.node.json"], dir);
+  for (const declaration of ["dist/sdk.d.ts", "dist/adapters/sdk/records.d.ts"]) {
+    const text = readFileSync(join(dir, "node_modules/pb-query", declaration), "utf8");
+    assert.ok(!/^\/\/\/\s*<reference/m.test(text), `${declaration} carries a reference directive`);
+  }
+  const manifest = JSON.parse(readFileSync(join(dir, "node_modules/pb-query/package.json"), "utf8"));
+  assert.deepEqual(manifest.dependencies ?? {}, {}, "pb-query has no runtime dependencies");
+  assert.deepEqual(Object.keys(manifest.exports), PB_QUERY_EXPORTS, "pb-query exports map");
   run("node", [join(dir, "build/src/main.js")], dir);
   for (const entry of ["pb-query", "pb-query/filter", "pb-query/sql", "pb-query/sdk", "pb-query/jsvm", "pb-query/codegen"]) {
     run("node", ["--input-type=module", "-e", `const m = await import(${JSON.stringify(entry)}); if (Object.keys(m).length === 0) process.exit(1);`], dir);
@@ -131,7 +151,7 @@ try {
   assert.ok(pbEslint.files.includes("dist/index.js") && pbEslint.files.includes("dist/index.d.ts"), "pb-eslint tarball lacks dist");
   assert.ok(pbEslint.files.some((file) => file.startsWith("docs/rules/")), "pb-eslint tarball lacks rule docs");
 
-  const queryOnly = newProject(work, "query-only", [pbQuery.tarball, TYPESCRIPT, ESBUILD]);
+  const queryOnly = newProject(work, "query-only", [pbQuery.tarball, TYPESCRIPT, ESBUILD, TYPES_NODE]);
   assert.ok(!existsSync(join(queryOnly, "node_modules/pb-eslint")) && !existsSync(join(queryOnly, "node_modules/eslint")), "pb-query pulls in no lint code");
   checkPbQuery(queryOnly);
 
@@ -139,7 +159,7 @@ try {
   assert.ok(!existsSync(join(eslintOnly, "node_modules/pb-query")), "pb-eslint pulls in no pb-query");
   checkPbEslint(eslintOnly);
 
-  const both = newProject(work, "both", [pbQuery.tarball, pbEslint.tarball, ...TOOLS]);
+  const both = newProject(work, "both", [pbQuery.tarball, pbEslint.tarball, ...TOOLS, TYPES_NODE]);
   checkPbQuery(both);
   checkPbEslint(both);
   npm(["uninstall", "pb-query"], both);

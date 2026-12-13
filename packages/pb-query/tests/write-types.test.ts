@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from "vitest";
 import { collection, f } from "../src/index.js";
-import { createDbx, createRecords as createJsvmRecords, type JsvmApp, type JsvmReturning, type JsvmWritableRecord, type JsvmWriteOptions } from "../src/jsvm.js";
+import { createDbx, createRecords as createJsvmRecords, type JsvmApp, type JsvmCreateOf, type JsvmUpdateOf, type JsvmReturning, type JsvmWritableRecord, type JsvmWriteOptions } from "../src/jsvm.js";
 import { createRecords, type CreateOf, type ReadOf, type SdkClient, type UpdateOf } from "../src/sdk.js";
 import { DAILY_TOTALS, MEMBERS, POSTS } from "./schema-fixture.js";
 
@@ -138,5 +138,40 @@ describe("write types", () => {
       createDbx(app).insertInto(POSTS).values({ title: "t" }).where(POSTS.id.eq("x"));
     };
     void invalid;
+  });
+
+  it("keeps write and read types of file fields when no upload type is given", () => {
+    expectTypeOf<CreateOf<typeof ACCOUNTS, never, never>>().toEqualTypeOf<CreateOf<typeof ACCOUNTS>>();
+    expectTypeOf<CreateOf<typeof MEMBERS, never, never>>().toEqualTypeOf<{
+      nickname: string;
+      id?: string;
+      email?: string;
+      password?: string;
+      level?: number;
+    }>();
+    expectTypeOf<UpdateOf<typeof MEMBERS>>().toEqualTypeOf<{ email?: string; password?: string; nickname?: string; level?: number }>();
+    expectTypeOf<UpdateOf<typeof MEMBERS, never, never>>().toEqualTypeOf<UpdateOf<typeof MEMBERS>>();
+    expectTypeOf<CreateOf<typeof POSTS>>().toHaveProperty("cover").toEqualTypeOf<string | undefined>();
+    expectTypeOf<CreateOf<typeof POSTS, never, never>>().toHaveProperty("attachments").toEqualTypeOf<string[] | undefined>();
+    expectTypeOf<UpdateOf<typeof POSTS>>().toHaveProperty("cover").toEqualTypeOf<string | undefined>();
+    expectTypeOf<UpdateOf<typeof POSTS, never, never>>().toHaveProperty("attachments").toEqualTypeOf<string[] | undefined>();
+    expectTypeOf<CreateOf<typeof POSTS, never, never>>().toEqualTypeOf<CreateOf<typeof POSTS>>();
+    expectTypeOf<UpdateOf<typeof POSTS, never, never>>().toEqualTypeOf<UpdateOf<typeof POSTS>>();
+    expectTypeOf<keyof JsvmCreateOf<typeof POSTS>>().toEqualTypeOf<Exclude<keyof CreateOf<typeof POSTS>, "cover" | "attachments">>();
+    expectTypeOf<keyof JsvmUpdateOf<typeof POSTS>>().toEqualTypeOf<Exclude<keyof UpdateOf<typeof POSTS>, "cover" | "attachments">>();
+    expectTypeOf<ReadOf<typeof POSTS>>().toHaveProperty("cover").toEqualTypeOf<string>();
+    expectTypeOf<ReadOf<typeof POSTS>>().toHaveProperty("attachments").toEqualTypeOf<string[]>();
+    // Type-only: never executed.
+    const check = async (file: File) => {
+      const created = await createRecords(pb).create(POSTS, { title: "t", cover: file });
+      const updated = await createRecords(pb).update(POSTS, "p1", { attachments: [file] });
+      expectTypeOf(created.cover).toEqualTypeOf<string>();
+      expectTypeOf(updated.attachments).toEqualTypeOf<string[]>();
+      // @ts-expect-error JSVM payloads exclude file fields
+      createJsvmRecords(app).create(POSTS, { title: "t", cover: "a.png" });
+      // @ts-expect-error JSVM payloads exclude file fields
+      createJsvmRecords(app).update(POSTS, "p1", { attachments: ["a.png"] });
+    };
+    void check;
   });
 });

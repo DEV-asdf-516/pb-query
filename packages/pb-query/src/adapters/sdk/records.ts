@@ -16,6 +16,11 @@ import type { CreateOf, ReadOf, UpdateOf, WritableCollection } from "../../dsl/r
 import type { AnyRecordCollection } from "../../schema/tables.js";
 import { META } from "../../schema/tables.js";
 
+/** SDK create payload: file fields also take Blob (and File) uploads; the PocketBase JS SDK turns them into multipart. */
+export type SdkCreateOf<C> = CreateOf<C, never, Blob>;
+/** SDK update payload: file fields also take Blob (and File) uploads; the PocketBase JS SDK turns them into multipart. */
+export type SdkUpdateOf<C> = UpdateOf<C, never, Blob>;
+
 export interface SdkListOptions {
   filter?: string;
   sort?: string;
@@ -88,13 +93,13 @@ export interface AsyncRecords {
   from<C extends AnyRecordCollection>(collection: C): AsyncRecordQuery<C, undefined, unknown>;
   create<C extends WritableCollection, const X extends Record<string, unknown> = Record<never, never>>(
     collection: C,
-    data: CreateOf<C>,
+    data: SdkCreateOf<C>,
     options?: SdkWriteOptions<ExtraFields<C, X>>,
   ): Promise<ReadOf<C>>;
   update<C extends WritableCollection, const X extends Record<string, unknown> = Record<never, never>>(
     collection: C,
     id: string,
-    data: UpdateOf<C>,
+    data: SdkUpdateOf<C>,
     options?: SdkWriteOptions<ExtraFields<C, X>>,
   ): Promise<ReadOf<C>>;
   delete<C extends WritableCollection>(collection: C, id: string): Promise<void>;

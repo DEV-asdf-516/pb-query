@@ -13,5 +13,6 @@
     "rootDir": ".",
     "outDir": "build"
   },
-  "include": ["src", "generated"]
+  "include": ["src", "generated"],
+  "exclude": ["src/sdk.ts"]
 }
