@@ -1,5 +1,45 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `pb-query/sql` expresses SQLite collation, GLOB, FTS5 MATCH and unary plus natively:
+  - `collate(x, "BINARY" | "NOCASE" | "RTRIM")` renders `(x COLLATE NAME)` and keeps the type of `x`. The types
+    `Collation`, `CollateNode` and `UnaryPlusNode` are exported.
+  - `glob(x, pattern)` and `notGlob(x, pattern)` render `x [NOT ]GLOB pattern`.
+  - `match(T, query)` and `match(T.column, query)` run FTS5 `MATCH` on a `table()` declaration (aliases included); a
+    table target renders through the hidden column named after the table. The query is bound unchanged.
+  - `unaryPlus(x)` renders `(+x)`, which drops the column affinity and keeps SQLite from using an index on `x`.
+- Every SQL expression, collated ones included, has `in`/`notIn` (list or single-column subquery) and
+  `between`/`notBetween`. Text, number and date fields have SQL-only `between`/`notBetween`. `BETWEEN` renders as
+  one native `BETWEEN`; an empty `in`/`notIn` list keeps its existing meaning.
+- `pb-query/jsvm` `dbxExp(dbx, [T1, T2, ...], condition, prefix)` compiles a condition over a joined scope, for native
+  queries that join another table (for example an FTS5 table) to a Record query.
+
+### Fixed
+
+- Record API sorts (`RecordQuery`, the SDK and JSVM Record adapters) took any sort, and an expression sort was sent as
+  the expression node's name. They now take field sorts only, as `createRecordSql` already did: an expression sort is a
+  type error and throws `PbQueryError` at runtime.
+- An untyped `` sql<T>`...` `` with a non-string `T` scans as text, so it could not be aliased into a select list, but
+  wrapping it in `collate`, `unaryPlus`, `min`, `max`, `fn.coalesce`, `fn.nullif` or `caseWhen` lifted that restriction
+  and selected a string typed as `T`. Those wrappers now keep it: `.as()` on them is a type error. Use the typed tags
+  (`sql.int`, `sql.real`, `sql.bool`, `sql.text`) to select a raw expression. WHERE, ORDER BY and GROUP BY use is
+  unchanged.
+- `path()` and `via()` fields (Record API filter names) were accepted as SQL operands and compiled to a column that does
+  not exist. SQL expression functions (`collate`, `unaryPlus`, `glob`, `match`, `fn.*`, aggregates, `caseWhen`) reject
+  them as a type error, and compiling one in SQL, `match()` and `createRecordSql` `orderBy()` throw `PbQueryError`.
+
+### Changed
+
+- SQL expressions, conditions, `` sql`...` `` and `caseWhen()` keep their methods on a shared prototype instead of
+  allocating a closure per method for every object, which cuts what building a query allocates (in the PocketBase JSVM,
+  the joined-scope `dbxExp` FTS fixture goes from about 72 KB to about 50 KB per operation). The objects stay frozen and
+  a method taken off one (destructured or passed as a callback) still works and reading a method twice gives the same
+  function, but the methods are no longer own properties: a spread, `Object.keys()` or `Object.assign()` copy of an
+  expression or condition keeps `node` only, so call the methods on the original object.
+
 ## 0.4.0
 
 ### Added

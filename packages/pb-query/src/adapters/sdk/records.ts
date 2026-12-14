@@ -1,7 +1,7 @@
 import { NoRowsError, PbQueryError, TooManyRowsError } from "../../ast/errors.js";
 import { compileRecordQuery } from "../../compiler/record.js";
 import type { RecordCondition } from "../../dsl/conditions.js";
-import type { Sort } from "../../dsl/field.js";
+import type { FieldSorts, Sort } from "../../dsl/field.js";
 import {
   recordQuery,
   type AliasOf,
@@ -77,7 +77,7 @@ export interface AsyncRecordQuery<C extends AnyRecordCollection, S extends reado
     relation: ExpandRelation<C, F>,
     options?: ExpandOptions<F, X>,
   ): AsyncRecordQuery<C, S, E & ExpandOf<F, X>>;
-  orderBy(...sorts: Sort<AliasOf<C>>[]): AsyncRecordQuery<C, S, E>;
+  orderBy<const O extends readonly Sort<AliasOf<C>>[]>(...sorts: O & FieldSorts<O>): AsyncRecordQuery<C, S, E>;
   fetchPage(page: number, perPage: number, options?: SdkPageOptions): Promise<SdkListResult<Item<C, S, E>>>;
   /** The record by id with the query's fields and expand; queries with where() or orderBy() are rejected. */
   getOne(id: string): Promise<Item<C, S, E>>;

@@ -49,8 +49,21 @@ const ADDED_FOR_RECORDS = [
   "record-sql-1~chain",
   "record-sql-1~prebuilt",
 ];
+/** Added after the Record work, for the SQLite syntax builders (collate, glob, match, unaryPlus, between). */
+const ADDED_FOR_SQLITE_SYNTAX = [
+  "sx-handle-eq",
+  "sx-handle-in",
+  "sx-handle-range",
+  "sx-search-fts",
+  "sx-search-fts-records",
+  "sx-search-kind",
+  "sx-search-kind-title",
+  "sx-search-level",
+  "sx-search-prefix",
+  "sx-search-contains",
+];
 /** Not read from select-final.json: a fixture missing there must fail the checks below. */
-const SELECT_FIXTURES = FIXTURE_IDS.filter((fixture) => !ADDED_FOR_RECORDS.includes(fixture));
+const SELECT_FIXTURES = FIXTURE_IDS.filter((fixture) => !ADDED_FOR_RECORDS.includes(fixture) && !ADDED_FOR_SQLITE_SYNTAX.includes(fixture));
 const FINAL_V2_FIXTURES = SELECT_FIXTURES.filter((fixture) => !ADDED_AFTER_FINAL_V2.includes(fixture) && !ADDED_FOR_SELECT.includes(fixture));
 const FINAL_FIXTURES = FINAL_V2_FIXTURES.filter((fixture) => !ADDED_FOR_PROTOCOL_2.includes(fixture));
 const CANDIDATE_FIXTURES = FINAL_FIXTURES.filter((fixture) => !ADDED_FOR_FINAL.includes(fixture));

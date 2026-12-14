@@ -104,6 +104,32 @@ function checkPbQuery(dir) {
   for (const entry of ["pb-query", "pb-query/filter", "pb-query/sql", "pb-query/sdk", "pb-query/jsvm", "pb-query/codegen"]) {
     run("node", ["--input-type=module", "-e", `const m = await import(${JSON.stringify(entry)}); if (Object.keys(m).length === 0) process.exit(1);`], dir);
   }
+  const sqlBuilders = ["collate", "glob", "notGlob", "match", "unaryPlus"];
+  const builderTypes = run(
+    "node",
+    ["--input-type=module", "-e", `const m = await import("pb-query/sql"); process.stdout.write(JSON.stringify(${JSON.stringify(sqlBuilders)}.map((name) => typeof m[name])));`],
+    dir,
+  ).stdout;
+  assert.deepEqual(JSON.parse(builderTypes), sqlBuilders.map(() => "function"), "pb-query/sql exports the SQLite syntax builders");
+
+  // The built declarations export the SQLite syntax node and collation types.
+  writeFileSync(
+    join(dir, "sql-types.ts"),
+    [
+      'import { collate, unaryPlus, type Collation, type CollateNode, type UnaryPlusNode } from "pb-query/sql";',
+      'import { f, table } from "pb-query";',
+      'const T = table("t", { name: f.text() });',
+      'export const collation: Collation = "NOCASE";',
+      'export const collated: CollateNode = collate(T.name, collation).node as CollateNode;',
+      'export const plus: UnaryPlusNode = unaryPlus(T.name).node as UnaryPlusNode;',
+      "",
+    ].join("\n"),
+  );
+  writeFileSync(
+    join(dir, "tsconfig.sql-types.json"),
+    `${JSON.stringify({ extends: "./tsconfig.json", compilerOptions: { noEmit: true }, include: ["sql-types.ts"], exclude: [] }, null, 2)}\n`,
+  );
+  run(bin(dir, "tsc"), ["-p", "tsconfig.sql-types.json"], dir);
 
   // The JSVM bundle pulls in no codegen, CLI, Node built-in or ESLint code.
   run(

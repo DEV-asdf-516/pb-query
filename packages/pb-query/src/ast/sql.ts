@@ -65,6 +65,19 @@ export interface NegNode {
   readonly operand: ExprNode | ValueNode;
 }
 
+export type Collation = "BINARY" | "NOCASE" | "RTRIM";
+
+export interface CollateNode {
+  readonly kind: "collate";
+  readonly expr: ExprNode;
+  readonly collation: Collation;
+}
+
+export interface UnaryPlusNode {
+  readonly kind: "unaryPlus";
+  readonly operand: ExprNode;
+}
+
 export interface CaseBranch {
   readonly when: SqlConditionNode;
   readonly then: ExprNode | ValueNode;
@@ -76,7 +89,7 @@ export interface CaseNode {
   readonly else?: ExprNode | ValueNode;
 }
 
-export type ExprNode = FieldNode | AggNode | FnNode | ScalarNode | RawNode | ArithNode | NegNode | CaseNode;
+export type ExprNode = FieldNode | AggNode | FnNode | ScalarNode | RawNode | ArithNode | NegNode | CaseNode | CollateNode | UnaryPlusNode;
 
 export interface ExprAliasNode {
   readonly kind: "exprAlias";
@@ -118,8 +131,58 @@ export interface InJsonNode {
   readonly json: string;
 }
 
+export interface ExprInNode {
+  readonly kind: "exprIn";
+  readonly negated: boolean;
+  readonly expr: ExprNode;
+  readonly values: readonly Scalar[];
+}
+
+export interface ExprInQueryNode {
+  readonly kind: "exprInQuery";
+  readonly negated: boolean;
+  readonly expr: ExprNode;
+  readonly query: SqlQueryNode;
+}
+
+export interface BetweenNode {
+  readonly kind: "between";
+  readonly negated: boolean;
+  readonly expr: ExprNode;
+  readonly low: ExprNode | ValueNode;
+  readonly high: ExprNode | ValueNode;
+}
+
+export interface GlobNode {
+  readonly kind: "glob";
+  readonly negated: boolean;
+  readonly expr: ExprNode;
+  readonly pattern: ExprNode | ValueNode;
+}
+
+/** FTS5 MATCH on a column, or on the whole table through its hidden column named after the table (column = name). */
+export interface MatchNode {
+  readonly kind: "match";
+  readonly name: string;
+  readonly alias: string;
+  readonly column: string;
+  readonly query: ValueNode;
+}
+
 /** SQL-only condition nodes travel inside Condition<'sql'> wrappers; only the SQL compiler reads them. */
-export type SqlConditionNode = ConditionNode | ExprCompareNode | ExprIsNullNode | ExistsNode | InQueryNode | InJsonNode | RawNode;
+export type SqlConditionNode =
+  | ConditionNode
+  | ExprCompareNode
+  | ExprIsNullNode
+  | ExistsNode
+  | InQueryNode
+  | InJsonNode
+  | ExprInNode
+  | ExprInQueryNode
+  | BetweenNode
+  | GlobNode
+  | MatchNode
+  | RawNode;
 
 export interface ExprSortNode {
   readonly kind: "sort";
@@ -237,6 +300,14 @@ export function negNode(operand: ExprNode | ValueNode): NegNode {
   return Object.freeze({ kind: "neg", operand });
 }
 
+export function collateNode(expr: ExprNode, collation: Collation): CollateNode {
+  return Object.freeze({ kind: "collate", expr, collation });
+}
+
+export function unaryPlusNode(operand: ExprNode): UnaryPlusNode {
+  return Object.freeze({ kind: "unaryPlus", operand });
+}
+
 export function caseNode(branches: readonly CaseBranch[], otherwise?: ExprNode | ValueNode): CaseNode {
   const frozen = Object.freeze([...branches]);
   return Object.freeze<CaseNode>(otherwise === undefined ? { kind: "case", branches: frozen } : { kind: "case", branches: frozen, else: otherwise });
@@ -265,6 +336,10 @@ export function scanKind(node: ExprNode | ValueNode): "TEXT" | "NUMERIC" | "BOOL
       return "NUMERIC";
     case "case":
       return scanKind((node.branches[0] as CaseBranch).then);
+    case "collate":
+      return scanKind(node.expr);
+    case "unaryPlus":
+      return scanKind(node.operand);
   }
 }
 
@@ -334,6 +409,10 @@ function slotOf(node: ExprNode | ValueNode, left: Set<string> | undefined): Slot
       const type = slots.find((slot) => slot.type !== "INTEGER")?.type ?? "INTEGER";
       return { type, nullable: node.else === undefined || slots.some((slot) => slot.nullable) };
     }
+    case "collate":
+      return slotOf(node.expr, left);
+    case "unaryPlus":
+      return slotOf(node.operand, left);
   }
 }
 
@@ -397,6 +476,26 @@ export function inQueryNode(negated: boolean, field: FieldNode, query: SqlQueryN
 
 export function inJsonNode(negated: boolean, field: FieldNode, json: string): InJsonNode {
   return Object.freeze({ kind: "inJson", negated, field, json });
+}
+
+export function exprInNode(negated: boolean, expr: ExprNode, values: readonly Scalar[]): ExprInNode {
+  return Object.freeze({ kind: "exprIn", negated, expr, values });
+}
+
+export function exprInQueryNode(negated: boolean, expr: ExprNode, query: SqlQueryNode): ExprInQueryNode {
+  return Object.freeze({ kind: "exprInQuery", negated, expr, query });
+}
+
+export function betweenNode(negated: boolean, expr: ExprNode, low: ExprNode | ValueNode, high: ExprNode | ValueNode): BetweenNode {
+  return Object.freeze({ kind: "between", negated, expr, low, high });
+}
+
+export function globNode(negated: boolean, expr: ExprNode, pattern: ExprNode | ValueNode): GlobNode {
+  return Object.freeze({ kind: "glob", negated, expr, pattern });
+}
+
+export function matchNode(name: string, alias: string, column: string, query: ValueNode): MatchNode {
+  return Object.freeze({ kind: "match", name, alias, column, query });
 }
 
 export function exprSortNode(expr: ExprNode, direction: "asc" | "desc"): ExprSortNode {

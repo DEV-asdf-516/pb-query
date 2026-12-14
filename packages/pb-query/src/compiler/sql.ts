@@ -146,6 +146,7 @@ class Renderer {
   }
 
   private column(field: FieldNode): string {
+    if (field.recordPath === true) throw new PbQueryError(`${field.name} is a path() or via() field: a Record API filter name, not an SQL column`);
     return `[[${this.aliasName(field.alias)}.${field.name}]]`;
   }
 
@@ -187,6 +188,8 @@ class Renderer {
           case "arith":
           case "neg":
           case "case":
+          case "collate":
+          case "unaryPlus":
             return text + this.expression(value);
           default:
             return `${text}(${this.render(value)})`;
@@ -223,6 +226,10 @@ class Renderer {
         const branches = node.branches.map((branch) => `WHEN ${this.render(branch.when)} THEN ${this.expression(branch.then)}`);
         return `(CASE ${branches.join(" ")}${node.else === undefined ? "" : ` ELSE ${this.expression(node.else)}`} END)`;
       }
+      case "collate":
+        return `(${this.expression(node.expr)} COLLATE ${node.collation})`;
+      case "unaryPlus":
+        return `(+${this.expression(node.operand)})`;
     }
   }
 
@@ -240,6 +247,17 @@ class Renderer {
         return `${this.column(condition.field)} ${condition.negated ? "NOT IN" : "IN"} (${this.query(condition.query)})`;
       case "inJson":
         return `${this.column(condition.field)} ${condition.negated ? "NOT IN" : "IN"} (SELECT value FROM json_each(${this.bind(condition.json)}))`;
+      case "exprIn":
+        if (condition.values.length === 0) return condition.negated ? ALWAYS_TRUE : ALWAYS_FALSE;
+        return `${this.expression(condition.expr)} ${condition.negated ? "NOT IN" : "IN"} (${this.bindList(condition.values)})`;
+      case "exprInQuery":
+        return `${this.expression(condition.expr)} ${condition.negated ? "NOT IN" : "IN"} (${this.query(condition.query)})`;
+      case "between":
+        return `${this.expression(condition.expr)} ${condition.negated ? "NOT BETWEEN" : "BETWEEN"} ${this.expression(condition.low)} AND ${this.expression(condition.high)}`;
+      case "glob":
+        return `${this.expression(condition.expr)} ${condition.negated ? "NOT GLOB" : "GLOB"} ${this.expression(condition.pattern)}`;
+      case "match":
+        return `[[${this.aliasName(condition.alias)}.${condition.column}]] MATCH ${this.expression(condition.query)}`;
       case "exists":
         return `${condition.negated ? "NOT EXISTS" : "EXISTS"} (${this.query(condition.query)})`;
       case "like":

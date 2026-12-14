@@ -20,6 +20,16 @@ import {
   ownerNumber,
   rawPattern,
   recordResets,
+  sxFtsQuery,
+  sxHandleEq,
+  sxHandleRange,
+  sxHandles,
+  sxKind,
+  sxContainsQuery,
+  sxCursor,
+  sxLevels,
+  sxPrefix,
+  sxTitleRange,
   resets,
   tokenNumber,
   tokenValue,
@@ -75,6 +85,7 @@ interface App {
 }
 
 interface RecordQuery {
+  innerJoin(table: string, on: unknown): RecordQuery;
   andWhere(condition: unknown): RecordQuery;
   orderBy(...columns: string[]): RecordQuery;
   limit(count: number): RecordQuery;
@@ -177,6 +188,17 @@ const OWNER = layout({ id: "text", name: "text", tier: "number" });
 const CLAIMED = layout({ id: "text", used: "bool", claimed_by: "text" });
 const ITEMS_COUNT = layout({ items: "int" });
 const ID_NAME = layout({ id: "text", name: "text" });
+const ID = layout({ id: "text" });
+const ID_HANDLE = layout({ id: "text", handle: "text" });
+const COUNT_N = layout({ n: "int" });
+/** Newest entries first, the order the (kind, released DESC, id DESC) index serves. */
+const SX_LATEST = "ORDER BY released DESC, id DESC LIMIT 20";
+/** The song-search conditions after the title and kind, as pb-query renders keyset() and the EXISTS with level gte/lte. */
+const SX_SEARCH_REST =
+  "pf_entries.published = {:published} AND pf_entries.released <= {:released} AND (pf_entries.released < {:released} OR " +
+  "(pf_entries.released = {:released} AND pf_entries.id < {:id})) AND EXISTS (SELECT pf_parts.id FROM pf_parts WHERE pf_parts.entry = pf_entries.id " +
+  "AND pf_parts.lanes = {:lanes} AND pf_parts.level >= {:low} AND pf_parts.level <= {:high})";
+const SX_SEARCH_PAGE = "ORDER BY pf_entries.released DESC, pf_entries.id DESC LIMIT 21";
 
 /** The SQL text pb-query renders for the jsonRows, derived-table and crossJoin fixtures, written by hand with the same binding. */
 const JSON_ROWS_INSERT =
@@ -689,6 +711,89 @@ export function createVanilla(plain: boolean): Fixtures {
             .andWhere(dbx(ctx).exp("[[pf_items.score]] >= {:a_p0} AND [[pf_items.active]] = {:a_p1}", { a_p0: i % 90, a_p1: true }))
             .orderBy("score DESC", "id ASC")
             .limit(10),
+        ),
+    },
+    "sx-handle-eq": {
+      run: (ctx, i) => {
+        const rows = raw(COUNT_N, ctx, "SELECT COUNT(*) AS n FROM pf_handles WHERE handle COLLATE NOCASE = {:handle} AND id <> {:exclude} LIMIT 1", sxHandleEq(ctx.scale, i));
+        return rows.length > 0 ? rows[0] : null;
+      },
+    },
+    "sx-handle-in": {
+      run: (ctx, i) => {
+        const handles = sxHandles(ctx.scale, i);
+        return raw(ID_HANDLE, ctx, `SELECT id, handle FROM pf_handles WHERE handle COLLATE NOCASE IN (${inList("p", handles.length)}) ORDER BY id`, bindList(handles, {}));
+      },
+    },
+    "sx-handle-range": {
+      run: (ctx, i) =>
+        raw(
+          ID_HANDLE,
+          ctx,
+          "SELECT id, handle FROM pf_handles WHERE handle COLLATE NOCASE BETWEEN {:low} AND {:high} AND handle GLOB {:pattern} ORDER BY handle COLLATE NOCASE LIMIT 20",
+          sxHandleRange(i),
+        ),
+    },
+    "sx-search-fts": {
+      run: (ctx, i) =>
+        raw(
+          ID_TITLE,
+          ctx,
+          "SELECT pf_entries.id AS id, pf_entries.title AS title FROM pf_entries INNER JOIN pf_entries_fts ON pf_entries_fts.entryId = pf_entries.id " +
+            "WHERE pf_entries_fts MATCH {:q} ORDER BY pf_entries.id LIMIT 10",
+          { q: sxFtsQuery(i) },
+        ),
+    },
+    "sx-search-fts-records": {
+      run: (ctx, i) =>
+        records(
+          app(ctx)
+            .recordQuery("pf_entries")
+            .innerJoin("pf_entries_fts", dbx(ctx).exp("pf_entries_fts.entryId = pf_entries.id"))
+            .andWhere(dbx(ctx).exp("pf_entries_fts MATCH {:q}", { q: sxFtsQuery(i) }))
+            .andWhere(dbx(ctx).exp("+pf_entries.kind = {:kind}", { kind: sxKind(i) }))
+            .orderBy("pf_entries.id ASC")
+            .limit(10),
+        ),
+    },
+    "sx-search-kind": {
+      run: (ctx, i) => raw(ID, ctx, `SELECT id FROM pf_entries WHERE kind = {:kind} ${SX_LATEST}`, { kind: sxKind(i) }),
+    },
+    "sx-search-kind-title": {
+      run: (ctx, i) =>
+        raw(ID, ctx, `SELECT id FROM pf_entries WHERE title COLLATE NOCASE BETWEEN {:low} AND {:high} AND +kind = {:kind} ${SX_LATEST}`, {
+          ...sxTitleRange(i),
+          kind: sxKind(i),
+        }),
+    },
+    "sx-search-prefix": {
+      run: (ctx, i) =>
+        raw(ID, ctx, `SELECT pf_entries.id AS id FROM pf_entries WHERE pf_entries.title LIKE {:prefix} ESCAPE '\\' AND +pf_entries.kind = {:kind} AND ${SX_SEARCH_REST} ${SX_SEARCH_PAGE}`, {
+          prefix: `${sxPrefix(i)}%`,
+          kind: sxKind(i),
+          published: true,
+          ...sxCursor(ctx.scale, i),
+          ...sxLevels(i),
+        }),
+    },
+    "sx-search-contains": {
+      run: (ctx, i) =>
+        raw(
+          ID,
+          ctx,
+          "SELECT pf_entries.id AS id FROM pf_entries INNER JOIN pf_entries_fts ON pf_entries_fts.entryId = pf_entries.id " +
+            `WHERE +pf_entries.kind = {:kind} AND ${SX_SEARCH_REST} AND pf_entries_fts MATCH {:q} ${SX_SEARCH_PAGE}`,
+          { q: sxContainsQuery(i), kind: sxKind(i), published: true, ...sxCursor(ctx.scale, i), ...sxLevels(i) },
+        ),
+    },
+    "sx-search-level": {
+      run: (ctx, i) =>
+        raw(
+          ID,
+          ctx,
+          "SELECT id FROM pf_entries WHERE kind = {:kind} AND EXISTS (SELECT pf_parts.id FROM pf_parts WHERE pf_parts.entry = pf_entries.id " +
+            `AND pf_parts.lanes = {:lanes} AND pf_parts.level BETWEEN {:low} AND {:high}) ${SX_LATEST}`,
+          { ...sxLevels(i), kind: sxKind(i) },
         ),
     },
     claim: {

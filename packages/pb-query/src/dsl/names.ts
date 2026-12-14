@@ -8,7 +8,7 @@ import type { DERIVED_FIELD } from "./sql.js";
  * Only a stored column: path() and two-argument via() fields name a dotted path, a one-argument via() handle names an
  * expand key and a derived-table field names a query output key.
  */
-type StoredColumn<F> = FieldInfoOf<F>["name"] extends `${string}.${string}`
+export type StoredColumn<F> = FieldInfoOf<F>["name"] extends `${string}.${string}`
   ? never
   : typeof BACK_RELATION extends keyof F
     ? never

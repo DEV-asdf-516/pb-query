@@ -1,10 +1,10 @@
 import { PbQueryError } from "../ast/errors.js";
 import { inNode, type AliasNode, type CompareOp, type ConditionNode, type FieldNode, type LikeMode, type Scalar, type SortNode, type ValueNode } from "../ast/nodes.js";
-import { exprCompareNode, inJsonNode, inQueryNode, type SqlQueryNode } from "../ast/sql.js";
+import { betweenNode, exprCompareNode, inJsonNode, inQueryNode, type SqlQueryNode } from "../ast/sql.js";
 import type { DefInfo, FieldDef, FieldSpec } from "../schema/fields.js";
 import { assertIdentifier } from "../schema/identifiers.js";
 import { EMPTY_CONDITION, condition, type RecordCondition, type SharedCondition, type SqlCondition } from "./conditions.js";
-import { isExprNode, type ExprLike, type ExprOf } from "./sql-expr.js";
+import { isExprNode, operandNode, type ExprLike, type ExprOf } from "./sql-expr.js";
 
 export interface FieldInfo<T extends string = string, N extends string = string, D extends DefInfo = DefInfo> {
   table: T;
@@ -33,6 +33,20 @@ export interface FieldOperand<D extends string> {
   readonly [DOMAIN]?: D;
 }
 
+declare const RECORD_PATH: unique symbol;
+
+/** Brand of path() and via() fields. */
+export interface RecordPath {
+  readonly [RECORD_PATH]: true;
+}
+
+/** Rejects path() and via() fields where an SQL operand is expected. */
+export interface NotRecordPath {
+  readonly [RECORD_PATH]?: never;
+}
+
+export type SqlFieldOperand<D extends string> = FieldOperand<D> & NotRecordPath;
+
 export interface AliasedField<I extends FieldInfo = FieldInfo, A extends string = string> {
   readonly node: AliasNode;
   readonly [FIELD_INFO]?: I;
@@ -45,6 +59,11 @@ export interface Sort<T extends string = string, N extends string = string, V = 
   readonly key?: N;
   readonly value?: V;
 }
+
+/** A field sort names its field (key); an expression sort has no key and is rejected. */
+export type FieldSorts<S extends readonly Sort[]> = {
+  [K in keyof S]: S[K] extends Sort<string, infer N, unknown> ? ([N] extends [never] ? never : unknown) : never;
+};
 
 /** A compiled SQL subquery whose single column can feed in()/notIn(). F: tables it references from the enclosing query. */
 export interface SubqueryOperand<V, F extends string = string> {
@@ -91,6 +110,14 @@ interface OrderOps<I extends FieldInfo, D extends DefInfo> {
   gte<V extends FieldOperand<DomainOf<D["value"]>>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
   gte(value: InputOf<D>): SharedCondition<I["table"]>;
 }
+type RangeBound<D extends DefInfo> = InputOf<D> | FieldOperand<DomainOf<D["value"]>> | ExprOperand<D>;
+interface RangeOps<I extends FieldInfo, D extends DefInfo> {
+  between<const L extends RangeBound<D>, const H extends RangeBound<D>>(low: L, high: H): SqlCondition<I["table"] | ExprOf<L>["tables"] | ExprOf<H>["tables"]>;
+  notBetween<const L extends RangeBound<D>, const H extends RangeBound<D>>(
+    low: L,
+    high: H,
+  ): SqlCondition<I["table"] | ExprOf<L>["tables"] | ExprOf<H>["tables"]>;
+}
 interface TextOps<I extends FieldInfo> {
   contains(value: string): SharedCondition<I["table"]>;
   startsWith(value: string): SharedCondition<I["table"]>;
@@ -126,13 +153,13 @@ type TextLikeKind = "text" | "editor" | "email" | "url" | "select";
 type OpsOf<I extends FieldInfo, D extends DefInfo = I["def"]> = D["multi"] extends true
   ? MultiOps<D["value"], I["table"]> & EmptyOps<I> & NullOps<I> & AsOps<I>
   : D["kind"] extends TextLikeKind
-    ? EqOps<I, D> & InOps<I, D> & OrderOps<I, D> & TextOps<I> & EmptyOps<I> & NullOps<I> & SortOps<I, D> & AsOps<I>
+    ? EqOps<I, D> & InOps<I, D> & OrderOps<I, D> & RangeOps<I, D> & TextOps<I> & EmptyOps<I> & NullOps<I> & SortOps<I, D> & AsOps<I>
     : D["kind"] extends "number"
-      ? EqOps<I, D> & InOps<I, D> & OrderOps<I, D> & NullOps<I> & SortOps<I, D> & AsOps<I>
+      ? EqOps<I, D> & InOps<I, D> & OrderOps<I, D> & RangeOps<I, D> & NullOps<I> & SortOps<I, D> & AsOps<I>
       : D["kind"] extends "bool"
         ? EqOps<I, D> & NullOps<I> & SortOps<I, D> & AsOps<I>
         : D["kind"] extends "date" | "autodate"
-          ? EqOps<I, D> & InOps<I, D> & OrderOps<I, D> & EmptyOps<I> & NullOps<I> & SortOps<I, D> & AsOps<I>
+          ? EqOps<I, D> & InOps<I, D> & OrderOps<I, D> & RangeOps<I, D> & EmptyOps<I> & NullOps<I> & SortOps<I, D> & AsOps<I>
           : D["kind"] extends "relation" | "file"
             ? EqOps<I, D> & InOps<I, D> & EmptyOps<I> & NullOps<I> & SortOps<I, D> & AsOps<I>
             : D["kind"] extends "json" | "geoPoint"
@@ -250,6 +277,10 @@ const inJsonList = (negated: boolean) =>
     }
     return build(inJsonNode(negated, this.node, JSON.stringify(scalars)) as unknown as ConditionNode);
   };
+const between = (negated: boolean) =>
+  function (this: Bound, low: unknown, high: unknown) {
+    return build(betweenNode(negated, this.node, operandNode(low), operandNode(high)) as unknown as ConditionNode);
+  };
 const like = (mode: LikeMode) =>
   function (this: Bound, value: string) {
     return build({ kind: "like", mode, field: this.node, value: valueNode(value) });
@@ -271,6 +302,7 @@ const sort = (direction: "asc" | "desc") =>
 const eqOps = { eq: compare("eq"), ne: compare("ne") };
 const inOps = { in: inList(false), notIn: inList(true), inJson: inJsonList(false), notInJson: inJsonList(true) };
 const orderOps = { lt: compare("lt"), lte: compare("lte"), gt: compare("gt"), gte: compare("gte") };
+const rangeOps = { between: between(false), notBetween: between(true) };
 const textOps = { contains: like("contains"), startsWith: like("startsWith"), endsWith: like("endsWith") };
 const emptyOps = {
   isEmpty(this: Bound) {
@@ -298,17 +330,17 @@ const asOps = {
 
 // Built once: every field of a category shares these methods, which read the field's own frozen node through this.
 const OPS_BY_CATEGORY: Record<Category, object> = {
-  text: { ...eqOps, ...inOps, ...orderOps, ...textOps, ...emptyOps, ...nullOps, ...sortOps, ...asOps },
-  number: { ...eqOps, ...inOps, ...orderOps, ...nullOps, ...sortOps, ...asOps },
+  text: { ...eqOps, ...inOps, ...orderOps, ...rangeOps, ...textOps, ...emptyOps, ...nullOps, ...sortOps, ...asOps },
+  number: { ...eqOps, ...inOps, ...orderOps, ...rangeOps, ...nullOps, ...sortOps, ...asOps },
   bool: { ...eqOps, ...nullOps, ...sortOps, ...asOps },
-  date: { ...eqOps, ...inOps, ...orderOps, ...emptyOps, ...nullOps, ...sortOps, ...asOps },
+  date: { ...eqOps, ...inOps, ...orderOps, ...rangeOps, ...emptyOps, ...nullOps, ...sortOps, ...asOps },
   id: { ...eqOps, ...inOps, ...emptyOps, ...nullOps, ...sortOps, ...asOps },
   multi: { any: element("any"), all: element("all"), ...emptyOps, ...nullOps, ...asOps },
   opaque: { ...asOps },
   none: {},
 };
 
-export function bindField(table: string, alias: string, name: string, spec: FieldSpec): object {
-  const node: FieldNode = Object.freeze({ kind: "field", table, alias, name, spec });
+export function bindField(table: string, alias: string, name: string, spec: FieldSpec, recordPath = false): object {
+  const node: FieldNode = Object.freeze(recordPath ? { kind: "field", table, alias, name, spec, recordPath } : { kind: "field", table, alias, name, spec });
   return Object.freeze(Object.assign({ node }, OPS_BY_CATEGORY[categoryOf(spec)]));
 }

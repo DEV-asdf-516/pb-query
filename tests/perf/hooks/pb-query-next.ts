@@ -1,12 +1,38 @@
 // pb-query fixtures that need the APIs added after 0.1.0 (jsonRows, derived tables, crossJoin, the bounded keyset,
 // createRecordSql, dbxExp and update() of a loaded Record). Only variants whose source has these APIs bundle this entry;
 // 0.1.0 and the earlier snapshots bundle pb-query.ts alone and report these fixtures as unsupported.
+import { and, collection, f, table } from "pb-query";
 import * as sqlAst from "pb-query/ast/sql";
 import { createRecordSql, createRecords, dbxExp, type JsvmDbx, type JsvmRecordSqlApp, type JsvmWritableRecord } from "pb-query/jsvm";
-import { count, fn, jsonRows, keyset, scalar, select } from "pb-query/sql";
+import { count, exists, fn, jsonRows, keyset, scalar, select, sql } from "pb-query/sql";
 import { EVENTS, ITEMS, OWNERS, app, db, fixtures as base, viewsChains, viewsStages, type ViewsChains } from "./pb-query.js";
 import { recordModeFixtures } from "./record-modes.js";
-import { BULK_ROWS, EVENT_TIME, bulkEventId, bulkRow, itemId, itemIds, keysetCursor, ownerId, ownerNumber, resets, writtenBulkRows, type Ctx, type Fixtures } from "./shared.js";
+import {
+  BULK_ROWS,
+  EVENT_TIME,
+  bulkEventId,
+  bulkRow,
+  itemId,
+  itemIds,
+  keysetCursor,
+  ownerId,
+  ownerNumber,
+  resets,
+  sxFtsQuery,
+  sxHandleEq,
+  sxHandleRange,
+  sxHandles,
+  sxKind,
+  sxContainsQuery,
+  sxCursor,
+  sxLevels,
+  sxPrefix,
+  sxTitleRange,
+  SX_PAGE,
+  writtenBulkRows,
+  type Ctx,
+  type Fixtures,
+} from "./shared.js";
 
 interface LoadingApp {
   findRecordById(collection: string, id: string): JsvmWritableRecord;
@@ -14,6 +40,49 @@ interface LoadingApp {
 
 const recordApp = (ctx: Ctx) => ctx.app as JsvmRecordSqlApp;
 const dbxOf = (ctx: Ctx) => ctx.dbx as JsvmDbx;
+
+/** The native app.recordQuery() builder with the join the sx-search-fts-records fixture uses. */
+interface JoiningRecordQuery {
+  innerJoin(table: string, on: unknown): JoiningRecordQuery;
+  andWhere(expression: unknown): JoiningRecordQuery;
+  orderBy(...columns: string[]): JoiningRecordQuery;
+  limit(count: number): JoiningRecordQuery;
+  all(records: unknown): void;
+}
+
+const joiningRecordQuery = (ctx: Ctx, collection: string) => (ctx.app as { recordQuery(name: string): JoiningRecordQuery }).recordQuery(collection);
+
+/** Native Records of a recordQuery in a JS array, as the dbx-exp fixture returns them. */
+function nativeRecords(query: JoiningRecordQuery): JsvmWritableRecord[] {
+  const native = arrayOf(new Record(undefined));
+  query.all(native);
+  const records: JsvmWritableRecord[] = [];
+  for (let r = 0; r < native.length; r++) records.push(native[r] as JsvmWritableRecord);
+  return records;
+}
+
+// The sx-* collections of 1800000100_perf_sqlite_syntax.js, shared with pb-query-sqlite.ts.
+const HANDLES = collection("pf_handles", "base", { id: f.text({ required: true }), handle: f.text({ required: true }) });
+const ENTRIES = collection("pf_entries", "base", {
+  id: f.text({ required: true }),
+  title: f.text({ required: true }),
+  kind: f.select(["a", "b", "c"]),
+  released: f.date(),
+  owner: f.relation("pf_handles"),
+  published: f.bool(),
+});
+const PARTS = collection("pf_parts", "base", { id: f.text({ required: true }), entry: f.relation("pf_entries"), lanes: f.number(), level: f.number() });
+const ENTRIES_FTS = table("pf_entries_fts", { title: f.text(), entryId: f.text() });
+const LATEST = [ENTRIES.released.desc(), ENTRIES.id.desc()] as const;
+
+/** The song-search conditions after the title and kind: published, the (released, id) keyset and an EXISTS over parts with level gte/lte. */
+const searchRest = (ctx: Ctx, i: number) => {
+  const { lanes, low, high } = sxLevels(i);
+  const part = select(PARTS.id)
+    .from(PARTS)
+    .where(and(PARTS.entry.eq(ENTRIES.id), PARTS.lanes.eq(lanes), PARTS.level.gte(low), PARTS.level.lte(high)));
+  return [ENTRIES.published.eq(true), keyset(LATEST, sxCursor(ctx.scale, i)), exists(part)] as const;
+};
 
 const fixtures: Fixtures = {
   ...recordModeFixtures,
@@ -124,6 +193,123 @@ const fixtures: Fixtures = {
       return records;
     },
   },
+  // Pre-feature versions of the sx-* fixtures: the SQLite syntax through sql`` and dbx.exp strings, as consumers wrote it before.
+  "sx-handle-eq": {
+    run: (ctx, i) => {
+      const { handle, exclude } = sxHandleEq(ctx.scale, i);
+      return db(ctx)
+        .select(count().as("n"))
+        .from(HANDLES)
+        .where(sql`${HANDLES.handle} COLLATE NOCASE = ${handle}`.and(HANDLES.id.ne(exclude)))
+        .fetchFirst();
+    },
+  },
+  "sx-handle-in": {
+    run: (ctx, i) => {
+      const handles = sxHandles(ctx.scale, i);
+      const at = (k: number) => handles[k] as string;
+      return db(ctx)
+        .select(HANDLES.id, HANDLES.handle)
+        .from(HANDLES)
+        .where(sql`${HANDLES.handle} COLLATE NOCASE IN (${at(0)}, ${at(1)}, ${at(2)}, ${at(3)}, ${at(4)}, ${at(5)}, ${at(6)}, ${at(7)})`)
+        .orderBy(HANDLES.id.asc())
+        .fetch();
+    },
+  },
+  "sx-handle-range": {
+    run: (ctx, i) => {
+      const { low, high, pattern } = sxHandleRange(i);
+      return db(ctx)
+        .select(HANDLES.id, HANDLES.handle)
+        .from(HANDLES)
+        .where(sql`${HANDLES.handle} COLLATE NOCASE BETWEEN ${low} AND ${high} AND ${HANDLES.handle} GLOB ${pattern}`)
+        .orderBy(sql`${HANDLES.handle} COLLATE NOCASE`.asc())
+        .limit(20)
+        .fetch();
+    },
+  },
+  "sx-search-fts": {
+    run: (ctx, i) =>
+      db(ctx)
+        .select(ENTRIES.id, ENTRIES.title)
+        .from(ENTRIES)
+        .innerJoin(ENTRIES_FTS)
+        .on(ENTRIES_FTS.entryId.eq(ENTRIES.id))
+        .where(sql`${ENTRIES_FTS} MATCH ${sxFtsQuery(i)}`)
+        .orderBy(ENTRIES.id.asc())
+        .limit(10)
+        .fetch(),
+  },
+  "sx-search-fts-records": {
+    run: (ctx, i) =>
+      nativeRecords(
+        joiningRecordQuery(ctx, "pf_entries")
+          .innerJoin("pf_entries_fts", dbxOf(ctx).exp("[[pf_entries_fts.entryId]] = [[pf_entries.id]]"))
+          .andWhere(dbxOf(ctx).exp("[[pf_entries_fts.pf_entries_fts]] MATCH {:q}", { q: sxFtsQuery(i) }))
+          .andWhere(dbxOf(ctx).exp("(+[[pf_entries.kind]]) = {:kind}", { kind: sxKind(i) }))
+          .orderBy("[[pf_entries.id]] ASC")
+          .limit(10),
+      ),
+  },
+  "sx-search-kind": {
+    run: (ctx, i) =>
+      db(ctx)
+        .select(ENTRIES.id)
+        .from(ENTRIES)
+        .where(ENTRIES.kind.eq(sxKind(i)))
+        .orderBy(...LATEST)
+        .limit(20)
+        .fetch(),
+  },
+  "sx-search-kind-title": {
+    run: (ctx, i) => {
+      const { low, high } = sxTitleRange(i);
+      return db(ctx)
+        .select(ENTRIES.id)
+        .from(ENTRIES)
+        .where(sql`${ENTRIES.title} COLLATE NOCASE BETWEEN ${low} AND ${high} AND +${ENTRIES.kind} = ${sxKind(i)}`)
+        .orderBy(...LATEST)
+        .limit(20)
+        .fetch();
+    },
+  },
+  "sx-search-prefix": {
+    run: (ctx, i) =>
+      db(ctx)
+        .select(ENTRIES.id)
+        .from(ENTRIES)
+        .where(and(ENTRIES.title.startsWith(sxPrefix(i)), sql`+${ENTRIES.kind} = ${sxKind(i)}`, ...searchRest(ctx, i)))
+        .orderBy(...LATEST)
+        .limit(SX_PAGE)
+        .fetch(),
+  },
+  "sx-search-contains": {
+    run: (ctx, i) =>
+      db(ctx)
+        .select(ENTRIES.id)
+        .from(ENTRIES)
+        .innerJoin(ENTRIES_FTS)
+        .on(ENTRIES_FTS.entryId.eq(ENTRIES.id))
+        .where(and(sql`+${ENTRIES.kind} = ${sxKind(i)}`, ...searchRest(ctx, i), sql`${ENTRIES_FTS} MATCH ${sxContainsQuery(i)}`))
+        .orderBy(...LATEST)
+        .limit(SX_PAGE)
+        .fetch(),
+  },
+  "sx-search-level": {
+    run: (ctx, i) => {
+      const { lanes, low, high } = sxLevels(i);
+      const part = select(PARTS.id)
+        .from(PARTS)
+        .where(and(PARTS.entry.eq(ENTRIES.id), PARTS.lanes.eq(lanes), sql`${PARTS.level} BETWEEN ${low} AND ${high}`));
+      return db(ctx)
+        .select(ENTRIES.id)
+        .from(ENTRIES)
+        .where(ENTRIES.kind.eq(sxKind(i)).and(exists(part)))
+        .orderBy(...LATEST)
+        .limit(20)
+        .fetch();
+    },
+  },
 };
 
 // inJson() is newer than the other APIs of this file, so earlier snapshots report this fixture as unsupported.
@@ -222,4 +408,4 @@ declare const nullFloat: () => unknown;
 declare const nullInt: () => unknown;
 declare const nullBool: () => unknown;
 
-export { fixtures };
+export { searchRest, ENTRIES, ENTRIES_FTS, HANDLES, LATEST, PARTS, fixtures, joiningRecordQuery, nativeRecords };

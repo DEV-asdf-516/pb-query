@@ -22,14 +22,46 @@ export type SharedCondition<S extends string = string> = Condition<Target, S>;
 export type RecordCondition<S extends string = string> = Condition<"record", S>;
 export type SqlCondition<S extends string = string> = Condition<"sql", S>;
 
+/**
+ * A prototype whose methods are getters that bind the method to the object they are read from: building an object over
+ * it allocates no closures, a method taken off the object (destructured or passed as a callback) still works, and reading
+ * a method twice gives the same function, which is bound once per object on first read.
+ */
+export function boundMethods(base: object, methods: Record<string, (this: never, ...args: never[]) => unknown>): object {
+  const proto: object = Object.create(base);
+  for (const [name, method] of Object.entries(methods)) {
+    const bound = new WeakMap<object, (...args: never[]) => unknown>();
+    Object.defineProperty(proto, name, {
+      get(this: object) {
+        let fn = bound.get(this);
+        if (fn === undefined) {
+          fn = method.bind(this as never);
+          bound.set(this, fn);
+        }
+        return fn;
+      },
+    });
+  }
+  return Object.freeze(proto);
+}
+
+export const CONDITION_METHODS = Object.freeze({
+  and(this: Condition, ...others: (Condition | undefined)[]) {
+    return and(this, ...others);
+  },
+  or(this: Condition, ...others: (Condition | undefined)[]) {
+    return or(this, ...others);
+  },
+  not(this: Condition) {
+    return not(this);
+  },
+});
+const CONDITION_PROTO = boundMethods(Object.prototype, CONDITION_METHODS);
+
 export function condition<T extends Target, S extends string = string>(node: ConditionNode): Condition<T, S> {
-  const self: Condition<T, S> = Object.freeze({
-    node: Object.freeze(node),
-    and: (...others: (Condition | undefined)[]) => and(self as unknown as Condition, ...others),
-    or: (...others: (Condition | undefined)[]) => or(self as unknown as Condition, ...others),
-    not: () => not(self as unknown as Condition),
-  }) as unknown as Condition<T, S>;
-  return self;
+  const self = Object.create(CONDITION_PROTO) as { node: ConditionNode };
+  self.node = Object.freeze(node);
+  return Object.freeze(self) as unknown as Condition<T, S>;
 }
 
 export const EMPTY_CONDITION: SharedCondition<never> = condition(EMPTY_NODE);

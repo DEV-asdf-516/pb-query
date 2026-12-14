@@ -2,10 +2,10 @@ import { NoRowsError, PbQueryError, TooManyRowsError } from "../../ast/errors.js
 import { EMPTY_NODE, type ConditionNode, type FieldNode } from "../../ast/nodes.js";
 import { compileCondition } from "../../compiler/sql.js";
 import { and, type Condition, type SqlCondition } from "../../dsl/conditions.js";
-import type { Sort } from "../../dsl/field.js";
+import type { FieldSorts, Sort } from "../../dsl/field.js";
 import type { AliasOf } from "../../dsl/record.js";
 import { assertIdentifier } from "../../schema/identifiers.js";
-import { META, type AnyRecordCollection } from "../../schema/tables.js";
+import { META, type AnyRecordCollection, type AnyTable } from "../../schema/tables.js";
 import type { JsvmDbx } from "./dbx.js";
 import { recordConstructor, toArray, type RecordConstructor, type JsvmWritableRecord } from "./records.js";
 
@@ -25,11 +25,6 @@ export interface JsvmRecordSqlApp {
 export interface RecordSqlOptions {
   helpers?: { Record?: RecordConstructor; arrayOf?: (model: JsvmWritableRecord) => ArrayLike<JsvmWritableRecord> };
 }
-
-/** A field sort names its field (key); an expression sort has no key and is rejected. */
-export type FieldSorts<S extends readonly Sort[]> = {
-  [K in keyof S]: S[K] extends Sort<string, infer N, unknown> ? ([N] extends [never] ? never : unknown) : never;
-};
 
 /**
  * Full native Records of C selected by an SQL condition (subqueries allowed): hooks serialize them natively and
@@ -70,6 +65,7 @@ function arrayOfHelper(injected: RecordSqlOptions["helpers"]): (model: JsvmWrita
 function sortColumn(table: string, sort: Sort): string {
   const field = sort.node.expr as FieldNode | { kind: string };
   if (field.kind !== "field") throw new PbQueryError("createRecordSql orderBy() takes field sorts");
+  if ((field as FieldNode).recordPath === true) throw new PbQueryError(`createRecordSql orderBy(): ${(field as FieldNode).name} is a path() or via() field: a Record API filter name, not an SQL column`);
   return `[[${table}.${(field as FieldNode).name}]] ${sort.node.direction === "desc" ? "DESC" : "ASC"}`;
 }
 
@@ -137,8 +133,22 @@ export function dbxExp<C extends AnyRecordCollection, const P extends string, X 
   collection: C,
   condition: SqlCondition<X>,
   prefix: P & ValidPrefix<P>,
-): unknown {
+): unknown;
+/**
+ * The same over a joined scope: the condition may reference every listed table (Record collections or table()
+ * declarations, aliases included), which the native query must expose under its stored name or alias.
+ */
+export function dbxExp<const S extends readonly [AnyTable, ...AnyTable[]], const P extends string, X extends AliasOf<S[number]> = never>(
+  dbx: JsvmDbx,
+  scope: S,
+  condition: SqlCondition<X>,
+  prefix: P & ValidPrefix<P>,
+): unknown;
+export function dbxExp(dbx: JsvmDbx, scope: AnyTable | readonly AnyTable[], condition: SqlCondition, prefix: string): unknown {
   assertIdentifier(prefix, "dbxExp prefix");
+  if (Array.isArray(scope) && (scope.length === 0 || !scope.every((table: unknown) => typeof table === "object" && table !== null && META in table))) {
+    throw new PbQueryError("dbxExp() scope must list at least one declared table");
+  }
   const { sql, params } = compileCondition(condition.node, prefix);
   return dbx.exp(sql, params);
 }

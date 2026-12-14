@@ -5,7 +5,7 @@ import type { DefInfo } from "../schema/fields.js";
 import { META, type AnyRecordCollection, type TableMeta } from "../schema/tables.js";
 import { and, type Condition, type RecordCondition } from "./conditions.js";
 import type { OwnerOf } from "./tables.js";
-import { bindField, type Field, type FieldBase, type FieldInfo, type FieldInfoOf, type Sort } from "./field.js";
+import { bindField, type Field, type FieldBase, type FieldInfo, type FieldInfoOf, type FieldSorts, type RecordPath, type Sort } from "./field.js";
 
 declare const CHAIN: unique symbol;
 
@@ -25,8 +25,8 @@ type RecordOnlyCondition<F> = {
 
 /** A field reached through relations; usable only in Record API conditions, sorts and expands. */
 export type PathField<T extends string, N extends string, D extends DefInfo, C extends readonly ExpandLink[]> = RecordOnlyCondition<
-  Omit<Field<T, N, D>, "as" | "isNull" | "isNotNull" | "inJson" | "notInJson">
-> & { readonly [CHAIN]?: C };
+  Omit<Field<T, N, D>, "as" | "isNull" | "isNotNull" | "inJson" | "notInJson" | "between" | "notBetween">
+> & { readonly [CHAIN]?: C } & RecordPath;
 
 type MultiDef<D extends DefInfo, M extends boolean> = DefInfo<
   D["kind"], D["value"], M, D["nullable"], D["required"], D["hidden"], D["target"], D["targetRecord"], D["autogenerate"]
@@ -101,7 +101,7 @@ export interface RecordQuery<C extends AnyRecordCollection, S extends readonly u
     relation: ExpandRelation<C, F>,
     options?: ExpandOptions<F, X>,
   ): RecordQuery<C, S, E & ExpandOf<F, X>>;
-  orderBy(...sorts: Sort<AliasOf<C>>[]): RecordQuery<C, S, E>;
+  orderBy<const O extends readonly Sort<AliasOf<C>>[]>(...sorts: O & FieldSorts<O>): RecordQuery<C, S, E>;
 }
 
 export interface RecordSelectStep<S extends readonly unknown[]> {
@@ -155,7 +155,7 @@ export function recordQuery(): RecordQueryStart {
 }
 
 function recordField(table: string, name: string, spec: FieldNode["spec"]): object {
-  const field = bindField(table, table, name, spec) as Record<string, unknown>;
+  const field = bindField(table, table, name, spec, true) as Record<string, unknown>;
   return Object.freeze(Object.fromEntries(Object.entries(field).filter(([key]) => key !== "as" && key !== "isNull" && key !== "isNotNull")));
 }
 
@@ -185,7 +185,7 @@ export type BackRelation<R> = FieldBase<
       false
     >
   >
-> & { readonly [BACK_RELATION]: true };
+> & { readonly [BACK_RELATION]: true } & RecordPath;
 
 export function path<R extends AnyField, F extends AnyField>(
   relation: R & IsRelation<R>,
@@ -222,7 +222,7 @@ export function via(relation: AnyField, field?: AnyField): object {
       multi: rel.spec.relation?.unique !== true,
       relation: Object.freeze({ target: rel.table, cardinality: rel.spec.relation?.unique === true ? "single" : "multiple" } as const),
     });
-    const node: FieldNode = Object.freeze({ kind: "field", table: rel.spec.relation?.target as string, alias: rel.spec.relation?.target as string, name: `${rel.table}_via_${rel.name}`, spec });
+    const node: FieldNode = Object.freeze({ kind: "field", table: rel.spec.relation?.target as string, alias: rel.spec.relation?.target as string, name: `${rel.table}_via_${rel.name}`, spec, recordPath: true });
     return Object.freeze({ node, [BACK_RELATION]: true });
   }
   if (field.node.table !== rel.table) {

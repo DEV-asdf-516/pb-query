@@ -3,7 +3,7 @@ import type { FieldNode } from "../../ast/nodes.js";
 import type { ExpandNode } from "../../ast/record.js";
 import { compileRecordQuery } from "../../compiler/record.js";
 import type { RecordCondition } from "../../dsl/conditions.js";
-import type { Sort } from "../../dsl/field.js";
+import type { FieldSorts, Sort } from "../../dsl/field.js";
 import {
   recordQuery,
   type AliasOf,
@@ -138,7 +138,7 @@ export interface SyncRecordQuery<C extends AnyRecordCollection, S extends readon
     relation: ExpandRelation<C, F>,
     options?: ExpandOptions<F, X>,
   ): SyncRecordQuery<C, S, E & ExpandOf<F, X>>;
-  orderBy(...sorts: Sort<AliasOf<C>>[]): SyncRecordQuery<C, S, E>;
+  orderBy<const O extends readonly Sort<AliasOf<C>>[]>(...sorts: O & FieldSorts<O>): SyncRecordQuery<C, S, E>;
   fetchPage(page: number, perPage: number): JsvmListResult<Item<C, S, E>>;
   fetchAll(): Item<C, S, E>[];
   fetchFirst(): Item<C, S, E> | null;

@@ -2,7 +2,8 @@
 
 Measures pb-query inside a real PocketBase 0.40.6 JSVM against hand-written vanilla dbx on the same data, SQL meaning,
 parameters, statement count, scan types and return shape. The fixtures use an independent virtual schema
-(`pf_owners`, `pf_items`, `pf_events`, `pf_tokens`); no consumer collection or rule is reproduced.
+(`pf_owners`, `pf_items`, `pf_events`, `pf_tokens`, and for the `sx-*` fixtures `pf_handles`, `pf_entries`, `pf_parts` and the
+FTS5 table `pf_entries_fts` from `pb_migrations/1800000100_perf_sqlite_syntax.js`); no consumer collection or rule is reproduced.
 
 ## Commands
 
@@ -175,6 +176,25 @@ data)`), `json-rows-insert`, `json-rows-update`, `views-100-json` and its stage 
 `pb-query-next.ts`, which re-exports every `pb-query.ts` fixture; 0.1.0 and the earlier snapshots bundle `pb-query.ts` and
 report the newer fixtures as unsupported. The spec checks that exactly those fixtures are unsupported in 0.1.0 and that the
 working tree runs every fixture with the rows, statement counts and plans of the vanilla version.
+
+The `sx-*` fixtures reproduce consumer query shapes on the SQLite syntax builders: a NOCASE handle equality with an id exclusion,
+a NOCASE `IN`, a NOCASE `BETWEEN` with `GLOB` and a collated `ORDER BY` on the UNIQUE NOCASE index, a join of the FTS5 trigram table
+with a table `MATCH` through `createDbx` and through a native `recordQuery` with the joined-scope `dbxExp`, the kind equality
+with and without unary plus next to a NOCASE title range, and an `EXISTS` with a level `BETWEEN`. `sx-search-prefix` and
+`sx-search-contains` combine the conditions of one song-search page: a published flag, a `LIKE` title prefix or an FTS5 join
+with `MATCH`, unary plus on the kind, a `(released, id)` keyset, an `EXISTS` over parts with level `>=`/`<=`, and a
+`LIMIT` of one page plus one row; the native Record FTS join also carries unary plus on the kind. Their arguments are in
+`hooks/shared.ts`. `pb-query-next.ts` holds the pre-feature versions (``sql`...` `` templates and `dbx.exp` strings), so 0.4.0 bundles and
+runs them; a source whose `src/sql.ts` exports `collate` bundles `hooks/pb-query-sqlite.ts` instead, which keeps every next
+fixture and replaces the `sx-*` ones with the native builders (`collate`, `glob`, `match`, `unaryPlus`, `between`, joined-scope
+`dbxExp`). `specs/variants.spec.ts` builds the 0.4.0 (`git:c823afc`) and working-tree bundles and checks which versions each
+carries. To time them, run `npm run perf -- --name <run> --variants 0.4.0=git:c823afc,worktree,vanilla-native,vanilla-plain --fixtures <sx ids> --cold-fixtures pk --scales small`.
+
+The 0.4.0 bundle runs the `sx-*` fixtures as hand-written `sql`/`dbx.exp` strings and the working tree as the native
+builders, so their allocation differs by what building and compiling a condition costs, not by a change of one API. In the
+JSVM `sx-search-fts-records` allocates about 48 KB per operation with three `dbxExp` calls against about 29 KB with three
+`dbx.exp` strings; the same `dbxExp` API in `dbx-exp` allocates about 106 KB in the working tree against about 114 KB in
+0.4.0 (`diagnostics/sx-gc-final.json`, `diagnostics/dsl-gc-compare.json`, both with `--operations 20000`).
 
 The vanilla `record-create` resolves the collection with `findCachedCollectionByNameOrId`, as pb-query's `create` does since
 R8, so the working tree runs one statement like vanilla. 0.1.0 still runs the extra `_collections` SELECT; the spec allows exactly

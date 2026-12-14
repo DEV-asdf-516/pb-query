@@ -118,6 +118,13 @@ async function createDbxTakesDbx(src: string): Promise<boolean> {
   return /^export function createDbx\(app: \w+, dbx: /m.test(adapter);
 }
 
+/** A source with the native SQLite syntax builders (collate, glob, match, unaryPlus) exports collate from its SQL entry point. */
+async function exportsCollate(src: string): Promise<boolean> {
+  const sqlEntry = join(src, "sql.ts");
+  if (!(await exists(sqlEntry))) return false;
+  return /^export \{[^}]*\bcollate\b[^}]*\} from "\.\/dsl\/sql-expr\.js";/m.test(await readFile(sqlEntry, "utf8"));
+}
+
 async function bundle(entry: string, outfile: string, plugins: Plugin[] = [], define: Record<string, string> = {}): Promise<number> {
   await build({ ...BUNDLE_SETTINGS, entryPoints: [join(perfRoot, "hooks", entry)], outfile, logLevel: "warning", plugins, define });
   return (await stat(outfile)).size;
@@ -142,7 +149,9 @@ export async function buildVariants(specs: { name: string; source: string }[]): 
     }
     const resolved = await pbQuerySource(spec.source);
     // The post-0.1.0 APIs arrived together; createRecordSql is the last of them, so its file marks a source that has them all.
-    const entry = (await exists(join(resolved.src, "adapters", "jsvm", "record-sql.ts"))) ? "pb-query-next.ts" : "pb-query.ts";
+    // A source that also has the native SQLite syntax builders bundles pb-query-sqlite.ts, which extends the next entry.
+    const next = await exists(join(resolved.src, "adapters", "jsvm", "record-sql.ts"));
+    const entry = next && (await exportsCollate(resolved.src)) ? "pb-query-sqlite.ts" : next ? "pb-query-next.ts" : "pb-query.ts";
     const sourceSha256 = await hashFiles(resolved.src, ["."]);
     const define = { CREATE_DBX_TAKES_DBX: String(await createDbxTakesDbx(resolved.src)) };
     const bytes = await bundle(entry, outfile, [pbQueryFrom(resolved.src)], define);

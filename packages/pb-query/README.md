@@ -341,6 +341,22 @@ app
   reuse a parameter name in one query are silently bound to the last value. Columns render as `[[<table>.<column>]]`
   with the stored name, so the native query must expose `C` under that name (or under the alias the condition was
   written for).
+- `dbxExp(dbx, [C, T, ...], condition, prefix)` takes a joined scope: the condition may reference every listed table
+  (Record collections or `table()` declarations, aliases included), and the native query must join them under their
+  stored names or aliases. For example an FTS5 search over native Records:
+
+  ```ts
+  app
+    .recordQuery(nameOf(POSTS))
+    .innerJoin(nameOf(POSTS_FTS), dbxExp(dbx, [POSTS, POSTS_FTS], POSTS_FTS.postId.eq(POSTS.id), "j"))
+    .andWhere(dbxExp(dbx, [POSTS, POSTS_FTS], match(POSTS_FTS, term), "m"))
+    .orderBy("posts.id ASC")
+    .all(rows);
+  ```
+
+- Record API sorts take fields only: `orderBy()` of `createRecordSql`, the SDK and JSVM Record adapters and
+  `RecordQuery` accepts field sorts, an expression sort (`collate`, `unaryPlus`, `fn.*`, `caseWhen`, ...) is a type
+  error, and one passed past the types throws `PbQueryError`. Sort by an expression through `createDbx` selects.
 
 Access modes: `createRecordSql` results and Record-backed saves (`update(C, record, data)`) work on native Records;
 `createDbx` SQL selects and `createRecords` reads return plain objects, as before. When a read needs the native Record,
@@ -392,7 +408,10 @@ Supported: `select`/`selectDistinct`, `innerJoin`/`leftJoin`/`crossJoin` with `o
 `groupBy`, `having`, `orderBy`, `limit`, `offset`, `union`/`unionAll`, `exists`/`notExists`, `field.in(subquery)`,
 `scalar(subquery)`, derived tables, `count`/`countDistinct`/`sum`/`min`/`max`/`avg`, `fn.lower`, `upper`, `trim`,
 `length`, `substr`, `replace`, `abs`, `round`, `coalesce`, `nullif`, `date`, `datetime`, `strftime`, arithmetic
-`add`/`sub`/`mul`/`div`/`neg`, `caseWhen(...).when(...).else(...)`, and `keyset(sorts, cursor)` for keyset paging.
+`add`/`sub`/`mul`/`div`/`neg`, `caseWhen(...).when(...).else(...)`, `keyset(sorts, cursor)` for keyset paging,
+`collate(x, collation)`, `in`/`notIn`/`between`/`notBetween` on every expression, `between`/`notBetween` on text,
+number and date fields, `glob`/`notGlob`, FTS5 `match` and `unaryPlus` (see
+[SQLite syntax: collation, GLOB, FTS5 MATCH and unary plus](#sqlite-syntax-collation-glob-fts5-match-and-unary-plus)).
 
 Result types: fields keyed by name or `.as(alias)` (duplicate keys are a type error until aliased), LEFT JOIN
 columns `T | null`, `count` is `number`, `sum`/`min`/`max` are `T | null`, `avg` is `number | null`. Referencing a
@@ -420,6 +439,46 @@ subqueries, and compiling the same query twice gives identical output.
   `WHERE flag = 1` the literal `flag = 1` and the bound `flag = {:p0}` (`1` or `true`) both plan that partial index,
   without statistics and after `ANALYZE`. There is no literal API, and you need not inline literals for partial
   indexes on this version.
+
+### SQLite syntax: collation, GLOB, FTS5 MATCH and unary plus
+
+```ts
+import { table, f } from "pb-query";
+import { collate, glob, match, notGlob, select, unaryPlus } from "pb-query/sql";
+
+const POSTS_FTS = table("posts_fts", { title: f.text(), postId: f.text() });
+
+select(MEMBERS.id).from(MEMBERS).where(collate(MEMBERS.nickname, "NOCASE").in(["ann", "bob"]));
+select(MEMBERS.id).from(MEMBERS).where(collate(MEMBERS.nickname, "NOCASE").between("a", "m"));
+select(POSTS.id).from(POSTS).where(POSTS.score.between(1, 10));
+select(MEMBERS.id).from(MEMBERS).where(glob(MEMBERS.nickname, "[a-z]*").and(notGlob(MEMBERS.nickname, "*_bot")));
+select(POSTS.id).from(POSTS).innerJoin(POSTS_FTS).on(POSTS_FTS.postId.eq(POSTS.id)).where(match(POSTS_FTS, term));
+select(POSTS.id).from(POSTS).where(unaryPlus(POSTS.score).gt(1)).orderBy(collate(POSTS.title, "NOCASE").asc());
+```
+
+- `collate(x, collation)` renders `(x COLLATE NAME)` and keeps the type, nullability and tables of `x`. Only the
+  built-in collations `BINARY`, `NOCASE` and `RTRIM` are accepted (checked by type and at runtime). `NOCASE` folds
+  ASCII letters only: `"É"` and `"é"` still differ. A collated expression is an expression like any other: compare it,
+  sort by it, group by it or select it.
+- Every SQL expression (fields, `collate`, `fn.*`, arithmetic, `sql` fragments, ...) has `in`/`notIn` with a list or a
+  single-column subquery and `between`/`notBetween`. The collation applies to the left side. An empty list behaves as
+  for fields (`in([])` matches no rows, `notIn([])` is the empty condition), and each list value is bound.
+  `between(low, high)` renders one native `BETWEEN`; both bounds must have the expression's type and reference only tables in scope. Text, number and date
+  fields also have `between`/`notBetween`; these are SQL-only (Record API filters do not offer them).
+- `glob(x, pattern)`/`notGlob(x, pattern)` render `x [NOT ]GLOB pattern`, case-sensitive, with a bound or expression
+  pattern and no `ESCAPE`.
+- `match(T, query)` and `match(T.column, query)` run FTS5 `MATCH`. Declare the FTS5 virtual table with `table()` (it is
+  not a PocketBase collection). A table target renders through FTS5's hidden column named after the table,
+  `[[alias.table]] MATCH {:p0}`, so it works under an alias or in a self join; a column target renders
+  `[[alias.column]] MATCH {:p0}`. The query is bound unchanged. pb-query does not check that the table is an FTS5 table
+  or that the query is valid FTS5 syntax: SQLite raises the error when it runs, as it does for `MATCH` under `NOT` or
+  inside an `OR` that FTS5 cannot use. Keep `match` as a top-level `AND` term.
+- `unaryPlus(x)` renders `(+x)`. It keeps the value but drops the column affinity, so a comparison with it may convert
+  values differently than with the bare column, and SQLite will not use an index on `x` for that term. Use it to steer
+  the planner away from an index; it does not guarantee that SQLite picks the index you want instead, so check the plan
+  (`EXPLAIN QUERY PLAN`) on your data.
+- These are SQL-only. Record API filters reject the new conditions, and Record API sorts take fields only, both in the
+  types and at runtime (`PbQueryError`).
 
 ### SQL writes (server only)
 
@@ -464,7 +523,7 @@ authorization and policy decisions stay in your application.
   parameter. A plain string is never turned into an identifier or SQL fragment.
 
   ```ts
-  db.select(POSTS.title).from(POSTS).where(sql`${POSTS.title} IN (SELECT title FROM posts_fts WHERE posts_fts MATCH ${term})`);
+  db.select(POSTS.title).from(POSTS).where(sql`instr(${POSTS.title}, ${needle}) > 0`);
   ```
 
 - Selected raw columns need a runtime scan type: `sql\`...\`` is read as text (alias it only when typed as text,

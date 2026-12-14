@@ -107,6 +107,10 @@ export function compileFilter(condition: RecordCondition): CompiledFilter {
 
 export function compileRecordQuery(query: RecordQuery<AnyRecordCollection, readonly unknown[] | undefined, unknown>): CompiledRecordQuery {
   const { node } = query;
+  for (const sort of node.sort) {
+    const kind = (sort.expr as { readonly kind: string }).kind;
+    if (kind !== "field") throw new PbQueryError(`Record API sorts take fields; ${kind} sorts are SQL-only`);
+  }
   const { expression, params } = compileCondition(node.where);
   const expandFields = node.expand.flatMap((e) => {
     const prefix = `expand.${e.path.join(".expand.")}`;

@@ -8,6 +8,8 @@ export interface FieldNode {
   readonly alias: string;
   readonly name: string;
   readonly spec: FieldSpec;
+  /** Set on path() and via() fields: Record API filter names, not stored columns. */
+  readonly recordPath?: true;
 }
 
 export interface ValueNode {

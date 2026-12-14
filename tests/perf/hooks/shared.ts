@@ -93,6 +93,34 @@ export const keysetCursor = (scale: Scale, i: number) => ({ score: (i * 13) % 10
 
 export const rawPattern = (i: number) => `Item ${1 + (i % 9)}*`;
 
+/** sx-* fixtures: handle n as seeded by 1800000100_perf_sqlite_syntax.js. */
+export const handleId = (n: number) => `h${pad(n)}`;
+export const handleName = (n: number) => `${["User", "user", "Name"][n % 3]}${n}`;
+
+/** Collated equality: handle n written in upper case, and the id of another handle to exclude. */
+export const sxHandleEq = (scale: Scale, i: number) => ({ handle: handleName(ownerNumber(scale, i)).toUpperCase(), exclude: handleId(ownerNumber(scale, i + 1)) });
+/** Collated IN: 8 handles written in lower case. */
+export const sxHandles = (scale: Scale, i: number) => Array.from({ length: 8 }, (_, k) => handleName(ownerNumber(scale, i + k)).toLowerCase());
+/** Collated range over user<d>... and a GLOB of exactly two digits after "ser". */
+export const sxHandleRange = (i: number) => ({ low: `USER${1 + (i % 9)}`, high: `USER${1 + (i % 9)}~`, pattern: "?ser[0-9][0-9]" });
+/** FTS5 trigram phrase query for the titles "<word> Song <n>...". */
+export const sxFtsQuery = (i: number) => `"Song ${10 + (i % 90)}"`;
+export const sxKind = (i: number) => ["a", "b", "c"][i % 3] as "a" | "b" | "c";
+/** NOCASE prefix range of one title word and song number. */
+export const sxTitleRange = (i: number) => {
+  const low = `${["ALPHA", "Beta", "gamma", "DELTA"][i % 4]} song ${1 + (i % 9)}`;
+  return { low, high: `${low}~` };
+};
+export const sxLevels = (i: number) => ({ lanes: 4, low: 1 + (i % 10), high: 4 + (i % 10) });
+/** sx-search-prefix: a title prefix of at most two characters, matched with LIKE. */
+export const sxPrefix = (i: number) => ["Al", "be", "Ga", "de"][i % 4] as string;
+/** sx-search-prefix/contains: the (released, id) keyset cursor of a page after the first. */
+export const sxCursor = (scale: Scale, i: number) => ({ released: `2026-01-${20 + (i % 8)} 00:00:00.000Z`, id: `s${pad(itemNumber(scale, i))}` });
+/** sx-search-prefix/contains: one page of 20 rows plus the row that tells whether there is a next page. */
+export const SX_PAGE = 21;
+/** sx-search-contains: a trigram phrase of one song-number digit, so every page has rows to compare. */
+export const sxContainsQuery = (i: number) => `"Song ${1 + (i % 9)}"`;
+
 function exec(ctx: Ctx, sql: string, params: Record<string, unknown> = {}): void {
   (ctx.app as { db(): RawDb }).db().newQuery(sql).bind(params).execute();
 }

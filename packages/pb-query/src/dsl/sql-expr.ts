@@ -1,21 +1,30 @@
-import { PbQueryError } from "../ast/errors.js";
-import type { CompareOp, ConditionNode, FieldNode, ValueNode } from "../ast/nodes.js";
+import { InvalidIdentifierError, PbQueryError } from "../ast/errors.js";
+import type { CompareOp, ConditionNode, FieldNode, Scalar, ValueNode } from "../ast/nodes.js";
 import {
   aggNode,
   arithNode,
+  betweenNode,
   caseNode,
+  collateNode,
   existsNode,
   exprAliasNode,
   exprCompareNode,
+  exprInNode,
+  exprInQueryNode,
   exprIsNullNode,
   exprSortNode,
   fnNode,
+  globNode,
+  matchNode,
   negNode,
   scalarNode,
   scanKind,
+  unaryPlusNode,
   type AggFn,
   type ArithOp,
   type CaseBranch,
+  type CaseNode,
+  type Collation,
   type ExprAliasNode,
   type ExprNode,
   type FnName,
@@ -24,8 +33,25 @@ import {
 } from "../ast/sql.js";
 import type { DefInfo } from "../schema/fields.js";
 import { assertIdentifier } from "../schema/identifiers.js";
-import { and, condition, or, type SqlCondition } from "./conditions.js";
-import { valueNode, type DomainOf, type FieldBase, type FieldInfo, type FieldOperand, type Sort } from "./field.js";
+import { META, type TableMeta } from "../schema/tables.js";
+import { EMPTY_CONDITION, and, boundMethods, condition, or, type SqlCondition } from "./conditions.js";
+import {
+  isField,
+  listLength,
+  scalarOf,
+  valueNode,
+  type DomainOf,
+  type FieldBase,
+  type FieldInfo,
+  type FieldInfoOf,
+  type FieldOperand,
+  type NotRecordPath,
+  type SqlFieldOperand,
+  type Sort,
+  type SubqueryOperand,
+} from "./field.js";
+import type { StoredColumn } from "./names.js";
+import type { AliasOf } from "./record.js";
 
 /** Type-level facts of an SQL expression: value, SQL NULL-ability, referenced tables, tables whose LEFT JOIN makes it NULL. */
 export interface ExprInfo<V = unknown, N extends boolean = boolean, T extends string = string, L extends string = string> {
@@ -35,21 +61,56 @@ export interface ExprInfo<V = unknown, N extends boolean = boolean, T extends st
   left: L;
 }
 
+/**
+ * Marks an expression that SQLite scans as text although its declared value is not a string: an untyped sql`...` and
+ * the wrappers that keep their operand's scan (collate, unaryPlus, min, max, coalesce, nullif, caseWhen). It cannot be
+ * aliased into a select list.
+ */
+export interface TextScan {
+  readonly textScan: true;
+}
+
+/** TextScan when X carries it, so a wrapper that scans as X keeps the select-list restriction. */
+type ScanOf<X> = ExprOf<X> extends TextScan ? TextScan : unknown;
+
 declare const EXPR: unique symbol;
 
-export type ExprLike<V> = SqlExpr<ExprInfo<V | null>> | FieldOperand<DomainOf<V>> | RawSql<V | null, string, boolean>;
+export type ExprLike<V> = SqlExpr<ExprInfo<V | null>> | SqlFieldOperand<DomainOf<V>> | RawSql<V | null, string, boolean>;
 type ExprOperand<V> = NonNullable<V> | ExprLike<NonNullable<V>>;
+
+type SingleKey<K, A = K> = K extends unknown ? ([A] extends [K] ? true : false) : never;
+/** Accepts a subquery that selects exactly one column; a zero-column or multi-column subquery becomes never. */
+type SingleColumn<Q> = Q extends { readonly row?: infer R }
+  ? [keyof NonNullable<R>] extends [never]
+    ? never
+    : [SingleKey<keyof NonNullable<R>>] extends [true]
+      ? unknown
+      : never
+  : never;
+type OuterOf<Q> = Q extends { readonly outer?: infer F extends string } ? F : never;
 
 export interface SqlExpr<E extends ExprInfo = ExprInfo> {
   readonly node: ExprNode;
   readonly [EXPR]?: E;
-  as<const A extends string>(alias: A): AliasedExpr<E, A>;
+  as<const A extends string>(alias: A & (E extends TextScan ? never : unknown)): AliasedExpr<E, A>;
   eq<const V extends ExprOperand<E["value"]>>(value: V): SqlCondition<E["tables"] | ExprOf<V>["tables"]>;
   ne<const V extends ExprOperand<E["value"]>>(value: V): SqlCondition<E["tables"] | ExprOf<V>["tables"]>;
   lt<const V extends ExprOperand<E["value"]>>(value: V): SqlCondition<E["tables"] | ExprOf<V>["tables"]>;
   lte<const V extends ExprOperand<E["value"]>>(value: V): SqlCondition<E["tables"] | ExprOf<V>["tables"]>;
   gt<const V extends ExprOperand<E["value"]>>(value: V): SqlCondition<E["tables"] | ExprOf<V>["tables"]>;
   gte<const V extends ExprOperand<E["value"]>>(value: V): SqlCondition<E["tables"] | ExprOf<V>["tables"]>;
+  in<const Q extends SubqueryOperand<NonNullable<E["value"]>>>(query: Q & SingleColumn<Q>): SqlCondition<E["tables"] | OuterOf<Q>>;
+  in(values: readonly NonNullable<E["value"]>[]): SqlCondition<E["tables"]>;
+  notIn<const Q extends SubqueryOperand<NonNullable<E["value"]>>>(query: Q & SingleColumn<Q>): SqlCondition<E["tables"] | OuterOf<Q>>;
+  notIn(values: readonly NonNullable<E["value"]>[]): SqlCondition<E["tables"]>;
+  between<const L extends ExprOperand<E["value"]>, const H extends ExprOperand<E["value"]>>(
+    low: L,
+    high: H,
+  ): SqlCondition<E["tables"] | ExprOf<L>["tables"] | ExprOf<H>["tables"]>;
+  notBetween<const L extends ExprOperand<E["value"]>, const H extends ExprOperand<E["value"]>>(
+    low: L,
+    high: H,
+  ): SqlCondition<E["tables"] | ExprOf<L>["tables"] | ExprOf<H>["tables"]>;
   isNull(): SqlCondition<E["tables"]>;
   isNotNull(): SqlCondition<E["tables"]>;
   asc(): Sort<E["tables"], never, never>;
@@ -68,12 +129,13 @@ export interface AliasedExpr<E extends ExprInfo = ExprInfo, A extends string = s
  * text-typed plain raw expressions can be aliased into a select list; the typed variants (Typed = true) carry their own
  * scan type and are nullable.
  */
-export type RawSql<T = unknown, R extends string = never, Typed extends boolean = false> = Omit<SqlExpr<ExprInfo<T, Typed, R, never>>, "node" | "as"> &
+export type RawSql<T = unknown, R extends string = never, Typed extends boolean = false> = Omit<SqlExpr<RawInfo<T, R, Typed>>, "node" | "as"> &
   SqlCondition<R> & {
-    as<const A extends string>(
-      alias: A & (Typed extends true ? unknown : [T] extends [string | null] ? unknown : never),
-    ): AliasedExpr<ExprInfo<T, Typed, R, never>, A>;
+    as<const A extends string>(alias: A & (RawInfo<T, R, Typed> extends TextScan ? never : unknown)): AliasedExpr<ExprInfo<T, Typed, R, never>, A>;
   };
+
+type RawInfo<T, R extends string, Typed extends boolean> = ExprInfo<T, Typed, R, never> &
+  (Typed extends true ? unknown : [T] extends [string | null] ? unknown : TextScan);
 
 export type StoredValue<D extends DefInfo> = D["multi"] extends true
   ? string
@@ -103,12 +165,12 @@ export type Derived<V, A extends readonly unknown[], AlwaysNullable extends bool
   ArgsLeft<A>
 >;
 
-export type AnyExpr = { readonly node: ExprNode } | RawSql<unknown, string, boolean>;
+export type AnyExpr = ({ readonly node: ExprNode } & NotRecordPath) | RawSql<unknown, string, boolean>;
 export type ExprArg = AnyExpr | string | number | boolean | Date;
 type TextArg = string | ExprLike<string>;
 type NumberArg = number | ExprLike<number>;
 
-const EXPR_KINDS = new Set(["field", "agg", "fn", "scalar", "raw", "arith", "neg", "case"]);
+const EXPR_KINDS = new Set(["field", "agg", "fn", "scalar", "raw", "arith", "neg", "case", "collate", "unaryPlus"]);
 
 export function isExprNode(value: unknown): value is { readonly node: ExprNode } {
   return typeof value === "object" && value !== null && EXPR_KINDS.has((value as { node?: { kind?: string } }).node?.kind ?? "");
@@ -122,27 +184,71 @@ export function sqlCondition<S extends string = string>(node: SqlConditionNode):
   return condition<"sql", S>(node as ConditionNode);
 }
 
+interface Bound {
+  readonly node: ExprNode;
+}
+
+const inList = (negated: boolean) =>
+  function (this: Bound, values: readonly unknown[] | { readonly node: SqlQueryNode }) {
+    if (!Array.isArray(values)) return sqlCondition(exprInQueryNode(negated, this.node, (values as { readonly node: SqlQueryNode }).node));
+    const count = listLength(values);
+    if (negated && count === 0) return EMPTY_CONDITION;
+    // Copied by index, as field in()/notIn() do: an overridden slice() could empty a checked notIn() list.
+    const scalars: Scalar[] = [];
+    for (let i = 0; i < count; i++) {
+      const value: unknown = values[i];
+      scalars.push(typeof value === "string" ? value : scalarOf(value));
+    }
+    return sqlCondition(exprInNode(negated, this.node, Object.freeze(scalars)));
+  };
+const between = (negated: boolean) =>
+  function (this: Bound, low: unknown, high: unknown) {
+    return sqlCondition(betweenNode(negated, this.node, operandNode(low), operandNode(high)));
+  };
+const compare = (op: CompareOp) =>
+  function (this: Bound, value: unknown) {
+    return sqlCondition(exprCompareNode(op, this.node, operandNode(value)));
+  };
+const sort = (direction: "asc" | "desc") =>
+  function (this: Bound) {
+    return Object.freeze({ node: exprSortNode(this.node, direction) });
+  };
+
+export const EXPR_METHODS = Object.freeze({
+  as(this: Bound, alias: string) {
+    assertIdentifier(alias, "alias");
+    return Object.freeze({ node: exprAliasNode(this.node, alias) });
+  },
+  eq: compare("eq"),
+  ne: compare("ne"),
+  lt: compare("lt"),
+  lte: compare("lte"),
+  gt: compare("gt"),
+  gte: compare("gte"),
+  in: inList(false),
+  notIn: inList(true),
+  between: between(false),
+  notBetween: between(true),
+  isNull(this: Bound) {
+    return sqlCondition(exprIsNullNode(false, this.node));
+  },
+  isNotNull(this: Bound) {
+    return sqlCondition(exprIsNullNode(true, this.node));
+  },
+  asc: sort("asc"),
+  desc: sort("desc"),
+});
+const EXPR_PROTO = boundMethods(Object.prototype, EXPR_METHODS);
+
+/** An own frozen node over proto; the AST builders already freeze their nodes. */
+export function withNode<N>(proto: object, node: N): unknown {
+  const self = Object.create(proto) as { node: N };
+  self.node = Object.freeze(node);
+  return Object.freeze(self);
+}
+
 export function expr<E extends ExprInfo>(node: ExprNode): SqlExpr<E> {
-  const frozen = Object.freeze(node);
-  const compare = (op: CompareOp) => (value: unknown) => sqlCondition(exprCompareNode(op, frozen, operandNode(value)));
-  const sort = (direction: "asc" | "desc") => () => Object.freeze({ node: exprSortNode(frozen, direction) });
-  return Object.freeze({
-    node: frozen,
-    as: (alias: string) => {
-      assertIdentifier(alias, "alias");
-      return Object.freeze({ node: exprAliasNode(frozen, alias) });
-    },
-    eq: compare("eq"),
-    ne: compare("ne"),
-    lt: compare("lt"),
-    lte: compare("lte"),
-    gt: compare("gt"),
-    gte: compare("gte"),
-    isNull: () => sqlCondition(exprIsNullNode(false, frozen)),
-    isNotNull: () => sqlCondition(exprIsNullNode(true, frozen)),
-    asc: sort("asc"),
-    desc: sort("desc"),
-  }) as unknown as SqlExpr<E>;
+  return withNode(EXPR_PROTO, node) as SqlExpr<E>;
 }
 
 const aggregate = (fn: AggFn, arg?: AnyExpr) => expr(aggNode(fn, arg === undefined ? undefined : (arg.node as ExprNode)));
@@ -165,11 +271,11 @@ export function avg<X extends AnyExpr & NumberArg>(value: X): SqlExpr<ExprInfo<n
   return aggregate("avg", value) as never;
 }
 
-export function min<X extends AnyExpr>(value: X): SqlExpr<ExprInfo<NonNullable<ExprOf<X>["value"]>, true, ExprOf<X>["tables"], never>> {
+export function min<X extends AnyExpr>(value: X): SqlExpr<ExprInfo<NonNullable<ExprOf<X>["value"]>, true, ExprOf<X>["tables"], never> & ScanOf<X>> {
   return aggregate("min", value) as never;
 }
 
-export function max<X extends AnyExpr>(value: X): SqlExpr<ExprInfo<NonNullable<ExprOf<X>["value"]>, true, ExprOf<X>["tables"], never>> {
+export function max<X extends AnyExpr>(value: X): SqlExpr<ExprInfo<NonNullable<ExprOf<X>["value"]>, true, ExprOf<X>["tables"], never> & ScanOf<X>> {
   return aggregate("max", value) as never;
 }
 
@@ -192,9 +298,9 @@ export const fn = Object.freeze({
   round: <X extends NumberArg>(value: X, digits?: number) =>
     call("round", digits === undefined ? [value] : [value, digits]) as SqlExpr<Derived<number, [X]>>,
   coalesce: <const A extends readonly [ExprArg, ExprArg, ...ExprArg[]]>(...values: A) =>
-    call("coalesce", values) as SqlExpr<ExprInfo<CoalesceValue<A>, CoalesceNullable<A>, ArgsTables<A>, CoalesceLeft<A>>>,
+    call("coalesce", values) as SqlExpr<ExprInfo<CoalesceValue<A>, CoalesceNullable<A>, ArgsTables<A>, CoalesceLeft<A>> & ScanOf<A[0]>>,
   nullif: <X extends AnyExpr, Y extends ExprArg>(value: X, other: Y) =>
-    call("nullif", [value, other]) as SqlExpr<Derived<NonNullable<ExprOf<X>["value"]>, [X, Y], true>>,
+    call("nullif", [value, other]) as SqlExpr<Derived<NonNullable<ExprOf<X>["value"]>, [X, Y], true> & ScanOf<X>>,
   date: <X extends TextArg>(value: X, ...modifiers: string[]) => call("date", [value, ...modifiers]) as SqlExpr<Derived<string, [X], true>>,
   datetime: <X extends TextArg>(value: X, ...modifiers: string[]) =>
     call("datetime", [value, ...modifiers]) as SqlExpr<Derived<string, [X], true>>,
@@ -221,6 +327,48 @@ export function exists<F extends string = never>(query: Subquery<unknown, F>): S
 
 export function notExists<F extends string = never>(query: Subquery<unknown, F>): SqlCondition<F> {
   return sqlCondition<F>(existsNode(true, query.node));
+}
+
+const globCondition = (negated: boolean, value: unknown, pattern: unknown) =>
+  sqlCondition(globNode(negated, exprNodeOf(value, negated ? "notGlob" : "glob"), operandNode(pattern)));
+
+export function glob<X extends ExprLike<string>, P extends string | ExprLike<string>>(
+  value: X,
+  pattern: P,
+): SqlCondition<ExprOf<X>["tables"] | ExprOf<P>["tables"]> {
+  return globCondition(false, value, pattern);
+}
+
+export function notGlob<X extends ExprLike<string>, P extends string | ExprLike<string>>(
+  value: X,
+  pattern: P,
+): SqlCondition<ExprOf<X>["tables"] | ExprOf<P>["tables"]> {
+  return globCondition(true, value, pattern);
+}
+
+/**
+ * FTS5 MATCH, bound unchanged. A table() declaration (or its alias) matches through the hidden column named after the
+ * stored table, qualified by the query alias; a stored string column matches that column only.
+ */
+export function match<T extends { readonly [META]: TableMeta<string, string, "table"> }>(table: T, query: string): SqlCondition<AliasOf<T>>;
+export function match<F extends FieldOperand<"string">>(column: F & StoredColumn<F>, query: string): SqlCondition<FieldInfoOf<F>["table"]>;
+export function match(target: unknown, query: string): SqlCondition {
+  const node = matchTarget(target);
+  if (typeof query !== "string") throw new PbQueryError(`match() needs a string query, got ${typeof query}`);
+  return sqlCondition(matchNode(node.name, node.alias, node.column, valueNode(query)));
+}
+
+function matchTarget(target: unknown): { name: string; alias: string; column: string } {
+  if (typeof target === "object" && target !== null && META in target) {
+    const meta = (target as { readonly [META]: TableMeta })[META];
+    if (meta.kind !== "table") throw new PbQueryError(`match() takes a table() declaration, not the ${meta.kind} collection ${meta.name}`);
+    return { name: meta.name, alias: meta.alias, column: meta.name };
+  }
+  if (isField(target)) {
+    if (target.node.recordPath === true) throw new PbQueryError(`match(): ${target.node.name} is a path() or via() field: a Record API filter name, not an SQL column`);
+    return { name: target.node.table, alias: target.node.alias, column: target.node.name };
+  }
+  throw new PbQueryError("match() takes a table() declaration or one of its columns");
 }
 
 type KeysetCursor<S extends readonly Sort[]> = {
@@ -276,6 +424,23 @@ export function neg<A extends NumberArg>(a: A): SqlExpr<Derived<number, [A]>> {
   return expr(negNode(operandNode(a))) as never;
 }
 
+const COLLATIONS: ReadonlySet<string> = new Set<Collation>(["BINARY", "NOCASE", "RTRIM"]);
+
+function exprNodeOf(value: unknown, what: string): ExprNode {
+  if (!isExprNode(value)) throw new PbQueryError(`${what}() needs a field or SQL expression`);
+  return value.node;
+}
+
+export function collate<X extends AnyExpr>(value: X, collation: Collation): SqlExpr<ExprOf<X>> {
+  const operand = exprNodeOf(value, "collate");
+  if (!COLLATIONS.has(collation)) throw new InvalidIdentifierError(`Invalid collation ${JSON.stringify(collation)}: must be one of BINARY, NOCASE, RTRIM`);
+  return expr(collateNode(operand, collation));
+}
+
+export function unaryPlus<X extends AnyExpr>(value: X): SqlExpr<ExprOf<X>> {
+  return expr(unaryPlusNode(exprNodeOf(value, "unaryPlus")));
+}
+
 /** A CASE branch value: a plain value (bound) or an expression. */
 export type CaseArg = string | number | boolean | AnyExpr;
 
@@ -288,35 +453,41 @@ type CaseValue<W> = NonNullable<ExprOf<W>["value"]>;
  * CASE WHEN ... THEN ... [WHEN ...] END, nullable until else(); V is the union of the branch values, all of one kind K
  * (text, number or boolean).
  */
-export interface CaseExpr<V, N extends boolean, T extends string, L extends string, K extends string> extends SqlExpr<ExprInfo<V, true, T, L>> {
+export interface CaseExpr<V, N extends boolean, T extends string, L extends string, K extends string, S = unknown> extends SqlExpr<ExprInfo<V, true, T, L> & S> {
   when<X extends string = never, const W extends CaseArg = never>(
     condition: SqlCondition<X>,
     value: W & SameKind<W, K>,
-  ): CaseExpr<V | CaseValue<W>, Or<N, ExprOf<W>["nullable"]>, T | X | ExprOf<W>["tables"], L | ExprOf<W>["left"], K>;
+  ): CaseExpr<V | CaseValue<W>, Or<N, ExprOf<W>["nullable"]>, T | X | ExprOf<W>["tables"], L | ExprOf<W>["left"], K, S>;
   else<const W extends CaseArg>(
     value: W & SameKind<W, K>,
-  ): SqlExpr<ExprInfo<V | CaseValue<W>, Or<N, ExprOf<W>["nullable"]>, T | ExprOf<W>["tables"], L | ExprOf<W>["left"]>>;
+  ): SqlExpr<ExprInfo<V | CaseValue<W>, Or<N, ExprOf<W>["nullable"]>, T | ExprOf<W>["tables"], L | ExprOf<W>["left"]> & S>;
 }
 
-function caseExpr(branches: readonly CaseBranch[]): unknown {
+function branchValue(branches: readonly CaseBranch[], value: unknown): ExprNode | ValueNode {
   const kind = scanKind((branches[0] as CaseBranch).then);
-  const branchValue = (value: unknown) => {
-    const node = operandNode(value);
-    if (scanKind(node) !== kind) throw new PbQueryError(`caseWhen() branches must all be ${kind} values, got ${scanKind(node)}`);
-    return node;
-  };
-  return Object.freeze(
-    Object.assign({}, expr(caseNode(branches)), {
-      when: (condition: SqlCondition, value: unknown) => caseExpr([...branches, Object.freeze({ when: condition.node, then: branchValue(value) })]),
-      else: (value: unknown) => expr(caseNode(branches, branchValue(value))),
-    }),
-  );
+  const node = operandNode(value);
+  if (scanKind(node) !== kind) throw new PbQueryError(`caseWhen() branches must all be ${kind} values, got ${scanKind(node)}`);
+  return node;
+}
+
+const CASE_PROTO = boundMethods(EXPR_PROTO, {
+  when(this: { readonly node: CaseNode }, condition: SqlCondition, value: unknown) {
+    const branches = this.node.branches;
+    return caseExpr([...branches, Object.freeze({ when: condition.node, then: branchValue(branches, value) })]);
+  },
+  else(this: { readonly node: CaseNode }, value: unknown) {
+    return expr(caseNode(this.node.branches, branchValue(this.node.branches, value)));
+  },
+});
+
+function caseExpr(branches: readonly CaseBranch[]): unknown {
+  return withNode(CASE_PROTO, caseNode(branches));
 }
 
 export function caseWhen<X extends string = never, const W extends CaseArg = never>(
   condition: SqlCondition<X>,
   value: W,
-): CaseExpr<CaseValue<W>, ExprOf<W>["nullable"], X | ExprOf<W>["tables"], ExprOf<W>["left"], CaseKind<W>> {
+): CaseExpr<CaseValue<W>, ExprOf<W>["nullable"], X | ExprOf<W>["tables"], ExprOf<W>["left"], CaseKind<W>, ScanOf<W>> {
   return caseExpr([Object.freeze({ when: condition.node, then: operandNode(value) })]) as never;
 }
 

@@ -3,10 +3,10 @@ import type { ConditionNode, FieldNode } from "../ast/nodes.js";
 import { rawFilterNode, type RawFilterNode } from "../ast/record.js";
 import { rawNode, tableValueNode, type RawNode, type RawScanType, type SqlConditionNode } from "../ast/sql.js";
 import { META, type AnyTable } from "../schema/tables.js";
-import { condition, type Condition, type RecordCondition } from "./conditions.js";
+import { CONDITION_METHODS, boundMethods, condition, type Condition, type RecordCondition } from "./conditions.js";
 import { valueNode, type FieldBase } from "./field.js";
 import type { AliasOf, AnyField } from "./record.js";
-import { expr, isExprNode, sqlCondition, type RawSql, type SqlExpr } from "./sql-expr.js";
+import { EXPR_METHODS, isExprNode, withNode, type RawSql, type SqlExpr } from "./sql-expr.js";
 
 function isConditionObject(value: object): value is { readonly node: ConditionNode } {
   return typeof (value as { and?: unknown }).and === "function" && "node" in value;
@@ -40,11 +40,12 @@ export type RawTables<V extends readonly unknown[]> = V[number] extends infer X
           : never
   : never;
 
+/** sql`...` is an SQL expression and an SQL condition over the same raw node. */
+const RAW_PROTO = boundMethods(Object.prototype, { ...EXPR_METHODS, ...CONDITION_METHODS });
+
 function rawSql(scan: RawScanType, strings: TemplateStringsArray, values: readonly unknown[]): unknown {
   const node: RawNode = rawNode(scan, strings, values.map(sqlPart));
-  const asExpression = expr(node);
-  const asCondition = sqlCondition(node);
-  return Object.freeze({ ...asExpression, and: asCondition.and, or: asCondition.or, not: asCondition.not });
+  return withNode(RAW_PROTO, node);
 }
 
 /** The only interpolations a call with an explicit type argument accepts: its tables cannot be inferred (DEC-021). */
