@@ -16,6 +16,7 @@ FTS5 table `pf_entries_fts` from `pb_migrations/1800000100_perf_sqlite_syntax.js
 | `npm run report -w tests/perf -- select-final` | Renders the final tables of the select work (budget verdict, regression check, every fixture, stages, allocation) from `results/select-final.json`, `diagnostics/select-final.json` and `results/select-baseline.json` between the select-report markers of `RESULTS.md`; checked by the spec in the same way. |
 | `npm run gc -w tests/perf -- --name <run>` | GC diagnostic: collections and allocated bytes per operation from the Go GC log. Writes `diagnostics/<run>.json`; it times nothing. |
 | `npm run candidate -w tests/perf -- select-<candidate> --targets <fixtures> [--metric p50\|p95\|bytes]` | Applies the adoption rule of the select work (below) to `results/select-<candidate>.json`. |
+| `npm run fts-budget -w tests/perf -- <run> [--gc <diagnostics run>]` | Computes the FTS budget rows and the break-even reuse count from `results/<run>.json` and `diagnostics/<run>.json` (or `--gc`); see "FTS Record budget". It measures nothing. |
 
 `npm run perf` options (defaults in brackets):
 
@@ -192,9 +193,152 @@ carries. To time them, run `npm run perf -- --name <run> --variants 0.4.0=git:c8
 
 The 0.4.0 bundle runs the `sx-*` fixtures as hand-written `sql`/`dbx.exp` strings and the working tree as the native
 builders, so their allocation differs by what building and compiling a condition costs, not by a change of one API. In the
-JSVM `sx-search-fts-records` allocates about 48 KB per operation with three `dbxExp` calls against about 29 KB with three
-`dbx.exp` strings; the same `dbxExp` API in `dbx-exp` allocates about 106 KB in the working tree against about 114 KB in
-0.4.0 (`diagnostics/sx-gc-final.json`, `diagnostics/dsl-gc-compare.json`, both with `--operations 20000`).
+JSVM `sx-search-fts-records` allocates 52,011 bytes (50.8 KiB) per operation with three `dbxExp` calls against 29,562 bytes (28.9 KiB)
+with three `dbx.exp` strings; the same `dbxExp` API in `dbx-exp` allocates 110,565 bytes (108.0 KiB) in the working tree against
+119,378 bytes (116.6 KiB) in 0.4.0. These are the stored medians of `bytesPerOperation` in `diagnostics/sx-gc-final.json` and
+`diagnostics/dsl-gc-compare.json` (both `--operations 20000`, `GOGC=100`, every figure `measured`).
+
+## FTS Record budget
+
+The FTS Record ids reproduce `sx-search-fts-records` (same `sxFtsQuery(i)`/`sxKind(i)` inputs, `ORDER BY id`, `LIMIT 10`, native Records):
+`fts-records-2` puts the `MATCH` and kind conditions in one `dbxExp` WHERE (2 expressions), `fts-records-prepared` binds three
+module-level `prepareDbxExp` plans, `fts-records-prepared-2` binds two (join and combined search; the evaluated path), and
+`fts-records-prepare-each` prepares both plans inside every operation. The stage cells `fts-records~build`, `fts-records~compile`,
+`fts-records~exp`, `fts-records-prepared-2~prepare` and `fts-records-prepared-2~bind` run no query. 0.4.0 bundles `pb-query-next.ts`,
+where every non-stage id is the run function of `sx-search-fts-records` itself, the manual path of three hand-written `dbx.exp`
+fragments in one chain, so the 0.4.0 cell of the same id is the fixed denominator ("manual `dbx.exp` x3"); `fts-records~exp` builds
+the same three fragments without a query. `pb-query-sqlite.ts` leaves every new id out, so `before` reports them unsupported. A source
+whose `src/jsvm.ts` exports `prepareDbxExp` bundles `hooks/pb-query-prepared.ts`, which keeps every sqlite fixture and adds the new ids.
+Its full searches build the query in one chain with the fragments made in place, as `sx-search-fts-records` does, which keeps its three
+`dbxExp` calls. Every search runs one statement with `ORDER BY id` and `LIMIT 10`.
+
+```sh
+npm run perf -- --name <run> --variants 0.4.0=git:c823afc,before=git:2fc7ac2,worktree,vanilla-native,vanilla-plain --fixtures sx-search-fts-records,fts-records-2,fts-records-prepared,fts-records-prepared-2,fts-records-prepare-each,fts-records~build,fts-records~compile,fts-records~exp,fts-records-prepared-2~prepare,fts-records-prepared-2~bind --scales small --max-load 2 --cold-fixtures pk,fts-records-prepared-2
+GOGC=100 npm run gc -w tests/perf -- --name <run> --variants 0.4.0=git:c823afc,before=git:2fc7ac2,worktree,vanilla-native --fixtures sx-search-fts-records,fts-records-2,fts-records-prepared,fts-records-prepared-2,fts-records-prepare-each --operations 20000
+npm run fts-budget -w tests/perf -- <run>
+```
+
+`fts-budget` reads one timing file and one GC record and prints one row per comparison:
+
+| row | candidate | denominator | limits |
+|---|---|---|---|
+| budget | `fts-records-prepared-2` worktree | `fts-records-prepared-2` 0.4.0 | KiB/op 1.22, batch p50 1.10, batch p95 1.09 |
+| R1 | `sx-search-fts-records` worktree | `sx-search-fts-records` before | none |
+| combined WHERE | `fts-records-2` worktree | `sx-search-fts-records` worktree | none |
+| prepare (3) | `fts-records-prepared` worktree | `sx-search-fts-records` worktree | none |
+| prepare (2) | `fts-records-prepared-2` worktree | `fts-records-2` worktree | none |
+
+- Every ratio is the median over trials of the per-trial ratio candidate / denominator. Batch p50 and p95 are `percentile(elapsedMs, q) / batch`
+  of each trial and single p95 is `percentile(singleUs, 0.95)`, recomputed from the samples; the rounded trial `p50Ms`/`p95Ms` are not inputs.
+  KiB/op is recomputed per trial from `heapMb`, the collection count and `operations` with the `parseGcTrace` formula, without its rounding to
+  whole bytes. Nothing is rounded before a ratio is compared with a limit (`<=` is met); rounding is for display only.
+- Single p95 is reported for every row without a limit.
+- No verdict without valid files: the timing file must pass `validateResults` (cold samples of every pb-query variant included, hence
+  `pk` in `--cold-fixtures`, because `before` has no prepared fixture) and use protocol 2; the GC record must run with `GOGC=100`.
+  Every compared timing cell needs at least 5 trials of at least 200 batch and 200 single samples each, and every GC cell at least 5
+  `measured` trials of at least 10 collections each.
+- The two sides of a row, and D, W and E of the break-even, must come from one run in each file (`reMeasured` entries included), so their
+  trials are paired, and the timing and GC cells of each fixture must have the same package sources of the row's variants, harness, PocketBase,
+  Node, OS, CPU, Go settings and scale (`identityOfCells`, with an absent value counting as a difference).
+- A row is missing, with its reasons, for any of the above, an absent, unsupported or differing cell, differing trial counts or a value that
+  is not positive and finite. A missing budget row has no verdict: the target stays open. The figures are still printed, as diagnosis only,
+  under a line that says the verdict is withheld. Ratios are printed with six decimals, so a ratio just over a limit does not read as the limit.
+- Break-even reuse: D, W and E are the mean ms/op (total time over total operations) of `fts-records-2`, `fts-records-prepared-2` and
+  `fts-records-prepare-each` in the working tree. P = E - W is the cost of preparing both plans without counting the query, bind and `dbx.exp`
+  twice; the count is ceil(P / (D - W)) when D > W, otherwise "not demonstrated". The KiB/op of `fts-records-prepare-each` is printed with it.
+  D, W and E need the same trial count, and a P that is not positive (preparing per operation measured no slower than the warm plan)
+  leaves the count missing: the preparation cost is then within the noise, not negative.
+  `fts-records-prepared-2~prepare` is a breakdown figure only.
+- Cold cost: the cold samples of `fts-records-prepared-2` hold the module load (`requireMs`), the first request (`opMs`, `httpMs`) and whether a
+  second request evaluated the bundle again (`secondEvaluatedNow`); the warm cells prepare their plans once per JSVM runtime, outside the timed section.
+  Loading the prepared bundle prepares all four module-level plans (`JOIN`, `MATCH`, `KIND`, `SEARCH`), so its `requireMs` is the cost of the whole
+  bundle with four plans, not of the two the evaluated path binds. The `pk` cold samples are the common reference of every variant.
+
+R1, the internal changes to the existing three-`dbxExp` path, was measured change by change against `before` on `sx-search-fts-records`
+(Linux VM, Node 24.24.0, PocketBase 0.40.6, `GOGC=100`, 10 trials each). Not freezing the already frozen nodes again in
+`condition()`/`withNode()` cut KiB/op by 1.97 % (9 of 10 trials improved); rendering `dbxExp()` through the renderer without the
+`compileCondition()` result object cut it by 2.77 % (9 of 10). Both stay under the 10 % target and inside the 3.25 % same-source GC
+spread, so both are reverted: `condition()`/`withNode()` freeze as in `2fc7ac2` and `dbxExp()` renders through `compileCondition()`
+again, and the R1 row measures the feature without them.
+
+### Recorded run: `review-r2-fts`
+
+`results/review-r2-fts.json` and `diagnostics/review-r2-fts.json` are the timing and GC files of the final measurement (Linux VM,
+Node 24.24.0, PocketBase 0.40.6, SQLite 3.53.4, `GOGC=100`, 5 trials, harness `98b6dd0a…`). `worktree` is tree `42a49d6` with package
+source `7c227b27…`, `before` is `2fc7ac2` (`36280c79…`) and `0.4.0` is `c823afc` (`84eb9e4d…`). The later slot check of the
+`pb-query/sdk` `options.extra` fields changes the package source hash but not the measured bundles: no hook imports `pb-query/sdk`.
+`npm run fts-budget -w tests/perf -- review-r2-fts` prints:
+
+| row | KiB/op | batch p50 | batch p95 | single p95 (no limit) | missing |
+|---|---:|---:|---:|---:|---|
+| budget: prepared (2) / 0.4.0 manual | 1.103624 (met, <= 1.22) | 1.068256 (met, <= 1.1) | 1.062087 (met, <= 1.09) | 1.019355 | - |
+| R1: DSL (3) worktree / before | 1.026603 | 1.044678 | 1.015075 | 0.936080 | - |
+| combined WHERE: DSL (2) / DSL (3) | 1.011171 | 0.964482 | 0.935298 | 1.090361 | - |
+| prepare (3): prepared (3) / DSL (3) | 0.715952 | 0.813401 | 0.763395 | 0.740516 | - |
+| prepare (2): prepared (2) / DSL (2) | 0.600638 | 0.786382 | 0.782592 | 0.664365 | - |
+
+Break-even: D 0.479467 ms, W 0.371405 ms, E 0.631067 ms, P 0.259662 ms, reuse 3; `fts-records-prepare-each` allocates 94.2 KiB/op.
+
+- The budget is met on all three ratios. In absolute terms `fts-records-prepared-2` allocates 32,490 bytes (31.7 KiB) per operation
+  against 29,342 bytes (28.7 KiB) for the manual path of 0.4.0 (stored medians of `bytesPerOperation`).
+- The R1 row (1.026603, 1.044678, 1.015075) stays inside the same-source spread of the R1 experiments, 3.25 % for KiB/op, 5.37 % for
+  batch p50 and 16.84 % for batch p95, measured with the same harness. With both R1 changes reverted it shows no demonstrated change of
+  the existing three-`dbxExp` path.
+- A plan pays for itself after 3 operations in one JSVM runtime; preparing it in every operation is the slowest path measured.
+
+Warm, median across trials of the per-trial figures, µs per operation:
+
+| Fixture | Variant | Batch p50 | Batch p95 | Single p95 |
+|---|---|---:|---:|---:|
+| `sx-search-fts-records` | 0.4.0 | 337.286 | 437.429 | 473.000 |
+| `sx-search-fts-records` | before | 465.667 | 609.667 | 696.000 |
+| `sx-search-fts-records` | worktree | 483.731 | 635.538 | 664.000 |
+| `fts-records-2` | 0.4.0 | 345.708 | 447.962 | 450.000 |
+| `fts-records-2` | worktree | 469.000 | 593.000 | 724.000 |
+| `fts-records-prepared` | 0.4.0 | 343.929 | 441.037 | 528.000 |
+| `fts-records-prepared` | worktree | 377.967 | 500.840 | 492.000 |
+| `fts-records-prepared-2` | 0.4.0 | 350.393 | 439.125 | 456.000 |
+| `fts-records-prepared-2` | worktree | 370.462 | 462.385 | 474.000 |
+| `fts-records-prepare-each` | 0.4.0 | 362.643 | 513.458 | 495.000 |
+| `fts-records-prepare-each` | worktree | 587.773 | 897.636 | 850.000 |
+
+The 0.4.0 cells of every id run the manual three-`dbx.exp` search. Cold, median of 5 fresh servers, ms; the worktree `requireMs` of
+`fts-records-prepared-2` includes preparing the four module-level plans:
+
+| Fixture | Variant | Require | First operation | First HTTP | Second request evaluated the bundle again |
+|---|---|---:|---:|---:|---:|
+| `pk` | 0.4.0 | 15.000 | 0.890 | 21.024 | 0 of 5 |
+| `pk` | before | 19.000 | 0.931 | 27.818 | 0 of 5 |
+| `pk` | worktree | 21.000 | 0.793 | 25.484 | 0 of 5 |
+| `fts-records-prepared-2` | 0.4.0 | 16.000 | 1.187 | 22.344 | 0 of 5 |
+| `fts-records-prepared-2` | worktree | 21.000 | 1.222 | 26.348 | 0 of 5 |
+
+Three existing fixtures read slower in the first review run (`sx-handle-in` single p95, `sx-handle-eq` single p95, `sx-search-contains`
+batch p95), with the same SQL, plans and counters. The time-calibrated warmup of the harness gives each variant different inputs, so
+they were measured again with a diagnostic copy of the harness (`66b84271…`, not in this repository) that fixes the inputs: 24 warmup
+batches, then 200 batches and 200 singles on the same consecutive inputs for every variant (input traces matched in all 180
+observations), and GC warmed on inputs 0 to 3,999 and measured on 4,000 to 7,999. 10 trials of `before` against `worktree`, with
+`before` measured twice (`baseline`, `baseline-repeat`) as the same-source control:
+
+| Fixture | Metric | worktree / before | Slower trials | Same-source control slower | Same-source spread |
+|---|---|---:|---:|---:|---:|
+| `sx-search-contains` | batch p50 | 1.064947 | 9/10 | 5/10 | 16.18 % |
+| `sx-search-contains` | batch p95 | 1.087544 | 7/10 | 5/10 | 42.72 % |
+| `sx-search-contains` | single p95 | 0.974597 | 5/10 | 4/10 | 32.76 % |
+| `sx-search-contains` | KiB/op | 1.016908 | 9/10 | 1/10 | 1.81 % |
+| `sx-handle-in` | batch p50 | 0.988034 | 4/10 | 6/10 | 14.19 % |
+| `sx-handle-in` | batch p95 | 0.934136 | 4/10 | 7/10 | 25.41 % |
+| `sx-handle-in` | single p95 | 1.307812 | 8/10 | 6/10 | 32.33 % |
+| `sx-handle-in` | KiB/op | 1.015960 | 6/10 | 4/10 | 3.47 % |
+| `sx-handle-eq` | batch p50 | 1.063504 | 6/10 | 5/10 | 21.98 % |
+| `sx-handle-eq` | batch p95 | 1.225874 | 8/10 | 5/10 | 71.07 % |
+| `sx-handle-eq` | single p95 | 1.009498 | 6/10 | 6/10 | 61.82 % |
+| `sx-handle-eq` | KiB/op | 1.012886 | 7/10 | 4/10 | 4.87 % |
+
+Every ratio stays inside its same-source spread, so no regression is demonstrated and no change was reverted for it. Two figures
+still lean one way: `sx-search-contains` is slower in 9 of 10 trials on batch p50 (+6.5 %) and allocates more in 9 of 10 (+1.7 %),
+where the control is slower in 5 and 1 of 10, a small consistent cost below the spread threshold whose cause is not identified;
+`sx-handle-in` single p95 is slower in 8 of 10 against 6 of 10 for the control.
 
 The vanilla `record-create` resolves the collection with `findCachedCollectionByNameOrId`, as pb-query's `create` does since
 R8, so the working tree runs one statement like vanilla. 0.1.0 still runs the extra `_collections` SELECT; the spec allows exactly
@@ -213,6 +357,7 @@ final run (timing protocol 2: 0.1.0, post-D1, working tree and vanilla in the sa
 `views-attribution` (and `-2`, `-3`), `views-loop`, `fixed-cost` and `perf4-recheck` hold the A/B runs behind its decisions, and `compact-values`, `exact-json-rows` and `plain-array` the changes after it. `select-baseline.json` is the baseline of the select work: commit 56b5ec9 twice (`baseline`, `worktree`) and vanilla. The other `select-*.json` files are its candidate runs (`.more` and `.rerun` extend one), and
 `select-final.json` is its final run: 56b5ec9 (`baseline`), the final source (`worktree`) and vanilla.
 `records-*.json` are the runs of the Record work: `records-baseline.json` (d41cca8 twice), the candidate runs `records-cache*` and `records-final.json`. `records-cache-3.json` holds the reads of the final source; `records-final.json` predates its cache key and option check.
+`review-r2-fts.json` is the FTS Record budget run of the prepared plans (see "Recorded run: `review-r2-fts`").
 `diagnostics/` holds the GC records, apart from the timing results because they do not satisfy their contract. `RESULTS.md` summarises them. The spec rejects a results file that lacks the environment, at least 5 trials of at
 least 200 warm samples per ok cell, stage costs, plans, or a PK statement count of 1, and checks that the baseline and
 post-D1 runs were recorded before every later file.

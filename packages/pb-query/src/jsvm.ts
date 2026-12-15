@@ -15,8 +15,8 @@ export type {
   JsvmSelectQuery,
 } from "./adapters/jsvm/dbx.js";
 export { createRecords } from "./adapters/jsvm/records.js";
-export { createRecordSql, dbxExp } from "./adapters/jsvm/record-sql.js";
-export type { JsvmRecordQuery, JsvmRecordSqlApp, RecordSql, RecordSqlOptions, RecordSqlQuery, ValidPrefix } from "./adapters/jsvm/record-sql.js";
+export { createRecordSql, dbxExp, prepareDbxExp } from "./adapters/jsvm/record-sql.js";
+export type { JsvmRecordQuery, JsvmRecordSqlApp, PreparedDbxExp, RecordSql, RecordSqlOptions, RecordSqlQuery, ValidPrefix } from "./adapters/jsvm/record-sql.js";
 export type {
   JsvmApp,
   JsvmCreateOf,

@@ -239,6 +239,19 @@ export function createVanilla(plain: boolean): Fixtures {
     for (let r = 0; r < native.length; r++) out.push(native[r] as NativeRecord);
     return out;
   };
+  /** The FTS Record search of sx-search-fts-records and of every FTS Record comparison id. */
+  const ftsRecords = {
+    run: (ctx: Ctx, i: number) =>
+      records(
+        app(ctx)
+          .recordQuery("pf_entries")
+          .innerJoin("pf_entries_fts", dbx(ctx).exp("pf_entries_fts.entryId = pf_entries.id"))
+          .andWhere(dbx(ctx).exp("pf_entries_fts MATCH {:q}", { q: sxFtsQuery(i) }))
+          .andWhere(dbx(ctx).exp("+pf_entries.kind = {:kind}", { kind: sxKind(i) }))
+          .orderBy("pf_entries.id ASC")
+          .limit(10),
+      ),
+  };
 
   const pk = (ctx: Ctx, id: string) => first(PK, select(ctx, "id", "code", "title", "score").from("pf_items").where(dbx(ctx).exp("id = {:id}", { id })));
   const inFixture = (size: number): Fixture => ({
@@ -744,18 +757,11 @@ export function createVanilla(plain: boolean): Fixtures {
           { q: sxFtsQuery(i) },
         ),
     },
-    "sx-search-fts-records": {
-      run: (ctx, i) =>
-        records(
-          app(ctx)
-            .recordQuery("pf_entries")
-            .innerJoin("pf_entries_fts", dbx(ctx).exp("pf_entries_fts.entryId = pf_entries.id"))
-            .andWhere(dbx(ctx).exp("pf_entries_fts MATCH {:q}", { q: sxFtsQuery(i) }))
-            .andWhere(dbx(ctx).exp("+pf_entries.kind = {:kind}", { kind: sxKind(i) }))
-            .orderBy("pf_entries.id ASC")
-            .limit(10),
-        ),
-    },
+    "sx-search-fts-records": ftsRecords,
+    "fts-records-2": ftsRecords,
+    "fts-records-prepared": ftsRecords,
+    "fts-records-prepared-2": ftsRecords,
+    "fts-records-prepare-each": ftsRecords,
     "sx-search-kind": {
       run: (ctx, i) => raw(ID, ctx, `SELECT id FROM pf_entries WHERE kind = {:kind} ${SX_LATEST}`, { kind: sxKind(i) }),
     },

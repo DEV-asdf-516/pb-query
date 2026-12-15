@@ -1,6 +1,6 @@
-import { alias, and, collection, f, not, or, table } from "pb-query";
-import { createDbx, dbxExp, type JsvmApp, type JsvmDbx, type JsvmWritableRecord } from "pb-query/jsvm";
-import { collate, count, exists, glob, match, notGlob, select, unaryPlus, type CompiledSql } from "pb-query/sql";
+import { EMPTY_CONDITION, alias, and, collection, f, not, or, table } from "pb-query";
+import { createDbx, dbxExp, prepareDbxExp, type JsvmApp, type JsvmDbx, type JsvmWritableRecord } from "pb-query/jsvm";
+import { collate, count, exists, glob, match, notGlob, param, select, unaryPlus, type CompiledSql } from "pb-query/sql";
 
 declare const DynamicModel: new (shape: Record<string, unknown>) => Record<string, unknown>;
 declare const arrayOf: <T>(model: T) => ArrayLike<T>;
@@ -17,6 +17,7 @@ interface NativeRecordQuery {
   innerJoin(table: string, on: unknown): NativeRecordQuery;
   andWhere(expression: unknown): NativeRecordQuery;
   orderBy(...columns: string[]): NativeRecordQuery;
+  limit(count: number): NativeRecordQuery;
   all(records: unknown): void;
   build(): { sql(): string; params(): Record<string, unknown> };
 }
@@ -472,6 +473,222 @@ function phase(app: App, dbx: JsvmDbx, analyzed: boolean): unknown {
   return result;
 }
 
+type Kind = "a" | "b" | "c";
+const KINDS: readonly Kind[] = ["a", "b", "c"];
+
+/** Compiled once per JSVM runtime, as a consumer keeps them, and bound per call with that call's dbx. */
+const JOIN_PLAN = prepareDbxExp([ENTRIES, FTS], FTS.entryId.eq(ENTRIES.id), "j");
+const MATCH_PLAN = prepareDbxExp([ENTRIES, FTS], match(FTS, param.text("query")), "m");
+const KIND_PLAN = prepareDbxExp(ENTRIES, unaryPlus(ENTRIES.kind).eq(param.oneOf("kind", ["a", "b", "c"])), "k");
+const SEARCH_PLAN = prepareDbxExp(
+  [ENTRIES, FTS],
+  and(match(FTS, param.text("query")), unaryPlus(ENTRIES.kind).eq(param.oneOf("kind", ["a", "b", "c"]))),
+  "m",
+);
+
+const FTS_PATHS = ["hand", "dsl3", "dsl2", "prepared3", "prepared2"] as const;
+type FtsPath = (typeof FTS_PATHS)[number];
+
+/** The consumer's FTS Record search (JOIN + MATCH + unary plus kind + ORDER BY + LIMIT) through one of the five paths. */
+function ftsSearch(app: App, dbx: JsvmDbx, path: FtsPath, query: string, kind: Kind): NativeRecordQuery {
+  const base = recordQuery(app, "sx_entries");
+  let joined: NativeRecordQuery;
+  switch (path) {
+    case "hand":
+      joined = base
+        .innerJoin("sx_entries_fts", dbx.exp("sx_entries_fts.entryId = sx_entries.id"))
+        .andWhere(dbx.exp("sx_entries_fts MATCH {:q}", { q: query }))
+        .andWhere(dbx.exp("+sx_entries.kind = {:kind}", { kind }));
+      break;
+    case "dsl3":
+      joined = base
+        .innerJoin("sx_entries_fts", dbxExp(dbx, [ENTRIES, FTS], FTS.entryId.eq(ENTRIES.id), "j"))
+        .andWhere(dbxExp(dbx, [ENTRIES, FTS], match(FTS, query), "m"))
+        .andWhere(dbxExp(dbx, ENTRIES, unaryPlus(ENTRIES.kind).eq(kind), "k"));
+      break;
+    case "dsl2":
+      joined = base
+        .innerJoin("sx_entries_fts", dbxExp(dbx, [ENTRIES, FTS], FTS.entryId.eq(ENTRIES.id), "j"))
+        .andWhere(dbxExp(dbx, [ENTRIES, FTS], and(match(FTS, query), unaryPlus(ENTRIES.kind).eq(kind)), "m"));
+      break;
+    case "prepared3":
+      joined = base
+        .innerJoin("sx_entries_fts", JOIN_PLAN.bind(dbx, {}))
+        .andWhere(MATCH_PLAN.bind(dbx, { query }))
+        .andWhere(KIND_PLAN.bind(dbx, { kind }));
+      break;
+    case "prepared2":
+      joined = base.innerJoin("sx_entries_fts", JOIN_PLAN.bind(dbx, {})).andWhere(SEARCH_PLAN.bind(dbx, { query, kind }));
+      break;
+  }
+  return joined.orderBy("sx_entries.id ASC").limit(10);
+}
+
+/** The Records as e.json serializes them, and the hidden field read through get(). */
+function recordsOf(query: NativeRecordQuery): { records: ArrayLike<JsvmWritableRecord>; secrets: unknown[] } {
+  const records = arrayOf(new Record());
+  query.all(records);
+  const secrets: unknown[] = [];
+  for (let i = 0; i < records.length; i++) secrets.push((records[i] as JsvmWritableRecord).getString("secret"));
+  return { records, secrets };
+}
+
+/** The search inputs of the perf fixture sx-search-fts-records: a 90-query cycle of song phrases with a/b/c kinds. */
+const FTS_CYCLE = Array.from({ length: 90 }, (_, i) => ({ q: `"Song ${10 + (i % 90)}"`, kind: KINDS[i % 3] as Kind }));
+
+/** Runs one path between two marker statements, so the spec counts the statements PocketBase --dev logged for it. */
+function marked<T>(app: App, name: string, run: () => T): T {
+  const marker = (edge: string) => app.db().newQuery(`SELECT 'pbqfts-${edge}-${name}'`).bind({}).execute();
+  marker("begin");
+  try {
+    return run();
+  } finally {
+    marker("end");
+  }
+}
+
+function preparedFtsCases(app: App, dbx: JsvmDbx) {
+  const inputs = [...FTS_QUERIES.flatMap((q) => KINDS.map((kind) => ({ q, kind }))), ...FTS_CYCLE];
+  const outcomes = inputs.map(({ q, kind }, index) => ({
+    q,
+    kind,
+    paths: Object.fromEntries(FTS_PATHS.map((path) => [path, marked(app, `${index}-${path}`, () => attempt(() => recordsOf(ftsSearch(app, dbx, path, q, kind))))])),
+  }));
+  const shapes = Object.fromEntries(
+    FTS_PATHS.map((path) => {
+      const query = ftsSearch(app, dbx, path, "alpha", "a");
+      return [path, { sql: query.build().sql(), plan: nativePlan(app, query) }];
+    }),
+  );
+  return { outcomes, shapes };
+}
+
+/** Records of sx_handles or sx_entries filtered by one native expression, with the plan of that query. */
+function filtered(app: App, collectionName: string, expression: unknown) {
+  const query = () => recordQuery(app, collectionName).andWhere(expression).orderBy(`${collectionName}.id ASC`);
+  return { rows: attempt(() => recordsOf(query()).records), plan: nativePlan(app, query()) };
+}
+
+/** Records of sx_entries joined with the FTS table and filtered by one native expression, with the plan of that query. */
+function ftsFiltered(app: App, dbx: JsvmDbx, expression: unknown) {
+  const query = () => recordQuery(app, "sx_entries").innerJoin("sx_entries_fts", JOIN_PLAN.bind(dbx, {})).andWhere(expression).orderBy("sx_entries.id ASC");
+  return { rows: attempt(() => recordsOf(query()).records), plan: nativePlan(app, query()) };
+}
+
+/** A prepared MATCH under an always-true or() next to the dbxExp() of its literal twin, which folds to the empty condition. */
+function ftsOrTwin(app: App, dbx: JsvmDbx, build: (query: unknown) => unknown) {
+  const prepared = prepareDbxExp([ENTRIES, FTS], build(param.text("q")) as never, "m").bind(dbx, { q: "alpha" } as never);
+  return { pbq: ftsFiltered(app, dbx, prepared), hand: ftsFiltered(app, dbx, dbxExp(dbx, [ENTRIES, FTS], build("alpha") as never, "m")) };
+}
+
+function preparedShapeCases(app: App, dbx: JsvmDbx) {
+  const handles = (slotted: unknown, literal: unknown) => ({ pbq: filtered(app, "sx_handles", slotted), hand: filtered(app, "sx_handles", literal) });
+  const entries = (slotted: unknown, literal: unknown) => ({ pbq: filtered(app, "sx_entries", slotted), hand: filtered(app, "sx_entries", literal) });
+  const nocase = collate(HANDLES.handle, "NOCASE");
+  const level = exists(select(PARTS.id).from(PARTS).where(PARTS.entry.eq(ENTRIES.id).and(PARTS.level.gt(param.int("level")))));
+  const literalLevel = exists(select(PARTS.id).from(PARTS).where(PARTS.entry.eq(ENTRIES.id).and(PARTS.level.gt(10))));
+  const kindSlot = ENTRIES.kind.eq(param.oneOf("kind", ["a", "b", "c"]));
+  return {
+    shapes: {
+      collateEq: handles(prepareDbxExp(HANDLES, nocase.eq(param.text("h")), "s").bind(dbx, { h: "ANN" }), dbxExp(dbx, HANDLES, nocase.eq("ANN"), "s")),
+      collateIn: handles(
+        prepareDbxExp(HANDLES, nocase.in([param.text("a"), "BOB"]), "s").bind(dbx, { a: "ANN" }),
+        dbxExp(dbx, HANDLES, nocase.in(["ANN", "BOB"]), "s"),
+      ),
+      collateNotIn: handles(
+        prepareDbxExp(HANDLES, nocase.notIn([param.text("a"), "USER1"]), "s").bind(dbx, { a: "ANN" }),
+        dbxExp(dbx, HANDLES, nocase.notIn(["ANN", "USER1"]), "s"),
+      ),
+      glob: handles(prepareDbxExp(HANDLES, glob(HANDLES.handle, param.text("p")), "s").bind(dbx, { p: "user[0-9]*" }), dbxExp(dbx, HANDLES, glob(HANDLES.handle, "user[0-9]*"), "s")),
+      notGlob: handles(
+        prepareDbxExp(HANDLES, notGlob(HANDLES.handle, param.text("p")), "s").bind(dbx, { p: "user[0-9]*" }),
+        dbxExp(dbx, HANDLES, notGlob(HANDLES.handle, "user[0-9]*"), "s"),
+      ),
+      between: handles(
+        prepareDbxExp(HANDLES, nocase.between(param.text("lo"), param.text("hi")), "s").bind(dbx, { lo: "B", hi: "D" }),
+        dbxExp(dbx, HANDLES, nocase.between("B", "D"), "s"),
+      ),
+      notBetween: handles(
+        prepareDbxExp(HANDLES, nocase.notBetween(param.text("lo"), "u"), "s").bind(dbx, { lo: "b" }),
+        dbxExp(dbx, HANDLES, nocase.notBetween("b", "u"), "s"),
+      ),
+      scoreBetween: entries(
+        prepareDbxExp(ENTRIES, ENTRIES.score.between(param.number("lo"), param.number("hi")), "s").bind(dbx, { lo: 3, hi: 12 }),
+        dbxExp(dbx, ENTRIES, ENTRIES.score.between(3, 12), "s"),
+      ),
+      kindIn: entries(
+        prepareDbxExp(ENTRIES, ENTRIES.kind.in([param.oneOf("kind", ["a", "b", "c"]), "c"]), "s").bind(dbx, { kind: "a" }),
+        dbxExp(dbx, ENTRIES, ENTRIES.kind.in(["a", "c"]), "s"),
+      ),
+      kindNotIn: entries(
+        prepareDbxExp(ENTRIES, unaryPlus(ENTRIES.kind).notIn([param.oneOf("kind", ["a", "b", "c"])]), "s").bind(dbx, { kind: "a" }),
+        dbxExp(dbx, ENTRIES, unaryPlus(ENTRIES.kind).notIn(["a"]), "s"),
+      ),
+    },
+    keptOr: {
+      plain: entries(
+        prepareDbxExp(ENTRIES, or(ENTRIES.kind.notIn([]), kindSlot), "s").bind(dbx, { kind: "c" }),
+        dbxExp(dbx, ENTRIES, or(ENTRIES.kind.notIn([]), ENTRIES.kind.eq("c")), "s"),
+      ),
+      underAnd: entries(
+        prepareDbxExp(ENTRIES, and(ENTRIES.score.gt(4), or(ENTRIES.kind.notIn([]), kindSlot)), "s").bind(dbx, { kind: "c" }),
+        dbxExp(dbx, ENTRIES, and(ENTRIES.score.gt(4), or(ENTRIES.kind.notIn([]), ENTRIES.kind.eq("c"))), "s"),
+      ),
+      underNot: entries(
+        prepareDbxExp(ENTRIES, not(or(ENTRIES.kind.notIn([]), kindSlot)), "s").bind(dbx, { kind: "c" }),
+        dbxExp(dbx, ENTRIES, not(or(ENTRIES.kind.notIn([]), ENTRIES.kind.eq("c"))), "s"),
+      ),
+      exists: entries(
+        prepareDbxExp(ENTRIES, or(ENTRIES.kind.notIn([]), level), "s").bind(dbx, { level: 10 }),
+        dbxExp(dbx, ENTRIES, or(ENTRIES.kind.notIn([]), literalLevel), "s"),
+      ),
+    },
+    keptOrSql: prepareDbxExp(ENTRIES, or(ENTRIES.kind.notIn([]), kindSlot), "s").sql,
+    ftsOr: {
+      matchFirst: ftsOrTwin(app, dbx, (q) => or(match(FTS, q as never), EMPTY_CONDITION)),
+      matchLast: ftsOrTwin(app, dbx, (q) => or(EMPTY_CONDITION, match(FTS, q as never))),
+      underAnd: ftsOrTwin(app, dbx, (q) => and(or(match(FTS, q as never), ENTRIES.kind.notIn([])), ENTRIES.kind.eq("a"))),
+      underNot: ftsOrTwin(app, dbx, (q) => not(or(match(FTS, q as never), EMPTY_CONDITION))),
+    },
+  };
+}
+
+const NewRecord = Record as unknown as new (collection: unknown) => JsvmWritableRecord;
+
+/** One plan set through txApp inside runInTransaction around a write, then through app after the rollback. */
+function preparedTx(app: App, dbx: JsvmDbx): unknown {
+  const search = (reader: App) => {
+    const query = recordQuery(reader, "sx_entries")
+      .innerJoin("sx_entries_fts", JOIN_PLAN.bind(dbx, {}))
+      .andWhere(SEARCH_PLAN.bind(dbx, { query: "omega", kind: "c" }))
+      .orderBy("sx_entries.id ASC");
+    const { records } = recordsOf(query);
+    const titles: string[] = [];
+    for (let i = 0; i < records.length; i++) titles.push((records[i] as JsvmWritableRecord).getString("title"));
+    return titles;
+  };
+  const before = search(app);
+  let inside: string[] = [];
+  let rolledBack = false;
+  try {
+    app.runInTransaction((tx) => {
+      const record = new NewRecord(tx.findCollectionByNameOrId("sx_entries"));
+      record.set("title", "Omega Transaction");
+      record.set("kind", "c");
+      tx.save(record);
+      tx.db()
+        .newQuery("INSERT INTO sx_entries_fts (title, entryId) VALUES ({:title}, {:id})")
+        .bind({ title: "Omega Transaction", id: record.getString("id") })
+        .execute();
+      inside = search(tx);
+      throw new Error("roll back");
+    });
+  } catch (error) {
+    rolledBack = String(error).includes("roll back");
+  }
+  return { before, inside, rolledBack, after: search(app) };
+}
+
 const MEMBERS = collection("members", "auth", { id: f.text({ required: true }), nickname: f.text({ required: true }) });
 
 function protectedWrite(app: App): unknown {
@@ -510,6 +727,12 @@ export function run(app: App, dbx: JsvmDbx, name: string, arg: string): unknown 
         return phase(app, dbx, arg === "analyzed");
       case "protected-write":
         return protectedWrite(app);
+      case "prepared-fts":
+        return preparedFtsCases(app, dbx);
+      case "prepared-shapes":
+        return preparedShapeCases(app, dbx);
+      case "prepared-tx":
+        return preparedTx(app, dbx);
       default:
         return { error: `unknown case ${name}` };
     }

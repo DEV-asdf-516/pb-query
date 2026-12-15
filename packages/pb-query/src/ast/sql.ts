@@ -1,4 +1,5 @@
 import type { TableKind } from "../schema/tables.js";
+import { PbQueryError } from "./errors.js";
 import type { AliasNode, CompareOp, ConditionNode, FieldNode, Scalar, SortNode, ValueNode } from "./nodes.js";
 import { EMPTY_NODE } from "./nodes.js";
 
@@ -89,6 +90,16 @@ export interface CaseNode {
   readonly else?: ExprNode | ValueNode;
 }
 
+export type ParamSlot = "text" | "int" | "number" | "bool" | "date" | "oneOf";
+
+/** A named slot of a prepared condition: a value position that bind() fills, never a plain value. */
+export interface ParamNode {
+  readonly kind: "param";
+  readonly name: string;
+  readonly slot: ParamSlot;
+  readonly values?: readonly Scalar[];
+}
+
 export type ExprNode = FieldNode | AggNode | FnNode | ScalarNode | RawNode | ArithNode | NegNode | CaseNode | CollateNode | UnaryPlusNode;
 
 export interface ExprAliasNode {
@@ -101,7 +112,7 @@ export interface ExprCompareNode {
   readonly kind: "exprCompare";
   readonly op: CompareOp;
   readonly left: ExprNode;
-  readonly right: ExprNode | ValueNode;
+  readonly right: ExprNode | ValueNode | ParamNode;
 }
 
 export interface ExprIsNullNode {
@@ -135,7 +146,7 @@ export interface ExprInNode {
   readonly kind: "exprIn";
   readonly negated: boolean;
   readonly expr: ExprNode;
-  readonly values: readonly Scalar[];
+  readonly values: readonly (Scalar | ParamNode)[];
 }
 
 export interface ExprInQueryNode {
@@ -149,15 +160,15 @@ export interface BetweenNode {
   readonly kind: "between";
   readonly negated: boolean;
   readonly expr: ExprNode;
-  readonly low: ExprNode | ValueNode;
-  readonly high: ExprNode | ValueNode;
+  readonly low: ExprNode | ValueNode | ParamNode;
+  readonly high: ExprNode | ValueNode | ParamNode;
 }
 
 export interface GlobNode {
   readonly kind: "glob";
   readonly negated: boolean;
   readonly expr: ExprNode;
-  readonly pattern: ExprNode | ValueNode;
+  readonly pattern: ExprNode | ValueNode | ParamNode;
 }
 
 /** FTS5 MATCH on a column, or on the whole table through its hidden column named after the table (column = name). */
@@ -166,7 +177,7 @@ export interface MatchNode {
   readonly name: string;
   readonly alias: string;
   readonly column: string;
-  readonly query: ValueNode;
+  readonly query: ValueNode | ParamNode;
 }
 
 /** SQL-only condition nodes travel inside Condition<'sql'> wrappers; only the SQL compiler reads them. */
@@ -458,7 +469,7 @@ export function exprAliasNode(expr: ExprNode, alias: string): ExprAliasNode {
   return Object.freeze({ kind: "exprAlias", expr, alias });
 }
 
-export function exprCompareNode(op: CompareOp, left: ExprNode, right: ExprNode | ValueNode): ExprCompareNode {
+export function exprCompareNode(op: CompareOp, left: ExprNode, right: ExprNode | ValueNode | ParamNode): ExprCompareNode {
   return Object.freeze({ kind: "exprCompare", op, left, right });
 }
 
@@ -478,7 +489,7 @@ export function inJsonNode(negated: boolean, field: FieldNode, json: string): In
   return Object.freeze({ kind: "inJson", negated, field, json });
 }
 
-export function exprInNode(negated: boolean, expr: ExprNode, values: readonly Scalar[]): ExprInNode {
+export function exprInNode(negated: boolean, expr: ExprNode, values: readonly (Scalar | ParamNode)[]): ExprInNode {
   return Object.freeze({ kind: "exprIn", negated, expr, values });
 }
 
@@ -486,16 +497,70 @@ export function exprInQueryNode(negated: boolean, expr: ExprNode, query: SqlQuer
   return Object.freeze({ kind: "exprInQuery", negated, expr, query });
 }
 
-export function betweenNode(negated: boolean, expr: ExprNode, low: ExprNode | ValueNode, high: ExprNode | ValueNode): BetweenNode {
+export function betweenNode(negated: boolean, expr: ExprNode, low: ExprNode | ValueNode | ParamNode, high: ExprNode | ValueNode | ParamNode): BetweenNode {
   return Object.freeze({ kind: "between", negated, expr, low, high });
 }
 
-export function globNode(negated: boolean, expr: ExprNode, pattern: ExprNode | ValueNode): GlobNode {
+export function globNode(negated: boolean, expr: ExprNode, pattern: ExprNode | ValueNode | ParamNode): GlobNode {
   return Object.freeze({ kind: "glob", negated, expr, pattern });
 }
 
-export function matchNode(name: string, alias: string, column: string, query: ValueNode): MatchNode {
+export function matchNode(name: string, alias: string, column: string, query: ValueNode | ParamNode): MatchNode {
   return Object.freeze({ kind: "match", name, alias, column, query });
+}
+
+/** The prototype of every ParamNode: plain data of the same shape is no slot, and a copied condition keeps its slot nodes. */
+const PARAM_PROTO: object = Object.freeze({});
+
+export function paramNode(name: string, slot: ParamSlot, values?: readonly Scalar[]): ParamNode {
+  const fields: ParamNode = values === undefined ? { kind: "param", name, slot } : { kind: "param", name, slot, values };
+  return Object.freeze(Object.assign(Object.create(PARAM_PROTO) as object, fields)) as ParamNode;
+}
+
+export function isParamNode(value: unknown): value is ParamNode {
+  return typeof value === "object" && value !== null && Object.getPrototypeOf(value) === PARAM_PROTO;
+}
+
+/**
+ * The slot a value to write carries: a slot, a DSL object whose node holds one, or one anywhere inside its arrays and plain
+ * objects. Other objects (dates, files, JSVM host objects) are not walked; only the node of a DSL object can hold a slot.
+ */
+function slotIn(value: unknown, seen: Set<object>): ParamNode | undefined {
+  if (typeof value !== "object" || value === null || seen.has(value)) return undefined;
+  seen.add(value);
+  if (isParamNode(value)) return value;
+  const prototype: unknown = Object.getPrototypeOf(value);
+  if (!Array.isArray(value) && prototype !== Object.prototype && prototype !== null) return findParam((value as { readonly node?: unknown }).node);
+  for (const entry of Object.values(value)) {
+    const found = slotIn(entry, seen);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/** Record writes check every field before anything is set or sent: a slot has no value outside prepareDbxExp(). */
+export function rejectSlotWrite(data: Readonly<Record<string, unknown>>): void {
+  const seen = new Set<object>();
+  for (const key of Object.keys(data)) {
+    const slot = slotIn(data[key], seen);
+    if (slot !== undefined) throw new PbQueryError(`param() slot ${slot.name} cannot be written to ${key}: slots are prepareDbxExp() condition operands only`);
+  }
+}
+
+/** The first slot anywhere below node (subqueries, CASE, raw values and lists included), for the paths that would drop or render it. */
+export function findParam(node: unknown): ParamNode | undefined {
+  const seen = new Set<object>();
+  const visit = (value: unknown): ParamNode | undefined => {
+    if (typeof value !== "object" || value === null || seen.has(value)) return undefined;
+    if (isParamNode(value)) return value;
+    seen.add(value);
+    for (const entry of Object.values(value)) {
+      const found = visit(entry);
+      if (found !== undefined) return found;
+    }
+    return undefined;
+  };
+  return visit(node);
 }
 
 export function exprSortNode(expr: ExprNode, direction: "asc" | "desc"): ExprSortNode {

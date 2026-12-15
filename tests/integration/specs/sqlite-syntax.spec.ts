@@ -16,12 +16,24 @@ type PlanCase = { pbq: string[]; hand: string[]; rows?: Pair };
 
 const HANDLES = ["Ann", "bob", "Carl", "Dan  ", "Émile", "émile", "user1", "User22", "user333", "zed"];
 const ENTRIES = [
-  { title: "Alpha Song", kind: "a", released: "2024-01-01 00:00:00.000Z", score: 5, owner: "Ann" },
-  { title: "alpha remix", kind: "b", released: "2024-02-01 00:00:00.000Z", score: 12, owner: "bob" },
-  { title: "Beta Tune", kind: "a", released: "2024-03-01 00:00:00.000Z", score: 0, owner: "" },
-  { title: "Gamma", kind: "c", released: "2024-04-01 00:00:00.000Z", score: 7, owner: "Émile" },
-  { title: "delta 42", kind: "a", released: "2024-05-01 00:00:00.000Z", score: 42, owner: "user1" },
-  { title: 'Zeta\'s "quote"', kind: "b", released: "2024-06-01 00:00:00.000Z", score: 3, owner: "" },
+  { title: "Alpha Song", kind: "a", released: "2024-01-01 00:00:00.000Z", score: 5, owner: "Ann", secret: "s1" },
+  { title: "alpha remix", kind: "b", released: "2024-02-01 00:00:00.000Z", score: 12, owner: "bob", secret: "s2" },
+  { title: "Beta Tune", kind: "a", released: "2024-03-01 00:00:00.000Z", score: 0, owner: "", secret: "s3" },
+  { title: "Gamma", kind: "c", released: "2024-04-01 00:00:00.000Z", score: 7, owner: "Émile", secret: "s4" },
+  { title: "delta 42", kind: "a", released: "2024-05-01 00:00:00.000Z", score: 42, owner: "user1", secret: "s5" },
+  { title: 'Zeta\'s "quote"', kind: "b", released: "2024-06-01 00:00:00.000Z", score: 3, owner: "", secret: "s6" },
+];
+
+/**
+ * Rows the 90-input FTS cycle ("Song 10" to "Song 99", kinds a, b, c in turn) finds: "Song 10" at input 0, both "Song 42"
+ * rows at input 32 and "Song 99" at input 89. "Song 11" has another kind than input 1. Added for that test only.
+ */
+const SONGS = [
+  { title: "Song 10", kind: "a", secret: "s7" },
+  { title: "Song 11", kind: "a", secret: "s8" },
+  { title: "Song 42", kind: "c", secret: "s9" },
+  { title: "Song 42 live", kind: "c", secret: "s10" },
+  { title: "Song 99", kind: "c", secret: "s11" },
 ];
 
 /** Asserts a DSL/vanilla pair is equal and returns the DSL outcome. */
@@ -38,6 +50,7 @@ const rowsOf = (outcome: Outcome) => {
 describe("SQLite syntax (collate, glob, FTS5 match, unary plus, between) against vanilla SQL on PocketBase 0.40.6", () => {
   let server: Awaited<ReturnType<typeof startPocketBase>>;
   let bundleDir: string;
+  let superuser: PocketBase;
 
   const route = async <T>(name: string, arg = "-"): Promise<T> => {
     const response = await fetch(`${server.url}/api/pb-query-test/sqlite-syntax/${name}/${arg}`);
@@ -51,9 +64,9 @@ describe("SQLite syntax (collate, glob, FTS5 match, unary plus, between) against
     bundleDir = await mkdtemp(join(tmpdir(), "pb-query-sqlite-syntax-hooks-"));
     await bundleHooks(join(hooksSource, "sqlite-syntax.ts"), "esbuild", join(bundleDir, "sqlite-syntax.js"));
     await copyFile(join(hooksSource, "sqlite-syntax-routes.pb.js"), join(bundleDir, "sqlite-syntax-routes.pb.js"));
-    server = await startPocketBase({ hooksDir: bundleDir });
+    server = await startPocketBase({ hooksDir: bundleDir, dev: true });
 
-    const superuser = new PocketBase(server.url);
+    superuser = new PocketBase(server.url);
     await superuser.collection("_superusers").authWithPassword(SUPERUSER.email, SUPERUSER.password);
     const handles = await superuser.collections.create({
       name: "sx_handles",
@@ -70,6 +83,7 @@ describe("SQLite syntax (collate, glob, FTS5 match, unary plus, between) against
         { name: "released", type: "date" },
         { name: "score", type: "number" },
         { name: "owner", type: "relation", collectionId: handles.id, maxSelect: 1 },
+        { name: "secret", type: "text", hidden: true },
       ],
       indexes: [
         "CREATE INDEX idx_sx_entries_title ON sx_entries (title COLLATE NOCASE)",
@@ -193,6 +207,112 @@ describe("SQLite syntax (collate, glob, FTS5 match, unary plus, between) against
     expect(kindPlain.pbq.join("\n")).toContain("idx_sx_entries_kind (kind=?)");
     expect(kindPlus.pbq.join("\n")).not.toContain("kind=?");
     expect((result.ftsJoin as PlanCase).pbq.join("\n")).toContain("VIRTUAL TABLE INDEX");
+  });
+
+  it("runs the FTS Record search as hand SQL, dbxExp 3/2 and prepared 3/2 with equal Records, errors, statements and plans", async () => {
+    type Search = { records: Record<string, unknown>[]; secrets: string[] };
+    type Result = {
+      outcomes: { q: string; kind: string; paths: Record<string, { rows: Search } | { error: string }> }[];
+      shapes: Record<string, { sql: string; plan: string[] }>;
+    };
+    const created: string[] = [];
+    for (const song of SONGS) created.push((await superuser.collection("sx_entries").create(song)).id);
+    try {
+      expect(await route<{ n: number }>("setup")).toEqual({ n: ENTRIES.length + SONGS.length });
+      const result = await route<Result>("prepared-fts");
+      expect(result.outcomes).toHaveLength(8 * 3 + 90);
+      const lastEnd = `SELECT 'pbqfts-end-${result.outcomes.length - 1}-prepared2'`;
+      const deadline = Date.now() + 10_000;
+      while (!server.output().includes(lastEnd)) {
+        expect(Date.now()).toBeLessThan(deadline);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      const logged = server.output().split("\n");
+      // Statements PocketBase --dev logged between the two markers of one path; the dev log is the only observer of executed statements.
+      const statementsOf = (index: number, path: string) => {
+        const begin = logged.findIndex((line) => line.endsWith(`SELECT 'pbqfts-begin-${index}-${path}'`));
+        const end = logged.findIndex((line, at) => at > begin && line.endsWith(`SELECT 'pbqfts-end-${index}-${path}'`));
+        expect({ index, path, markers: begin >= 0 && end > begin }).toEqual({ index, path, markers: true });
+        return logged.slice(begin + 1, end).filter((line) => /^\[[\d.]+ms\] /.test(line));
+      };
+      const statementCounts = (index: number) => Object.fromEntries(["hand", "dsl3", "dsl2", "prepared3", "prepared2"].map((path) => [path, statementsOf(index, path).length]));
+      // The SQLite error is compared without the echoed statement, whose identifier quoting and parameter names differ.
+      const outcomeOf = (outcome: { rows: Search } | { error: string } | undefined) =>
+        outcome !== undefined && "error" in outcome ? { error: outcome.error.split("; failed query:")[0] } : outcome;
+      let errors = 0;
+      let found = 0;
+      for (const [index, { q, kind, paths }] of result.outcomes.entries()) {
+        const counts = statementCounts(index);
+        expect({ q, kind, counts }).toEqual({ q, kind, counts: { hand: counts.hand, dsl3: counts.hand, dsl2: counts.hand, prepared3: counts.hand, prepared2: counts.hand } });
+        const hand = paths.hand as { rows: Search } | { error: string };
+        for (const path of ["dsl3", "dsl2", "prepared3", "prepared2"]) {
+          expect({ q, kind, path, outcome: outcomeOf(paths[path]) }).toEqual({ q, kind, path, outcome: outcomeOf(hand) });
+        }
+        if ("error" in hand) errors++;
+        else {
+          expect({ q, kind, hand: counts.hand }).toEqual({ q, kind, hand: 1 });
+          found += hand.rows.records.length;
+          for (const [i, record] of hand.rows.records.entries()) {
+            expect(record).not.toHaveProperty("secret");
+            expect(hand.rows.secrets[i]).toBe([...ENTRIES, ...SONGS].find((entry) => entry.title === record.title)?.secret);
+          }
+        }
+      }
+      expect(errors).toBeGreaterThan(0);
+      expect(found).toBeGreaterThan(0);
+      const alpha = result.outcomes.find((entry) => entry.q === "alpha" && entry.kind === "a")?.paths.prepared2 as { rows: Search };
+      expect(alpha.rows.records).toEqual([expect.objectContaining({ collectionName: "sx_entries", title: "Alpha Song", kind: "a" })]);
+      const shapes = result.shapes;
+      for (const path of ["dsl3", "dsl2", "prepared3", "prepared2"]) expect({ path, plan: shapes[path]?.plan }).toEqual({ path, plan: shapes.hand?.plan });
+      expect(shapes.prepared3?.sql).toBe(shapes.dsl3?.sql);
+      expect(shapes.prepared2?.sql).toBe(shapes.dsl2?.sql);
+      // Inside the 90-input cycle: the hits of the dedicated rows, distinct ids across inputs and empty results for the rest.
+      const cycleIds = new Set<string>();
+      let empty = 0;
+      for (const [j, { q, kind, paths }] of result.outcomes.slice(8 * 3).entries()) {
+        expect(paths.hand).toHaveProperty("rows");
+        const records = (paths.hand as { rows: Search }).rows.records;
+        const expected = SONGS.filter((song) => song.title.startsWith(`Song ${10 + j}`) && song.kind === kind).map((song) => song.title);
+        expect({ q, kind, titles: records.map((record) => record.title).sort() }).toEqual({ q, kind, titles: expected.sort() });
+        if (records.length === 0) empty++;
+        for (const record of records) cycleIds.add(record.id as string);
+      }
+      expect(cycleIds.size).toBe(4);
+      expect(empty).toBe(87);
+    } finally {
+      for (const id of created) await superuser.collection("sx_entries").delete(id);
+      expect(await route<{ n: number }>("setup")).toEqual({ n: ENTRIES.length });
+    }
+  });
+
+  it("binds COLLATE, GLOB, BETWEEN and IN slots and folds always-true or() plans, MATCH included, like their literal twins", async () => {
+    type Filtered = { rows: Outcome; plan: string[] };
+    type Twin = { pbq: Filtered; hand: Filtered };
+    const result = await route<{ shapes: Record<string, Twin>; keptOr: Record<string, Twin>; keptOrSql: string; ftsOr: Record<string, Twin> }>("prepared-shapes");
+    const ids = (outcome: Outcome) => rowsOf(outcome).map((row) => row.id);
+    for (const [name, twin] of Object.entries(result.shapes)) {
+      expect({ name, rows: twin.pbq.rows, plan: twin.pbq.plan }).toEqual({ name, rows: twin.hand.rows, plan: twin.hand.plan });
+      expect({ name, found: ids(twin.pbq.rows).length > 0 }).toEqual({ name, found: true });
+    }
+    for (const [name, twin] of Object.entries(result.keptOr)) expect({ name, ids: ids(twin.pbq.rows) }).toEqual({ name, ids: ids(twin.hand.rows) });
+    const keptOr = result.keptOr as Record<string, Twin>;
+    expect(ids((keptOr.plain as Twin).pbq.rows)).toHaveLength(ENTRIES.length);
+    expect(ids((keptOr.exists as Twin).pbq.rows)).toHaveLength(ENTRIES.length);
+    expect(ids((keptOr.underAnd as Twin).pbq.rows)).toHaveLength(ENTRIES.filter((entry) => entry.score > 4).length);
+    expect(ids((keptOr.underNot as Twin).pbq.rows)).toEqual([]);
+    expect(result.keptOrSql).toBe("1 = 1");
+    for (const [name, twin] of Object.entries(result.ftsOr)) {
+      expect({ name, rows: twin.pbq.rows, plan: twin.pbq.plan }).toEqual({ name, rows: twin.hand.rows, plan: twin.hand.plan });
+    }
+    expect(ids((result.ftsOr.matchFirst as Twin).pbq.rows)).toHaveLength(ENTRIES.length);
+    expect(ids((result.ftsOr.matchLast as Twin).pbq.rows)).toHaveLength(ENTRIES.length);
+    expect(ids((result.ftsOr.underAnd as Twin).pbq.rows)).toHaveLength(ENTRIES.filter((entry) => entry.kind === "a").length);
+    expect(ids((result.ftsOr.underNot as Twin).pbq.rows)).toEqual([]);
+  });
+
+  it("reads a row written inside runInTransaction through the same plans with txApp, and not through app after the rollback", async () => {
+    const result = await route<{ before: string[]; inside: string[]; rolledBack: boolean; after: string[] }>("prepared-tx");
+    expect(result).toEqual({ before: [], inside: ["Omega Transaction"], rolledBack: true, after: [] });
   });
 
   it("refuses a protected write with the new expressions before any statement runs", async () => {

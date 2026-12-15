@@ -1,9 +1,11 @@
 import { NoRowsError, PbQueryError, TooManyRowsError } from "../../ast/errors.js";
-import { EMPTY_NODE, type ConditionNode, type FieldNode } from "../../ast/nodes.js";
-import { compileCondition } from "../../compiler/sql.js";
+import { EMPTY_NODE, type ConditionNode, type FieldNode, type Scalar } from "../../ast/nodes.js";
+import { compileCondition, prepareCondition, type SlotSpec } from "../../compiler/sql.js";
 import { and, type Condition, type SqlCondition } from "../../dsl/conditions.js";
-import type { FieldSorts, Sort } from "../../dsl/field.js";
+import { scalarOf, type FieldSorts, type Sort } from "../../dsl/field.js";
 import type { AliasOf } from "../../dsl/record.js";
+import type { Bindings, SlotConflicts } from "../../dsl/sql-expr.js";
+import type { SqlParams } from "../../dsl/sql.js";
 import { assertIdentifier } from "../../schema/identifiers.js";
 import { META, type AnyRecordCollection, type AnyTable } from "../../schema/tables.js";
 import type { JsvmDbx } from "./dbx.js";
@@ -123,6 +125,18 @@ type IsIdentifier<S extends string> = S extends `${infer H}${infer R}`
 /** A literal prefix must be an identifier; a non-literal string is checked at runtime. */
 export type ValidPrefix<P extends string> = string extends P ? unknown : IsIdentifier<P> extends true ? unknown : never;
 
+/** The prefix and scope checks of dbxExp() and prepareDbxExp(). */
+function checkScope(scope: AnyTable | readonly AnyTable[], prefix: string): void {
+  assertIdentifier(prefix, "dbxExp prefix");
+  if (Array.isArray(scope)) {
+    if (scope.length === 0) throw new PbQueryError("dbxExp() scope must list at least one declared table");
+    for (let i = 0; i < scope.length; i++) {
+      const table: unknown = scope[i];
+      if (typeof table !== "object" || table === null || !(META in table)) throw new PbQueryError("dbxExp() scope must list at least one declared table");
+    }
+  }
+}
+
 /**
  * Compiles an SQL condition on C (subqueries allowed) into dbx.exp(sql, params) for native queries over C, which must
  * expose C under its stored name or alias. Parameters are named <prefix>_pN: expressions combined in one native query
@@ -145,10 +159,100 @@ export function dbxExp<const S extends readonly [AnyTable, ...AnyTable[]], const
   prefix: P & ValidPrefix<P>,
 ): unknown;
 export function dbxExp(dbx: JsvmDbx, scope: AnyTable | readonly AnyTable[], condition: SqlCondition, prefix: string): unknown {
-  assertIdentifier(prefix, "dbxExp prefix");
-  if (Array.isArray(scope) && (scope.length === 0 || !scope.every((table: unknown) => typeof table === "object" && table !== null && META in table))) {
-    throw new PbQueryError("dbxExp() scope must list at least one declared table");
-  }
+  checkScope(scope, prefix);
   const { sql, params } = compileCondition(condition.node, prefix);
   return dbx.exp(sql, params);
+}
+
+type SlotMarker = `pbq.slot ${string}`;
+/** A condition that uses one slot name with two kinds cannot be prepared. */
+type SlotsAgree<X extends string> = [SlotConflicts<X>] extends [never] ? unknown : never;
+/** Without slots only an empty object binds: {} alone would accept any object literal. */
+type PlanBindings<X extends string> = [keyof Bindings<X>] extends [never] ? Record<string, never> : Bindings<X>;
+
+/**
+ * A condition compiled once by prepareDbxExp(). bind() checks the values of the slots, builds a new parameter object
+ * and returns dbx.exp(sql, params) on the dbx it is given; it neither reads the condition nor renders SQL again.
+ */
+export interface PreparedDbxExp<B> {
+  readonly sql: string;
+  /** The slot names, in order of first use. */
+  readonly slots: readonly string[];
+  bind(dbx: JsvmDbx, bindings: B): unknown;
+}
+
+const SLOT_RULES: Record<SlotSpec["slot"], string> = {
+  text: "a string",
+  int: "a safe integer",
+  number: "a finite number",
+  bool: "a boolean",
+  date: "a date string or a valid Date",
+  oneOf: "one of the allowed values",
+};
+
+function slotValue(spec: SlotSpec, value: unknown): Scalar {
+  switch (spec.slot) {
+    case "text":
+      if (typeof value === "string") return value;
+      break;
+    case "int":
+      if (Number.isSafeInteger(value)) return value as number;
+      break;
+    case "number":
+      if (typeof value === "number" && Number.isFinite(value)) return value;
+      break;
+    case "bool":
+      if (typeof value === "boolean") return value;
+      break;
+    case "date":
+      if (typeof value === "string") return value;
+      if (value instanceof Date && !Number.isNaN(value.getTime())) return scalarOf(value);
+      break;
+    case "oneOf":
+      if ((spec.values as readonly unknown[]).indexOf(value) !== -1) return value as Scalar;
+      break;
+  }
+  const shown = typeof value === "string" ? JSON.stringify(value) : value instanceof Date ? "an invalid Date" : String(value);
+  throw new PbQueryError(`param() slot ${spec.name} must be ${SLOT_RULES[spec.slot]}, got ${shown}`);
+}
+
+/**
+ * dbxExp() compiled once: the same scope, prefix and SQL, with param() slots that each bind() call fills. Keep the plan
+ * for the life of the JSVM runtime and call bind(dbx, values) per request with that request's dbx.
+ */
+export function prepareDbxExp<C extends AnyRecordCollection, const P extends string, X extends AliasOf<C> | SlotMarker = never>(
+  collection: C,
+  condition: SqlCondition<X> & SlotsAgree<X>,
+  prefix: P & ValidPrefix<P>,
+): PreparedDbxExp<PlanBindings<X>>;
+export function prepareDbxExp<const S extends readonly [AnyTable, ...AnyTable[]], const P extends string, X extends AliasOf<S[number]> | SlotMarker = never>(
+  scope: S,
+  condition: SqlCondition<X> & SlotsAgree<X>,
+  prefix: P & ValidPrefix<P>,
+): PreparedDbxExp<PlanBindings<X>>;
+export function prepareDbxExp(scope: AnyTable | readonly AnyTable[], condition: SqlCondition, prefix: string): PreparedDbxExp<Record<string, unknown>> {
+  checkScope(scope, prefix);
+  const { sql, fixed, slotParams, slots } = prepareCondition(condition.node, prefix);
+  const names = Object.freeze(slots.map((slot) => slot.name));
+  const bind = (dbx: JsvmDbx, bindings: Record<string, unknown>): unknown => {
+    if (typeof bindings !== "object" || bindings === null || Array.isArray(bindings)) {
+      throw new PbQueryError("prepareDbxExp() bind() needs an object of slot values");
+    }
+    // Every own key, symbols and non-enumerable ones too, is checked before any value is read, so no getter can hide one.
+    for (const key of Reflect.ownKeys(bindings)) {
+      if (typeof key !== "string" || !names.includes(key)) {
+        throw new PbQueryError(`${typeof key === "string" ? JSON.stringify(key) : String(key)} is not a slot of this prepared condition`);
+      }
+    }
+    const values: Scalar[] = [];
+    for (const spec of slots) {
+      if (!Object.prototype.hasOwnProperty.call(bindings, spec.name)) throw new PbQueryError(`param() slot ${spec.name} is missing`);
+      values.push(slotValue(spec, bindings[spec.name]));
+    }
+    const params: SqlParams = {};
+    for (const [name, value] of fixed) params[name] = value;
+    for (const [name, slot] of slotParams) params[name] = values[slot] as Scalar;
+    return dbx.exp(sql, params);
+  };
+  return Object.freeze({ sql, slots: names, bind });
 }

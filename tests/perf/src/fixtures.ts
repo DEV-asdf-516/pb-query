@@ -86,6 +86,10 @@ export const FIXTURES: readonly FixtureInfo[] = [
   { id: "sx-search-prefix", kind: "read", since: "next", description: "Song search by title prefix: published, LIKE prefix, unary plus on the kind, (released, id) keyset, EXISTS over parts with level gte/lte, 21 rows" },
   { id: "sx-search-contains", kind: "read", since: "next", description: "Song search by title contains: FTS5 join with MATCH, published, unary plus on the kind, (released, id) keyset, EXISTS over parts with level gte/lte, 21 rows" },
   { id: "sx-search-level", kind: "read", since: "next", description: "Kind equality with an EXISTS over parts whose level is BETWEEN two bounds, newest 20" },
+  { id: "fts-records-2", kind: "record", since: "next", description: "sx-search-fts-records with the MATCH and kind conditions in one combined dbxExp WHERE (2 expressions)" },
+  { id: "fts-records-prepared", kind: "record", since: "next", description: "sx-search-fts-records through three module-level prepareDbxExp plans, bound per call" },
+  { id: "fts-records-prepared-2", kind: "record", since: "next", description: "sx-search-fts-records through two module-level plans (join and combined search), bound per call" },
+  { id: "fts-records-prepare-each", kind: "record", since: "next", description: "fts-records-prepared-2 with both plans prepared inside every operation" },
   { id: "detail", kind: "consumer", description: "Detail read: one item joined with its owner" },
   { id: "views-2", kind: "consumer", description: "Views: item rows and grouped view counts for 2 ids (2 queries)" },
   { id: "views-20", kind: "consumer", description: "Views: item rows and grouped view counts for 20 ids (2 queries)" },
@@ -141,6 +145,11 @@ export const FIXTURES: readonly FixtureInfo[] = [
   { id: "record-find-100-wide~prebuilt", kind: "stage", since: "next", description: "record-find-100-wide: fetchPage on a prebuilt chain" },
   { id: "record-sql-1~chain", kind: "stage", since: "next", description: "record-sql-1: createRecordSql and DSL chain" },
   { id: "record-sql-1~prebuilt", kind: "stage", since: "next", description: "record-sql-1: fetchFirst on a prebuilt chain" },
+  { id: "fts-records~build", kind: "stage", since: "next", description: "sx-search-fts-records: building the three DSL conditions only" },
+  { id: "fts-records~compile", kind: "stage", since: "next", description: "sx-search-fts-records: the three conditions and dbxExp compiles into a stub dbx (no native exp)" },
+  { id: "fts-records~exp", kind: "stage", since: "next", description: "sx-search-fts-records: the three native dbx.exp fragments from hand-written SQL, no query" },
+  { id: "fts-records-prepared-2~prepare", kind: "stage", since: "next", description: "fts-records-prepared-2: preparing the join and search plans, no bind" },
+  { id: "fts-records-prepared-2~bind", kind: "stage", since: "next", description: "fts-records-prepared-2: binding both module-level plans into native dbx.exp values, no query" },
 ];
 
 /** Representative fixtures that have ~chain, ~compile and ~prebuilt stage cells. */

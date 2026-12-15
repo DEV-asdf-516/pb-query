@@ -4,14 +4,15 @@
 import { and } from "pb-query";
 import { dbxExp, type JsvmDbx } from "pb-query/jsvm";
 import { collate, count, exists, glob, match, select, unaryPlus } from "pb-query/sql";
-import { ENTRIES, ENTRIES_FTS, HANDLES, LATEST, PARTS, fixtures as next, joiningRecordQuery, nativeRecords, searchRest } from "./pb-query-next.js";
+import { ENTRIES, ENTRIES_FTS, FTS_RECORDS_IDS, HANDLES, LATEST, PARTS, fixtures as next, joiningRecordQuery, nativeRecords, searchRest } from "./pb-query-next.js";
 import { db } from "./pb-query.js";
 import { SX_PAGE, sxContainsQuery, sxFtsQuery, sxHandleEq, sxHandleRange, sxHandles, sxKind, sxLevels, sxPrefix, sxTitleRange, type Fixtures } from "./shared.js";
 
 const dbxOf = (ctx: { dbx: unknown }) => ctx.dbx as JsvmDbx;
 
+// The FTS Record comparison ids belong to 0.4.0 (manual path) and to the prepared entry; this source reports them unsupported.
 const fixtures: Fixtures = {
-  ...next,
+  ...Object.fromEntries(Object.entries(next).filter(([id]) => !FTS_RECORDS_IDS.includes(id))),
   "sx-handle-eq": {
     run: (ctx, i) => {
       const { handle, exclude } = sxHandleEq(ctx.scale, i);

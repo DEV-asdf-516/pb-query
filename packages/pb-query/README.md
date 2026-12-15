@@ -20,7 +20,7 @@ npm install pb-query
 | `pb-query/filter` | Record filter builder and compiler: `recordQuery`, `path`, `via`, `filter` tag, `compileFilter`, `compileRecordQuery` |
 | `pb-query/sql` | SQL builder and compiler: `select`, `selectDistinct`, aggregates, `fn.*`, `add`/`sub`/`mul`/`div`/`neg`, `caseWhen`, subqueries, derived tables, `jsonRows`, `keyset`, `sql` tag |
 | `pb-query/sdk` | `createRecords(pb)`: async Record API adapter over your JS SDK client |
-| `pb-query/jsvm` | `createRecords(app)`, `createDbx(app)`, `createContext(app)`, `createRecordSql(app, $dbx)` and `dbxExp(...)`: synchronous adapters for server hooks |
+| `pb-query/jsvm` | `createRecords(app)`, `createDbx(app)`, `createContext(app)`, `createRecordSql(app, $dbx)`, `dbxExp(...)` and `prepareDbxExp(...)`: synchronous adapters for server hooks |
 | `pb-query/codegen` | Node-only `generateSchemaModule` / `checkSchemaModule` / `normalizeSchema` |
 | `pb-query` (bin) | CLI: `pb-query generate` / `pb-query check` / `pb-query normalize` |
 
@@ -361,6 +361,118 @@ app
 Access modes: `createRecordSql` results and Record-backed saves (`update(C, record, data)`) work on native Records;
 `createDbx` SQL selects and `createRecords` reads return plain objects, as before. When a read needs the native Record,
 use `createRecordSql`: it skips the plain conversion.
+
+#### Compile once, bind per request: prepareDbxExp and param
+
+`dbxExp()` builds and compiles its condition on every call. When a native query runs the same condition with only some
+values changing (a search term, a kind), prepare the condition once with named slots and bind the values per request:
+
+```ts
+import { and, nameOf } from "pb-query";
+import { match, param, unaryPlus } from "pb-query/sql";
+import { prepareDbxExp } from "pb-query/jsvm";
+
+// Module level: compiled once per JSVM runtime, without a DB connection.
+const JOIN = prepareDbxExp([ENTRIES, ENTRIES_FTS], ENTRIES_FTS.ref.eq(ENTRIES.id), "j");
+const SEARCH = prepareDbxExp(
+  [ENTRIES, ENTRIES_FTS],
+  and(match(ENTRIES_FTS, param.text("query")), unaryPlus(ENTRIES.kind).eq(param.oneOf("kind", ["a", "b", "c"]))),
+  "m",
+);
+
+// Per request, also inside a transaction: bind with the dbx of that call.
+$app.runInTransaction((txApp) => {
+  const rows = arrayOf(new Record());
+  txApp
+    .recordQuery(nameOf(ENTRIES))
+    .innerJoin(nameOf(ENTRIES_FTS), JOIN.bind($dbx, {}))
+    .andWhere(SEARCH.bind($dbx, { query: term, kind }))
+    .all(rows);
+});
+```
+
+That is the two-plan form: the fixed join and one WHERE plan. The three-plan form keeps the three `dbxExp()` calls of an
+existing query and prepares each of them (`JOIN`, a `match(ENTRIES_FTS, param.text("query"))` plan with prefix `m` and a
+`unaryPlus(ENTRIES.kind).eq(param.oneOf(...))` plan with prefix `k`), binding each per request. Both render the same SQL
+as the `dbxExp()` calls with the values written in.
+
+- Choose `prepareDbxExp` when the condition's shape is fixed and runs often; keep `dbxExp` when the shape itself depends
+  on the request (optional filters, lists of varying length) or the condition runs once. Prepare at module level, not
+  inside a request: in the FTS Record measurement a module-level plan paid for itself after 3 operations in one JSVM
+  runtime, and preparing in every request was slower than `dbxExp` ([tests/perf/README.md](../../tests/perf/README.md)).
+  Hand-written `$dbx.exp(...)` stays available.
+- Scope and prefix work as in `dbxExp`: a collection or a non-empty tuple of declared tables, a condition on them, and an
+  identifier prefix, with the same errors. Parameters are still named `<prefix>_p<N>`; slot names are separate from them
+  and never reach the SQL text.
+- That the condition uses only the scope's tables (by alias) is a TypeScript check. At runtime both functions check the
+  scope's shape and the prefix only, so a JavaScript caller that passes a condition on another table gets SQL naming that
+  table.
+- Each plan knows its own prefix only. Plans whose expressions go into one native query need distinct prefixes, as in the
+  example (`j`, `m`, `k`); nothing can detect a clash between two independently prepared plans.
+- `param.text`, `param.int` (safe integer), `param.number` (finite), `param.bool`, `param.date` (string or valid
+  `Date`, converted like a plain date value) and `param.oneOf(name, values)` (one of the listed strings or numbers). The
+  names and value types flow into `bind`: a missing, extra or wrongly typed binding is a type error, as is one name used
+  with two kinds. A plan without slots binds `{}`.
+- `bind(dbx, values)` checks again at runtime: a missing slot, `undefined`, `null`, a wrong type, a value outside
+  `oneOf` and any own key that is not a slot throw `PbQueryError`. Every own key, symbols and non-enumerable keys
+  included, is checked before any value is read; then each slot is read once, from an own key. It builds a new parameter
+  object and returns `dbx.exp(sql, params)` on the dbx it is given; it does not touch the condition again.
+- A slot must fit where it goes, as its type says. Against a select field, also under `unaryPlus` or `collate`, only a
+  `param.oneOf()` over that field's values fits; text, number, bool and date fields take slots of their kind; `match()`
+  and `glob()` take `param.text()` or a `param.oneOf()` of strings. A slot that does not fit throws `PbQueryError` when the
+  condition is built, also for JavaScript callers.
+- Slots go where a value is compared: field and expression `eq`/`ne`/`lt`/`lte`/`gt`/`gte` (the left side may be
+  `unaryPlus` or `collate`), `between`/`notBetween` bounds, `glob`/`notGlob` patterns, `match` queries (table and
+  column) and fixed-length `in`/`notIn` lists, under `and`/`or`/`not`, inside subqueries, `caseWhen` conditions and
+  `` sql`...` `` conditions, mixed with plain values. Anywhere else (function arguments, arithmetic, `caseWhen` values,
+  `contains`, `` sql`...` `` values, writes) a slot throws `PbQueryError`, and `dbxExp`, `createDbx`, `createRecordSql`
+  and the Record API reject a condition with slots. Record writes (`create` and `update` of `createRecords` in
+  `pb-query/jsvm` and `pb-query/sdk`) check every field, and every `options.extra` field of `pb-query/sdk`, before
+  anything is set or sent and reject a slot anywhere in them: the slot itself, a condition holding one, or one inside
+  nested arrays and plain objects. Data that only has the same shape is written as before.
+- An always-true branch (an empty condition or a `notIn([])`) folds as in the literal condition: the `or()` around it
+  renders as `1 = 1`, drops out of an enclosing `and()` and stays `NOT (1 = 1)` under `not()`, so `plan.sql` and the bound
+  parameters equal those of `dbxExp()` with the values written in. `bind()` still requires and checks the slots of the
+  dropped branches; they take no placeholder.
+- A plan is frozen and holds only its SQL text, the fixed values and the slot rules: no app, `txApp`, dbx or earlier
+  values, so one plan serves every request and transaction. It is not an SQLite prepared statement; PocketBase still
+  runs the SQL.
+
+##### Example: a song search whose shape varies
+
+A song search joins an FTS5 title table (`songs_title_fts(title, songId UNINDEXED, tokenize = 'trigram')`), matches the
+title as a phrase and filters a `category` select (`"original"`, `"cover"`) with a unary plus, so SQLite uses the title
+match instead of the category index. The category, the publish scope and a keyset cursor are optional. Prepare one plan per
+fixed shape, keep `dbxExp` for the optional parts, and give every expression of the query its own prefix:
+
+```ts
+const SONGS_TITLE_FTS = table("songs_title_fts", { songId: f.text({ required: true }) });
+const TITLE_SCOPE = [SONGS, SONGS_TITLE_FTS] as const;
+const SONG_ORDER = [SONGS.releasedOn.desc(), SONGS.id.desc()] as const;
+
+// Module level: one plan per shape.
+const TITLE_JOIN = prepareDbxExp(TITLE_SCOPE, SONGS_TITLE_FTS.songId.eq(SONGS.id), "j");
+const TITLE = prepareDbxExp(TITLE_SCOPE, match(SONGS_TITLE_FTS, param.text("phrase")), "t");
+const TITLE_IN_CATEGORY = prepareDbxExp(
+  TITLE_SCOPE,
+  and(match(SONGS_TITLE_FTS, param.text("phrase")), unaryPlus(SONGS.category).eq(param.oneOf("category", ["original", "cover"]))),
+  "t",
+);
+
+// Per request: the term as one FTS5 phrase, as the hand-written search quoted it.
+const phrase = `"${term.replace(/"/g, '""')}"`;
+let query = $app
+  .recordQuery(nameOf(SONGS))
+  .innerJoin(nameOf(SONGS_TITLE_FTS), TITLE_JOIN.bind($dbx, {}))
+  .andWhere(category === null ? TITLE.bind($dbx, { phrase }) : TITLE_IN_CATEGORY.bind($dbx, { phrase, category }));
+if (publishedOnly) query = query.andWhere(dbxExp($dbx, SONGS, SONGS.isPublished.eq(true), "p"));
+if (cursor !== null) query = query.andWhere(dbxExp($dbx, SONGS, keyset(SONG_ORDER, cursor), "c"));
+const rows = arrayOf(new Record());
+query.orderBy("[[songs.releasedOn]] DESC", "[[songs.id]] DESC").limit(101).all(rows);
+```
+
+This is a native Record query. A search that reads plain columns through a `createDbx` select keeps the DSL `match()` in
+its `where()`: plans produce `dbx.exp()` expressions for native queries only, and `createDbx` takes DSL conditions.
 
 ### SQL through createDbx
 

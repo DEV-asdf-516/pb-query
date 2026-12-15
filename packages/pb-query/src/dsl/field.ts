@@ -1,10 +1,10 @@
 import { PbQueryError } from "../ast/errors.js";
 import { inNode, type AliasNode, type CompareOp, type ConditionNode, type FieldNode, type LikeMode, type Scalar, type SortNode, type ValueNode } from "../ast/nodes.js";
-import { betweenNode, exprCompareNode, inJsonNode, inQueryNode, type SqlQueryNode } from "../ast/sql.js";
+import { betweenNode, exprCompareNode, exprInNode, inJsonNode, inQueryNode, type ParamNode, type SqlQueryNode } from "../ast/sql.js";
 import type { DefInfo, FieldDef, FieldSpec } from "../schema/fields.js";
 import { assertIdentifier } from "../schema/identifiers.js";
 import { EMPTY_CONDITION, condition, type RecordCondition, type SharedCondition, type SqlCondition } from "./conditions.js";
-import { isExprNode, operandNode, type ExprLike, type ExprOf } from "./sql-expr.js";
+import { fitSlot, isExprNode, isParam, slotOperand, type ExprLike, type ExprOf, type Param } from "./sql-expr.js";
 
 export interface FieldInfo<T extends string = string, N extends string = string, D extends DefInfo = DefInfo> {
   table: T;
@@ -77,19 +77,26 @@ type DomainValue<V> = DomainOf<V> extends "string" ? string : DomainOf<V> extend
 /** SQL expression operands (fn.*, add/neg/caseWhen, scalar(), sql`...`) of the field's value domain; the comparison is SQL-only. */
 type ExprOperand<D extends DefInfo> = Exclude<ExprLike<DomainValue<D["value"]>>, FieldOperand<string>>;
 // The plain-value overload stays last: Record-only path fields map the last overload, so they keep value comparisons only.
+/** A slot of the field's input type; a select field keeps its literal values. */
+type SlotOperand<D extends DefInfo> = Param<string, InputOf<D>, string>;
+type HasSlot<L extends readonly unknown[]> = [Extract<L[number], Param>] extends [never] ? never : unknown;
 
 interface EqOps<I extends FieldInfo, D extends DefInfo> {
+  eq<P extends SlotOperand<D>>(value: P): SqlCondition<I["table"] | ExprOf<P>["tables"]>;
   eq<V extends ExprOperand<D>>(value: V): SqlCondition<I["table"] | ExprOf<V>["tables"]>;
   eq<V extends FieldOperand<DomainOf<D["value"]>>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
   eq(value: InputOf<D>): SharedCondition<I["table"]>;
+  ne<P extends SlotOperand<D>>(value: P): SqlCondition<I["table"] | ExprOf<P>["tables"]>;
   ne<V extends ExprOperand<D>>(value: V): SqlCondition<I["table"] | ExprOf<V>["tables"]>;
   ne<V extends FieldOperand<DomainOf<D["value"]>>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
   ne(value: InputOf<D>): SharedCondition<I["table"]>;
 }
 interface InOps<I extends FieldInfo, D extends DefInfo> {
   in<F extends string = never>(query: SubqueryOperand<D["value"], F>): SqlCondition<I["table"] | F>;
+  in<const L extends readonly (InputOf<D> | SlotOperand<D>)[]>(values: L & HasSlot<L>): SqlCondition<I["table"] | ExprOf<L[number]>["tables"]>;
   in(values: readonly InputOf<D>[]): SharedCondition<I["table"]>;
   notIn<F extends string = never>(query: SubqueryOperand<D["value"], F>): SqlCondition<I["table"] | F>;
+  notIn<const L extends readonly (InputOf<D> | SlotOperand<D>)[]>(values: L & HasSlot<L>): SqlCondition<I["table"] | ExprOf<L[number]>["tables"]>;
   notIn(values: readonly InputOf<D>[]): SharedCondition<I["table"]>;
   /** in() with the list bound as one JSON array parameter: constant SQL text for long lists (SQL only). */
   inJson(values: readonly InputOf<D>[]): SqlCondition<I["table"]>;
@@ -97,20 +104,24 @@ interface InOps<I extends FieldInfo, D extends DefInfo> {
   notInJson(values: readonly InputOf<D>[]): SqlCondition<I["table"]>;
 }
 interface OrderOps<I extends FieldInfo, D extends DefInfo> {
+  lt<P extends SlotOperand<D>>(value: P): SqlCondition<I["table"] | ExprOf<P>["tables"]>;
   lt<V extends ExprOperand<D>>(value: V): SqlCondition<I["table"] | ExprOf<V>["tables"]>;
   lt<V extends FieldOperand<DomainOf<D["value"]>>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
   lt(value: InputOf<D>): SharedCondition<I["table"]>;
+  lte<P extends SlotOperand<D>>(value: P): SqlCondition<I["table"] | ExprOf<P>["tables"]>;
   lte<V extends ExprOperand<D>>(value: V): SqlCondition<I["table"] | ExprOf<V>["tables"]>;
   lte<V extends FieldOperand<DomainOf<D["value"]>>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
   lte(value: InputOf<D>): SharedCondition<I["table"]>;
+  gt<P extends SlotOperand<D>>(value: P): SqlCondition<I["table"] | ExprOf<P>["tables"]>;
   gt<V extends ExprOperand<D>>(value: V): SqlCondition<I["table"] | ExprOf<V>["tables"]>;
   gt<V extends FieldOperand<DomainOf<D["value"]>>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
   gt(value: InputOf<D>): SharedCondition<I["table"]>;
+  gte<P extends SlotOperand<D>>(value: P): SqlCondition<I["table"] | ExprOf<P>["tables"]>;
   gte<V extends ExprOperand<D>>(value: V): SqlCondition<I["table"] | ExprOf<V>["tables"]>;
   gte<V extends FieldOperand<DomainOf<D["value"]>>>(value: V): SharedCondition<I["table"] | OperandTable<V>>;
   gte(value: InputOf<D>): SharedCondition<I["table"]>;
 }
-type RangeBound<D extends DefInfo> = InputOf<D> | FieldOperand<DomainOf<D["value"]>> | ExprOperand<D>;
+type RangeBound<D extends DefInfo> = InputOf<D> | FieldOperand<DomainOf<D["value"]>> | ExprOperand<D> | SlotOperand<D>;
 interface RangeOps<I extends FieldInfo, D extends DefInfo> {
   between<const L extends RangeBound<D>, const H extends RangeBound<D>>(low: L, high: H): SqlCondition<I["table"] | ExprOf<L>["tables"] | ExprOf<H>["tables"]>;
   notBetween<const L extends RangeBound<D>, const H extends RangeBound<D>>(
@@ -175,6 +186,9 @@ export function scalarOf(value: unknown): Scalar {
   if (value === undefined || value === null) {
     throw new PbQueryError(`Comparison value must not be ${String(value)}; omit the condition or use isNull/isEmpty`);
   }
+  if (isParam(value)) {
+    throw new PbQueryError(`param() slot ${value.node.name} is not a plain value: slots are comparison, BETWEEN, IN, GLOB or MATCH operands only`);
+  }
   return value instanceof Date ? value.toISOString().replace("T", " ") : (value as Scalar);
 }
 
@@ -236,6 +250,7 @@ interface Bound {
 const build = (n: ConditionNode) => condition(n);
 const compare = (op: CompareOp) =>
   function (this: Bound, value: unknown) {
+    if (isParam(value)) return build(exprCompareNode(op, this.node, fitSlot(this.node, value.node)) as unknown as ConditionNode);
     if (isField(value)) return build({ kind: "compare", op, left: this.node, right: value.node });
     if (isExprNode(value)) return build(exprCompareNode(op, this.node, value.node) as unknown as ConditionNode);
     return build({ kind: "compare", op, left: this.node, right: valueNode(value) });
@@ -248,12 +263,19 @@ const inList = (negated: boolean) =>
     const count = listLength(values);
     if (negated && count === 0) return EMPTY_CONDITION;
     // Copied by index, not by values.slice(): an overridden slice() could empty a checked notIn() list, which matches every row.
-    const scalars: Scalar[] = [];
+    const scalars: (Scalar | ParamNode)[] = [];
+    let slots = false;
     for (let i = 0; i < count; i++) {
       const value: unknown = values[i];
-      scalars.push(typeof value === "string" ? value : scalarOf(value));
+      if (typeof value === "string") scalars.push(value);
+      else if (isParam(value)) {
+        slots = true;
+        scalars.push(fitSlot(this.node, value.node));
+      } else scalars.push(scalarOf(value));
     }
-    return build(inNode(negated, this.node, Object.freeze(scalars)));
+    const list = Object.freeze(scalars);
+    if (slots) return build(exprInNode(negated, this.node, list) as unknown as ConditionNode);
+    return build(inNode(negated, this.node, list as readonly Scalar[]));
   };
 /**
  * A bound value takes the column's affinity and a json_each value does not, so a value of another type would silently match
@@ -279,7 +301,7 @@ const inJsonList = (negated: boolean) =>
   };
 const between = (negated: boolean) =>
   function (this: Bound, low: unknown, high: unknown) {
-    return build(betweenNode(negated, this.node, operandNode(low), operandNode(high)) as unknown as ConditionNode);
+    return build(betweenNode(negated, this.node, slotOperand(low, this.node), slotOperand(high, this.node)) as unknown as ConditionNode);
   };
 const like = (mode: LikeMode) =>
   function (this: Bound, value: string) {

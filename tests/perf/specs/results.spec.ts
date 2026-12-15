@@ -62,8 +62,22 @@ const ADDED_FOR_SQLITE_SYNTAX = [
   "sx-search-prefix",
   "sx-search-contains",
 ];
+/** Added after the SQLite syntax work, for the prepared FTS Record search (prepareDbxExp): comparison ids and stage cells. */
+const ADDED_FOR_PREPARED = [
+  "fts-records-2",
+  "fts-records-prepared",
+  "fts-records-prepared-2",
+  "fts-records-prepare-each",
+  "fts-records~build",
+  "fts-records~compile",
+  "fts-records~exp",
+  "fts-records-prepared-2~prepare",
+  "fts-records-prepared-2~bind",
+];
 /** Not read from select-final.json: a fixture missing there must fail the checks below. */
-const SELECT_FIXTURES = FIXTURE_IDS.filter((fixture) => !ADDED_FOR_RECORDS.includes(fixture) && !ADDED_FOR_SQLITE_SYNTAX.includes(fixture));
+const SELECT_FIXTURES = FIXTURE_IDS.filter(
+  (fixture) => !ADDED_FOR_RECORDS.includes(fixture) && !ADDED_FOR_SQLITE_SYNTAX.includes(fixture) && !ADDED_FOR_PREPARED.includes(fixture),
+);
 const FINAL_V2_FIXTURES = SELECT_FIXTURES.filter((fixture) => !ADDED_AFTER_FINAL_V2.includes(fixture) && !ADDED_FOR_SELECT.includes(fixture));
 const FINAL_FIXTURES = FINAL_V2_FIXTURES.filter((fixture) => !ADDED_FOR_PROTOCOL_2.includes(fixture));
 const CANDIDATE_FIXTURES = FINAL_FIXTURES.filter((fixture) => !ADDED_FOR_FINAL.includes(fixture));

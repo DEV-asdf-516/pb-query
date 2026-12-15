@@ -1,4 +1,5 @@
 import { NoRowsError, PbQueryError, TooManyRowsError } from "../../ast/errors.js";
+import { rejectSlotWrite } from "../../ast/sql.js";
 import { compileRecordQuery } from "../../compiler/record.js";
 import type { RecordCondition } from "../../dsl/conditions.js";
 import type { FieldSorts, Sort } from "../../dsl/field.js";
@@ -156,14 +157,19 @@ function wrap(pb: SdkClient, query: AnyQuery): AsyncRecordQuery<AnyRecordCollect
   }) as unknown as AsyncRecordQuery<AnyRecordCollection, undefined, unknown>;
 }
 
-/** The request body: data plus request-only extra fields, none of which may be a field of the collection or id. */
+/**
+ * The request body: data plus request-only extra fields, none of which may be a field of the collection or id. A slot
+ * anywhere in what is sent, extra fields included, is rejected.
+ */
 function body(collection: WritableCollection, data: Record<string, unknown>, options?: SdkWriteOptions<Record<string, unknown>>) {
   const extra = options?.extra ?? {};
   const fields = collection[META].fields;
   for (const key of Object.keys(extra)) {
     if (key === "id" || Object.prototype.hasOwnProperty.call(fields, key)) throw new PbQueryError(`extra field ${key} is a field of ${collection[META].name}; pass it in data`);
   }
-  return { ...data, ...extra };
+  const sent = { ...data, ...extra };
+  rejectSlotWrite(sent);
+  return sent;
 }
 
 export function createRecords(pb: SdkClient): AsyncRecords {

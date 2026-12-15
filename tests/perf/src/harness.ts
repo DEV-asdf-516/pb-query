@@ -125,6 +125,11 @@ async function exportsCollate(src: string): Promise<boolean> {
   return /^export \{[^}]*\bcollate\b[^}]*\} from "\.\/dsl\/sql-expr\.js";/m.test(await readFile(sqlEntry, "utf8"));
 }
 
+/** A source with prepared plans exports prepareDbxExp from its JSVM entry point. */
+async function exportsPrepare(src: string): Promise<boolean> {
+  return /^export \{[^}]*\bprepareDbxExp\b[^}]*\} from "\.\/adapters\/jsvm\/record-sql\.js";/m.test(await readFile(join(src, "jsvm.ts"), "utf8"));
+}
+
 async function bundle(entry: string, outfile: string, plugins: Plugin[] = [], define: Record<string, string> = {}): Promise<number> {
   await build({ ...BUNDLE_SETTINGS, entryPoints: [join(perfRoot, "hooks", entry)], outfile, logLevel: "warning", plugins, define });
   return (await stat(outfile)).size;
@@ -149,9 +154,11 @@ export async function buildVariants(specs: { name: string; source: string }[]): 
     }
     const resolved = await pbQuerySource(spec.source);
     // The post-0.1.0 APIs arrived together; createRecordSql is the last of them, so its file marks a source that has them all.
-    // A source that also has the native SQLite syntax builders bundles pb-query-sqlite.ts, which extends the next entry.
+    // A source that also has the native SQLite syntax builders bundles pb-query-sqlite.ts, which extends the next entry, and
+    // one that also has prepareDbxExp bundles pb-query-prepared.ts, which extends the sqlite entry.
     const next = await exists(join(resolved.src, "adapters", "jsvm", "record-sql.ts"));
-    const entry = next && (await exportsCollate(resolved.src)) ? "pb-query-sqlite.ts" : next ? "pb-query-next.ts" : "pb-query.ts";
+    const sqlite = next && (await exportsCollate(resolved.src));
+    const entry = sqlite && (await exportsPrepare(resolved.src)) ? "pb-query-prepared.ts" : sqlite ? "pb-query-sqlite.ts" : next ? "pb-query-next.ts" : "pb-query.ts";
     const sourceSha256 = await hashFiles(resolved.src, ["."]);
     const define = { CREATE_DBX_TAKES_DBX: String(await createDbxTakesDbx(resolved.src)) };
     const bytes = await bundle(entry, outfile, [pbQueryFrom(resolved.src)], define);
@@ -223,8 +230,8 @@ export interface CheckCell {
 
 let markerSeq = 0;
 
-/** Runs every fixture once per variant on a --dev server and records the result signature, statements and plans. */
-export async function checkPass(server: Server, scale: ScaleName, variants: string[], fixtures: string[]): Promise<CheckCell[]> {
+/** Runs every fixture once per variant on a --dev server and records the result signature, statements and plans; i is the operation input (default 0). */
+export async function checkPass(server: Server, scale: ScaleName, variants: string[], fixtures: string[], i?: number): Promise<CheckCell[]> {
   const cells: CheckCell[] = [];
   for (const fixture of fixtures) {
     for (const variant of variants) {
@@ -234,6 +241,7 @@ export async function checkPass(server: Server, scale: ScaleName, variants: stri
         fixture,
         scale: SCALES[scale],
         marker,
+        ...(i === undefined ? {} : { i }),
       });
       if (response.status === "unsupported") {
         cells.push({ scale, fixture, variant, status: "unsupported", statements: [], plans: [] });

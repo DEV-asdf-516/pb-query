@@ -12,16 +12,24 @@ const PRE_FIX_STATEMENTS: Record<string, string> = {
 };
 const NEXT = new Set(FIXTURES.filter((fixture) => fixture.since === "next").map((fixture) => fixture.id));
 const COMPARED = FIXTURES.filter((fixture) => fixture.kind !== "stage" && fixture.kind !== "floor").map((fixture) => fixture.id);
+/** The FTS Record comparison ids, run besides the main pass by 0.4.0 (manual path) and the pre-prepare source. */
+const FTS_RECORDS = FIXTURES.filter((fixture) => fixture.id.startsWith("fts-records")).map((fixture) => fixture.id);
+const FTS_RECORD_SEARCHES = ["sx-search-fts-records", ...FTS_RECORDS.filter((id) => !id.includes("~"))];
+const OLDER = ["0.4.0", "before"];
+/** The input cycle of the FTS Record searches: sxFtsQuery and sxKind repeat after 90 operations. */
+const FTS_CYCLE = 90;
 
 describe("perf fixtures: pb-query and vanilla dbx are equivalent on PocketBase 0.40.6 (small scale, no timing)", () => {
   let server: Server;
   let cells: CheckCell[];
+  let olderCells: CheckCell[];
   const cell = (fixture: string, variant: string) => cells.find((c) => c.fixture === fixture && c.variant === variant) as CheckCell;
 
   beforeAll(async () => {
-    const { hooksDir } = await buildVariants(parseVariants(VARIANTS.join(",")));
+    const { hooksDir } = await buildVariants(parseVariants([...VARIANTS, "0.4.0=git:c823afc", "before=git:2fc7ac2"].join(",")));
     server = await startScale("small", hooksDir, true);
     cells = await checkPass(server, "small", VARIANTS, FIXTURES.map((fixture) => fixture.id));
+    olderCells = await checkPass(server, "small", OLDER, FTS_RECORDS);
   });
 
   afterAll(async () => {
@@ -135,6 +143,39 @@ describe("perf fixtures: pb-query and vanilla dbx are equivalent on PocketBase 0
       expect(result, mode).toMatchObject({ result: mode === "none" ? { $undefined: true } : { $native: expect.stringContaining('"collectionName"') }, written: expect.any(String) });
     }
   });
+
+  it("runs the manual path under the new FTS Record ids in 0.4.0 like vanilla and reports them unsupported before prepareDbxExp", () => {
+    const older = (fixture: string, variant: string) => olderCells.find((c) => c.fixture === fixture && c.variant === variant) as CheckCell;
+    for (const fixture of FTS_RECORDS) {
+      const manual = !fixture.includes("~") || fixture === "fts-records~exp";
+      expect(older(fixture, "0.4.0").status, `0.4.0 ${fixture}`).toBe(manual ? "ok" : "unsupported");
+      expect(older(fixture, "before").status, `before ${fixture}`).toBe("unsupported");
+      if (fixture.includes("~") || !manual) continue;
+      const vanilla = cell(fixture, "vanilla-plain");
+      expect(older(fixture, "0.4.0").statements.length, fixture).toBe(vanilla.statements.length);
+      expect(older(fixture, "0.4.0").plans, fixture).toEqual(vanilla.plans);
+      expect(compareSignatures(older(fixture, "0.4.0").result, vanilla.result), fixture).toEqual({ status: "ok" });
+    }
+  });
+
+  it("returns the vanilla Records from every FTS Record search for each input of the 90-operation cycle", async () => {
+    const vanilla0 = cell("sx-search-fts-records", "vanilla-plain").result as unknown[];
+    expect(vanilla0.length).toBeGreaterThan(0);
+    for (const fixture of FTS_RECORD_SEARCHES) {
+      expect(cell(fixture, "worktree").statements.length, fixture).toBe(1);
+      expect(compareSignatures(cell(fixture, "worktree").result, cell(fixture, "vanilla-plain").result), fixture).toEqual({ status: "ok" });
+    }
+    let found = 0;
+    for (let i = 1; i < FTS_CYCLE; i++) {
+      const pass = await checkPass(server, "small", ["worktree", "vanilla-plain"], FTS_RECORD_SEARCHES, i);
+      for (const fixture of FTS_RECORD_SEARCHES) {
+        const [ours, vanilla] = ["worktree", "vanilla-plain"].map((variant) => pass.find((c) => c.fixture === fixture && c.variant === variant) as CheckCell);
+        expect(compareSignatures(ours?.result, vanilla?.result), `${fixture} i=${i}`).toEqual({ status: "ok" });
+        if (fixture === "sx-search-fts-records") found += (vanilla?.result as unknown[]).length;
+      }
+    }
+    expect(found).toBeGreaterThan(0);
+  }, 300_000);
 
   it("keeps stage cells pb-query only and free of extra statements", () => {
     for (const fixture of FIXTURES.filter((f) => f.kind === "stage").map((f) => f.id)) {

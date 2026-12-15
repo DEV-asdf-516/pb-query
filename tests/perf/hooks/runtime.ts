@@ -215,17 +215,18 @@ function check(ctx: Ctx, loader: Loader, request: Request) {
   const loaded = load(loader, request);
   const fixture = loaded.fixture;
   if (fixture === undefined) return { status: "unsupported", vm: loaded.vm };
+  const i = request.i ?? 0;
   const counters: Counts = {};
-  const state = withCounters(ctx, counters, (counting) => fixture.prepare?.(counting, 0, 1));
+  const state = withCounters(ctx, counters, (counting) => fixture.prepare?.(counting, i, i + 1));
   marker(ctx, `pbperf-begin-${request.marker}`);
   let measured: unknown;
   try {
-    measured = withCounters(ctx, counters, (counting) => fixture.run(counting, 0, state));
+    measured = withCounters(ctx, counters, (counting) => fixture.run(counting, i, state));
   } finally {
     marker(ctx, `pbperf-end-${request.marker}`);
   }
-  const result = fixture.verify === undefined ? signature(measured) : { result: signature(measured), written: fixture.verify(ctx, 0) };
-  fixture.reset?.(ctx, 0, 1);
+  const result = fixture.verify === undefined ? signature(measured) : { result: signature(measured), written: fixture.verify(ctx, i) };
+  fixture.reset?.(ctx, i, i + 1);
   return { status: "ok", result, counters, vm: loaded.vm };
 }
 

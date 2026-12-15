@@ -16,6 +16,19 @@
   one native `BETWEEN`; an empty `in`/`notIn` list keeps its existing meaning.
 - `pb-query/jsvm` `dbxExp(dbx, [T1, T2, ...], condition, prefix)` compiles a condition over a joined scope, for native
   queries that join another table (for example an FTS5 table) to a Record query.
+- `pb-query/jsvm` `prepareDbxExp(scope, condition, prefix)` compiles a condition once and returns a frozen plan;
+  `plan.bind(dbx, values)` checks the values and returns `dbx.exp(sql, params)` with a new parameter object, without
+  rebuilding or re-rendering the condition. Its SQL and parameters equal those of `dbxExp()` with the values written in.
+  The `PreparedDbxExp` type is exported.
+- `pb-query/sql` `param.text/int/number/bool/date/oneOf(name)` declare named slots for comparison, `BETWEEN`, `IN`,
+  `GLOB` and `MATCH` operands. Their names and value types are inferred into `bind()`; `dbxExp`, `createDbx`,
+  `createRecordSql` and the Record API reject a condition with slots, and Record writes in `pb-query/jsvm` and
+  `pb-query/sdk` reject a slot anywhere in a field or a `pb-query/sdk` `options.extra` field (nested arrays and plain
+  objects included) before anything is set or sent. A slot that does not fit its field, `MATCH` query or `GLOB` pattern
+  throws when the condition is built. The `Param` type is exported.
+- `or()` with an always-true branch no longer collapses to the empty condition when another branch holds a slot, so the
+  slot is kept. `prepareDbxExp()` renders such an `or()` as `dbxExp()` renders the collapsed literal condition, and
+  `bind()` still requires and checks the slot. Conditions without slots are unchanged.
 
 ### Fixed
 

@@ -13,10 +13,13 @@ import {
   exprInQueryNode,
   exprIsNullNode,
   exprSortNode,
+  findParam,
+  isParamNode,
   fnNode,
   globNode,
   matchNode,
   negNode,
+  paramNode,
   scalarNode,
   scanKind,
   unaryPlusNode,
@@ -28,10 +31,12 @@ import {
   type ExprAliasNode,
   type ExprNode,
   type FnName,
+  type ParamNode,
+  type ParamSlot,
   type SqlConditionNode,
   type SqlQueryNode,
 } from "../ast/sql.js";
-import type { DefInfo } from "../schema/fields.js";
+import type { DefInfo, FieldSpec } from "../schema/fields.js";
 import { assertIdentifier } from "../schema/identifiers.js";
 import { META, type TableMeta } from "../schema/tables.js";
 import { EMPTY_CONDITION, and, boundMethods, condition, or, type SqlCondition } from "./conditions.js";
@@ -74,9 +79,11 @@ export interface TextScan {
 type ScanOf<X> = ExprOf<X> extends TextScan ? TextScan : unknown;
 
 declare const EXPR: unique symbol;
+declare const SLOT_NAME: unique symbol;
 
 export type ExprLike<V> = SqlExpr<ExprInfo<V | null>> | SqlFieldOperand<DomainOf<V>> | RawSql<V | null, string, boolean>;
-type ExprOperand<V> = NonNullable<V> | ExprLike<NonNullable<V>>;
+type ExprOperand<V> = NonNullable<V> | ExprLike<NonNullable<V>> | Param<string, NonNullable<V>, string>;
+type HasParam<L extends readonly unknown[]> = [Extract<L[number], Param>] extends [never] ? never : unknown;
 
 type SingleKey<K, A = K> = K extends unknown ? ([A] extends [K] ? true : false) : never;
 /** Accepts a subquery that selects exactly one column; a zero-column or multi-column subquery becomes never. */
@@ -100,8 +107,14 @@ export interface SqlExpr<E extends ExprInfo = ExprInfo> {
   gt<const V extends ExprOperand<E["value"]>>(value: V): SqlCondition<E["tables"] | ExprOf<V>["tables"]>;
   gte<const V extends ExprOperand<E["value"]>>(value: V): SqlCondition<E["tables"] | ExprOf<V>["tables"]>;
   in<const Q extends SubqueryOperand<NonNullable<E["value"]>>>(query: Q & SingleColumn<Q>): SqlCondition<E["tables"] | OuterOf<Q>>;
+  in<const L extends readonly (NonNullable<E["value"]> | Param<string, NonNullable<E["value"]>, string>)[]>(
+    values: L & HasParam<L>,
+  ): SqlCondition<E["tables"] | ExprOf<L[number]>["tables"]>;
   in(values: readonly NonNullable<E["value"]>[]): SqlCondition<E["tables"]>;
   notIn<const Q extends SubqueryOperand<NonNullable<E["value"]>>>(query: Q & SingleColumn<Q>): SqlCondition<E["tables"] | OuterOf<Q>>;
+  notIn<const L extends readonly (NonNullable<E["value"]> | Param<string, NonNullable<E["value"]>, string>)[]>(
+    values: L & HasParam<L>,
+  ): SqlCondition<E["tables"] | ExprOf<L[number]>["tables"]>;
   notIn(values: readonly NonNullable<E["value"]>[]): SqlCondition<E["tables"]>;
   between<const L extends ExprOperand<E["value"]>, const H extends ExprOperand<E["value"]>>(
     low: L,
@@ -153,6 +166,33 @@ export type ExprOf<X> =
       ? E
       : ExprInfo<X, false, never, never>;
 
+/**
+ * A named slot: a comparison, BETWEEN, IN, GLOB or MATCH operand that prepareDbxExp() binds on every call. Its marker M
+ * travels in the tables of the condition, so only a prepared plan accepts the condition and infers its bindings.
+ */
+export interface Param<N extends string = string, V = unknown, M extends string = string> {
+  readonly node: ParamNode;
+  readonly [EXPR]?: ExprInfo<V, false, M, never>;
+  readonly [SLOT_NAME]?: N;
+}
+
+type ScalarSlot = Exclude<ParamSlot, "oneOf">;
+type SlotValue<K extends string> = K extends "text" ? string : K extends "int" | "number" ? number : K extends "bool" ? boolean : K extends "date" ? string | Date : never;
+type OneOfMarker<N extends string, V> = V extends string ? `pbq.slot ${N} = ${V}` : V extends number ? `pbq.slot ${N} # ${V}` : never;
+type MarkerName<M> = M extends `pbq.slot ${infer N} ${string}` ? N : never;
+type MarkerRest<M> = M extends `pbq.slot ${string} ${infer R}` ? R : never;
+type MarkerValue<M> = MarkerRest<M> extends `= ${infer V}` ? V : MarkerRest<M> extends `# ${infer V extends number}` ? V : SlotValue<MarkerRest<M>>;
+type MarkerClass<M> = MarkerRest<M> extends `= ${string}` ? "=" : MarkerRest<M> extends `# ${string}` ? "#" : MarkerRest<M>;
+type IsUnion<T, U = T> = T extends unknown ? ([U] extends [T] ? false : true) : never;
+
+/** The value type of every slot named in the tables X of a condition. */
+export type Bindings<X extends string> = { [M in X as MarkerName<M>]: MarkerValue<M> };
+
+/** The names of slots used with more than one kind in X. */
+export type SlotConflicts<X extends string> = {
+  [N in MarkerName<X>]: true extends IsUnion<MarkerClass<Extract<X, `pbq.slot ${N} ${string}`>>> ? N : never;
+}[MarkerName<X>];
+
 type ArgsNullable<A extends readonly unknown[]> = true extends ExprOf<A[number]>["nullable"] ? true : false;
 type ArgsTables<A extends readonly unknown[]> = ExprOf<A[number]>["tables"];
 type ArgsLeft<A extends readonly unknown[]> = ExprOf<A[number]>["left"];
@@ -180,6 +220,54 @@ export function operandNode(value: unknown): ExprNode | ValueNode {
   return isExprNode(value) ? value.node : valueNode(value);
 }
 
+export function isParam(value: unknown): value is { readonly node: ParamNode } {
+  return typeof value === "object" && value !== null && isParamNode((value as { readonly node?: unknown }).node);
+}
+
+function fieldBelow(node: ExprNode): FieldNode | undefined {
+  if (node.kind === "field") return node;
+  if (node.kind === "unaryPlus") return fieldBelow(node.operand);
+  if (node.kind === "collate") return fieldBelow(node.expr);
+  return undefined;
+}
+
+function fits(spec: FieldSpec, slot: ParamNode): boolean {
+  if (spec.multi || spec.kind === "json" || spec.kind === "geoPoint" || spec.kind === "password") return true;
+  const { values } = spec;
+  if (values !== undefined) return slot.slot === "oneOf" && (slot.values as readonly Scalar[]).every((value) => values.includes(value as string));
+  const domain = slot.slot !== "oneOf" ? slot.slot : typeof slot.values?.[0] === "number" ? "number" : "text";
+  switch (spec.kind) {
+    case "number":
+      return domain === "int" || domain === "number";
+    case "bool":
+      return domain === "bool";
+    case "date":
+    case "autodate":
+      return domain === "text" || domain === "date";
+    default:
+      return domain === "text";
+  }
+}
+
+/** A slot compared with a stored field, also below unaryPlus() or collate(), takes that field's values, as its type requires. */
+export function fitSlot(left: ExprNode, slot: ParamNode): ParamNode {
+  const field = fieldBelow(left);
+  if (field === undefined || fits(field.spec, slot)) return slot;
+  const allowed = field.spec.values === undefined ? "" : `; use param.oneOf() over ${JSON.stringify(field.spec.values)}`;
+  throw new PbQueryError(`param.${slot.slot}("${slot.name}") does not fit the ${field.spec.kind} field ${field.name}${allowed}`);
+}
+
+/** MATCH queries and GLOB patterns are text, so a slot there is param.text() or a param.oneOf() of strings. */
+function textSlot(slot: ParamNode, where: string): ParamNode {
+  if (slot.slot === "text" || (slot.slot === "oneOf" && typeof slot.values?.[0] === "string")) return slot;
+  throw new PbQueryError(`${where} needs a text slot, got param.${slot.slot}("${slot.name}")`);
+}
+
+/** A comparison or BETWEEN operand against left: a slot that fits it, or what operandNode() accepts. */
+export function slotOperand(value: unknown, left: ExprNode): ExprNode | ValueNode | ParamNode {
+  return isParam(value) ? fitSlot(left, value.node) : operandNode(value);
+}
+
 export function sqlCondition<S extends string = string>(node: SqlConditionNode): SqlCondition<S> {
   return condition<"sql", S>(node as ConditionNode);
 }
@@ -192,22 +280,23 @@ const inList = (negated: boolean) =>
   function (this: Bound, values: readonly unknown[] | { readonly node: SqlQueryNode }) {
     if (!Array.isArray(values)) return sqlCondition(exprInQueryNode(negated, this.node, (values as { readonly node: SqlQueryNode }).node));
     const count = listLength(values);
-    if (negated && count === 0) return EMPTY_CONDITION;
+    // An empty list drops its operand, so a slot below it stays in an empty exprIn instead.
+    if (negated && count === 0) return findParam(this.node) === undefined ? EMPTY_CONDITION : sqlCondition(exprInNode(true, this.node, Object.freeze([])));
     // Copied by index, as field in()/notIn() do: an overridden slice() could empty a checked notIn() list.
-    const scalars: Scalar[] = [];
+    const scalars: (Scalar | ParamNode)[] = [];
     for (let i = 0; i < count; i++) {
       const value: unknown = values[i];
-      scalars.push(typeof value === "string" ? value : scalarOf(value));
+      scalars.push(typeof value === "string" ? value : isParam(value) ? fitSlot(this.node, value.node) : scalarOf(value));
     }
     return sqlCondition(exprInNode(negated, this.node, Object.freeze(scalars)));
   };
 const between = (negated: boolean) =>
   function (this: Bound, low: unknown, high: unknown) {
-    return sqlCondition(betweenNode(negated, this.node, operandNode(low), operandNode(high)));
+    return sqlCondition(betweenNode(negated, this.node, slotOperand(low, this.node), slotOperand(high, this.node)));
   };
 const compare = (op: CompareOp) =>
   function (this: Bound, value: unknown) {
-    return sqlCondition(exprCompareNode(op, this.node, operandNode(value)));
+    return sqlCondition(exprCompareNode(op, this.node, slotOperand(value, this.node)));
   };
 const sort = (direction: "asc" | "desc") =>
   function (this: Bound) {
@@ -330,16 +419,18 @@ export function notExists<F extends string = never>(query: Subquery<unknown, F>)
 }
 
 const globCondition = (negated: boolean, value: unknown, pattern: unknown) =>
-  sqlCondition(globNode(negated, exprNodeOf(value, negated ? "notGlob" : "glob"), operandNode(pattern)));
+  sqlCondition(
+    globNode(negated, exprNodeOf(value, negated ? "notGlob" : "glob"), isParam(pattern) ? textSlot(pattern.node, negated ? "notGlob()" : "glob()") : operandNode(pattern)),
+  );
 
-export function glob<X extends ExprLike<string>, P extends string | ExprLike<string>>(
+export function glob<X extends ExprLike<string>, P extends string | ExprLike<string> | Param<string, string, string>>(
   value: X,
   pattern: P,
 ): SqlCondition<ExprOf<X>["tables"] | ExprOf<P>["tables"]> {
   return globCondition(false, value, pattern);
 }
 
-export function notGlob<X extends ExprLike<string>, P extends string | ExprLike<string>>(
+export function notGlob<X extends ExprLike<string>, P extends string | ExprLike<string> | Param<string, string, string>>(
   value: X,
   pattern: P,
 ): SqlCondition<ExprOf<X>["tables"] | ExprOf<P>["tables"]> {
@@ -352,8 +443,17 @@ export function notGlob<X extends ExprLike<string>, P extends string | ExprLike<
  */
 export function match<T extends { readonly [META]: TableMeta<string, string, "table"> }>(table: T, query: string): SqlCondition<AliasOf<T>>;
 export function match<F extends FieldOperand<"string">>(column: F & StoredColumn<F>, query: string): SqlCondition<FieldInfoOf<F>["table"]>;
-export function match(target: unknown, query: string): SqlCondition {
+export function match<T extends { readonly [META]: TableMeta<string, string, "table"> }, Q extends Param<string, string, string>>(
+  table: T,
+  query: Q,
+): SqlCondition<AliasOf<T> | ExprOf<Q>["tables"]>;
+export function match<F extends FieldOperand<"string">, Q extends Param<string, string, string>>(
+  column: F & StoredColumn<F>,
+  query: Q,
+): SqlCondition<FieldInfoOf<F>["table"] | ExprOf<Q>["tables"]>;
+export function match(target: unknown, query: unknown): SqlCondition {
   const node = matchTarget(target);
+  if (isParam(query)) return sqlCondition(matchNode(node.name, node.alias, node.column, textSlot(query.node, "match()")));
   if (typeof query !== "string") throw new PbQueryError(`match() needs a string query, got ${typeof query}`);
   return sqlCondition(matchNode(node.name, node.alias, node.column, valueNode(query)));
 }
@@ -490,6 +590,48 @@ export function caseWhen<X extends string = never, const W extends CaseArg = nev
 ): CaseExpr<CaseValue<W>, ExprOf<W>["nullable"], X | ExprOf<W>["tables"], ExprOf<W>["left"], CaseKind<W>, ScanOf<W>> {
   return caseExpr([Object.freeze({ when: condition.node, then: operandNode(value) })]) as never;
 }
+
+function slot(name: string, kind: ParamSlot, values?: readonly unknown[]): unknown {
+  assertIdentifier(name, "param name");
+  if (name === "__proto__") throw new InvalidIdentifierError('Invalid param name "__proto__": it cannot be a bindings key');
+  return Object.freeze({ node: paramNode(name, kind, kind === "oneOf" ? allowedValues(values) : undefined) });
+}
+
+const scalarSlot =
+  <K extends ScalarSlot>(kind: K) =>
+  <const N extends string>(name: N) =>
+    slot(name, kind) as Param<N, SlotValue<K>, `pbq.slot ${N} ${K}`>;
+
+function allowedValues(values: readonly unknown[] | undefined): readonly Scalar[] {
+  if (!Array.isArray(values)) throw new PbQueryError("param.oneOf() needs a list of allowed values");
+  const count = listLength(values);
+  if (count === 0) throw new PbQueryError("param.oneOf() needs at least one allowed value");
+  // Copied by index, as in() lists are: the slot keeps the values checked here.
+  const copy: Scalar[] = [];
+  const type = typeof values[0];
+  for (let i = 0; i < count; i++) {
+    const value: unknown = values[i];
+    if (type === "string" ? typeof value !== "string" : typeof value !== "number" || !Number.isFinite(value)) {
+      throw new PbQueryError(`param.oneOf() values must all be strings or all finite numbers; value ${i} is ${String(value)}`);
+    }
+    copy.push(value as Scalar);
+  }
+  return Object.freeze(copy);
+}
+
+/**
+ * Named slots for prepareDbxExp(): text, int (safe integer), number (finite), bool, date (string or Date) and oneOf (one of
+ * the listed strings or numbers). None accepts NULL. A slot is a comparison, BETWEEN, IN, GLOB or MATCH operand only.
+ */
+export const param = Object.freeze({
+  text: scalarSlot("text"),
+  int: scalarSlot("int"),
+  number: scalarSlot("number"),
+  bool: scalarSlot("bool"),
+  date: scalarSlot("date"),
+  oneOf: <const N extends string, const V extends readonly [string, ...string[]] | readonly [number, ...number[]]>(name: N, values: V) =>
+    slot(name, "oneOf", values) as Param<N, V[number], OneOfMarker<N, V[number]>>,
+});
 
 type NullableOf<D extends DefInfo> = D["nullable"] extends true ? true : false;
 

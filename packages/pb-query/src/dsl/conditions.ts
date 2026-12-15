@@ -1,4 +1,5 @@
 import { EMPTY_NODE, type ConditionNode } from "../ast/nodes.js";
+import { findParam } from "../ast/sql.js";
 
 export type Target = "record" | "sql";
 
@@ -75,7 +76,12 @@ export function and<T extends Target = Target, S extends string = never>(...cond
 
 export function or<T extends Target = Target, S extends string = never>(...conditions: (Condition<T, S> | undefined)[]): Condition<T, S> {
   const present = conditions.filter((c): c is Condition<T, S> => c !== undefined);
-  if (present.length === 0 || present.some((c) => c.node.kind === "empty")) return EMPTY_CONDITION;
+  if (present.length === 0) return EMPTY_CONDITION;
+  if (present.some((c) => c.node.kind === "empty")) {
+    // Collapsing would drop the slots of the other branches; prepareDbxExp() renders this node as the collapsed one.
+    if (!present.some((c) => c.node.kind !== "empty" && findParam(c.node) !== undefined)) return EMPTY_CONDITION;
+    return condition({ kind: "or", conditions: Object.freeze(present.map((c) => c.node)) });
+  }
   if (present.length === 1) return present[0] as Condition<T, S>;
   return condition({ kind: "or", conditions: Object.freeze(present.map((c) => c.node)) });
 }

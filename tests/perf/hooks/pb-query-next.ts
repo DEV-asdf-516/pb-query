@@ -84,6 +84,35 @@ const searchRest = (ctx: Ctx, i: number) => {
   return [ENTRIES.published.eq(true), keyset(LATEST, sxCursor(ctx.scale, i)), exists(part)] as const;
 };
 
+/** The 0.4.0 FTS Record search, three hand-written dbx.exp fragments in one chain; the comparison ids share this run as their fixed denominator. */
+const manualFtsRecords = {
+  run: (ctx: Ctx, i: number) =>
+    nativeRecords(
+      joiningRecordQuery(ctx, "pf_entries")
+        .innerJoin("pf_entries_fts", dbxOf(ctx).exp("[[pf_entries_fts.entryId]] = [[pf_entries.id]]"))
+        .andWhere(dbxOf(ctx).exp("[[pf_entries_fts.pf_entries_fts]] MATCH {:q}", { q: sxFtsQuery(i) }))
+        .andWhere(dbxOf(ctx).exp("(+[[pf_entries.kind]]) = {:kind}", { kind: sxKind(i) }))
+        .orderBy("[[pf_entries.id]] ASC")
+        .limit(10),
+    ),
+};
+
+/**
+ * The FTS Record comparison ids. This entry runs the 0.4.0 manual path under each non-stage id and the manual expressions
+ * stage, so 0.4.0 is the fixed denominator of the same id and trial; pb-query-sqlite.ts leaves all of them out.
+ */
+const FTS_RECORDS_IDS = [
+  "fts-records-2",
+  "fts-records-prepared",
+  "fts-records-prepared-2",
+  "fts-records-prepare-each",
+  "fts-records~build",
+  "fts-records~compile",
+  "fts-records~exp",
+  "fts-records-prepared-2~prepare",
+  "fts-records-prepared-2~bind",
+];
+
 const fixtures: Fixtures = {
   ...recordModeFixtures,
   ...base,
@@ -240,16 +269,17 @@ const fixtures: Fixtures = {
         .limit(10)
         .fetch(),
   },
-  "sx-search-fts-records": {
-    run: (ctx, i) =>
-      nativeRecords(
-        joiningRecordQuery(ctx, "pf_entries")
-          .innerJoin("pf_entries_fts", dbxOf(ctx).exp("[[pf_entries_fts.entryId]] = [[pf_entries.id]]"))
-          .andWhere(dbxOf(ctx).exp("[[pf_entries_fts.pf_entries_fts]] MATCH {:q}", { q: sxFtsQuery(i) }))
-          .andWhere(dbxOf(ctx).exp("(+[[pf_entries.kind]]) = {:kind}", { kind: sxKind(i) }))
-          .orderBy("[[pf_entries.id]] ASC")
-          .limit(10),
-      ),
+  "sx-search-fts-records": manualFtsRecords,
+  "fts-records-2": manualFtsRecords,
+  "fts-records-prepared": manualFtsRecords,
+  "fts-records-prepared-2": manualFtsRecords,
+  "fts-records-prepare-each": manualFtsRecords,
+  "fts-records~exp": {
+    run: (ctx, i) => [
+      dbxOf(ctx).exp("[[pf_entries_fts.entryId]] = [[pf_entries.id]]"),
+      dbxOf(ctx).exp("[[pf_entries_fts.pf_entries_fts]] MATCH {:q}", { q: sxFtsQuery(i) }),
+      dbxOf(ctx).exp("(+[[pf_entries.kind]]) = {:kind}", { kind: sxKind(i) }),
+    ],
   },
   "sx-search-kind": {
     run: (ctx, i) =>
@@ -408,4 +438,4 @@ declare const nullFloat: () => unknown;
 declare const nullInt: () => unknown;
 declare const nullBool: () => unknown;
 
-export { searchRest, ENTRIES, ENTRIES_FTS, HANDLES, LATEST, PARTS, fixtures, joiningRecordQuery, nativeRecords };
+export { searchRest, ENTRIES, ENTRIES_FTS, FTS_RECORDS_IDS, HANDLES, LATEST, PARTS, fixtures, joiningRecordQuery, nativeRecords };

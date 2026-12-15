@@ -111,6 +111,16 @@ function checkPbQuery(dir) {
     dir,
   ).stdout;
   assert.deepEqual(JSON.parse(builderTypes), sqlBuilders.map(() => "function"), "pb-query/sql exports the SQLite syntax builders");
+  const preparedTypes = run(
+    "node",
+    [
+      "--input-type=module",
+      "-e",
+      'const sql = await import("pb-query/sql"); const jsvm = await import("pb-query/jsvm"); process.stdout.write(JSON.stringify([typeof sql.param, typeof sql.param?.text, typeof jsvm.prepareDbxExp]));',
+    ],
+    dir,
+  ).stdout;
+  assert.deepEqual(JSON.parse(preparedTypes), ["object", "function", "function"], "pb-query exports param and prepareDbxExp");
 
   // The built declarations export the SQLite syntax node and collation types.
   writeFileSync(
@@ -122,6 +132,12 @@ function checkPbQuery(dir) {
       'export const collation: Collation = "NOCASE";',
       'export const collated: CollateNode = collate(T.name, collation).node as CollateNode;',
       'export const plus: UnaryPlusNode = unaryPlus(T.name).node as UnaryPlusNode;',
+      'import { match, param, type Param } from "pb-query/sql";',
+      'import { prepareDbxExp, type JsvmDbx, type PreparedDbxExp } from "pb-query/jsvm";',
+      'const F = table("t_fts", { name: f.text() });',
+      'export const query: Param<"query", string, "pbq.slot query text"> = param.text("query");',
+      'export const plan: PreparedDbxExp<{ query: string }> = prepareDbxExp([T, F], match(F, query), "s");',
+      'export const bound = (dbx: JsvmDbx): unknown => plan.bind(dbx, { query: "q" });',
       "",
     ].join("\n"),
   );

@@ -1,6 +1,7 @@
 import { NoRowsError, PbQueryError, TooManyRowsError } from "../../ast/errors.js";
 import type { FieldNode } from "../../ast/nodes.js";
 import type { ExpandNode } from "../../ast/record.js";
+import { rejectSlotWrite } from "../../ast/sql.js";
 import { compileRecordQuery } from "../../compiler/record.js";
 import type { RecordCondition } from "../../dsl/conditions.js";
 import type { FieldSorts, Sort } from "../../dsl/field.js";
@@ -311,12 +312,14 @@ export function createRecords(app: JsvmRecordsApp, options?: RecordsOptions): Sy
     from: (collection: AnyRecordCollection) => wrap(app, start.from(collection) as AnyQuery),
     create: (collection: WritableCollection, data: Record<string, unknown>, writeOptions?: JsvmWriteOptions) => {
       const returning = returningOf(writeOptions);
+      rejectSlotWrite(data);
       const NativeRecord = recordConstructor(options?.helpers?.Record);
       const record = new NativeRecord(app.findCachedCollectionByNameOrId(collection[META].name));
       return saved(app, record, data, returning);
     },
     update: (collection: WritableCollection, record: string | JsvmWritableRecord, data: Record<string, unknown>, writeOptions?: JsvmWriteOptions) => {
       const returning = returningOf(writeOptions);
+      rejectSlotWrite(data);
       const name = collection[META].name;
       if (typeof record === "string") return saved(app, app.findRecordById(name, record), data, returning);
       const actual = record.collection().name;

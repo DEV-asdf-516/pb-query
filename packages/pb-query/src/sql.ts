@@ -21,12 +21,13 @@ export {
   neg,
   notExists,
   notGlob,
+  param,
   scalar,
   sub,
   sum,
   unaryPlus,
 } from "./dsl/sql-expr.js";
-export type { AliasedExpr, CaseArg, CaseExpr, ExprInfo, RawSql, SqlExpr, Subquery } from "./dsl/sql-expr.js";
+export type { AliasedExpr, CaseArg, CaseExpr, ExprInfo, Param, RawSql, SqlExpr, Subquery } from "./dsl/sql-expr.js";
 export type {
   AggNode,
   ArithNode,

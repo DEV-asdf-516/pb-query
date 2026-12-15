@@ -1,6 +1,8 @@
 import { PbQueryError, UnsafeWriteError } from "../ast/errors.js";
-import { inScalars, type CompareOp, type FieldNode, type Scalar, type ValueNode } from "../ast/nodes.js";
+import { EMPTY_NODE, inScalars, type AndNode, type CompareOp, type ConditionNode, type FieldNode, type NotNode, type OrNode, type Scalar, type ValueNode } from "../ast/nodes.js";
 import {
+  findParam,
+  isParamNode,
   itemExpr,
   outputKey,
   type AggFn,
@@ -10,6 +12,7 @@ import {
   type JsonRowsRef,
   type FnName,
   type JoinNode,
+  type ParamNode,
   type RawNode,
   type SqlCompoundNode,
   type SqlConditionNode,
@@ -80,6 +83,79 @@ export function selectSql(parts: CompiledSelectParts): string {
   return clauses.join(" ");
 }
 
+/** A slot as a prepared plan keeps it: copied, so the plan holds no node of the condition. */
+export interface SlotSpec {
+  readonly name: string;
+  readonly slot: ParamNode["slot"];
+  readonly values?: readonly Scalar[];
+}
+
+/** The slots one prepare-mode render met: their specs by first use and the placeholder each occurrence took. */
+interface SlotState {
+  readonly specs: SlotSpec[];
+  readonly params: (readonly [name: string, slot: number])[];
+}
+
+/** One render of a condition with slots: the SQL text, the fixed parameters and where each slot value goes. */
+export interface PreparedCondition {
+  readonly sql: string;
+  readonly fixed: readonly (readonly [name: string, value: Scalar])[];
+  readonly slotParams: readonly (readonly [name: string, slot: number])[];
+  readonly slots: readonly SlotSpec[];
+}
+
+function sameValues(a: readonly Scalar[] | undefined, b: readonly Scalar[] | undefined): boolean {
+  if (a === undefined || b === undefined) return a === b;
+  return a.length === b.length && a.every((value, i) => value === b[i]);
+}
+
+function unboundSlot(node: ParamNode): PbQueryError {
+  return new PbQueryError(`param() slot ${node.name} has no value: slot conditions compile only through prepareDbxExp()`);
+}
+
+/**
+ * The condition the literal builders make from the same calls: an or() with an always-true branch and a notIn([]) are the
+ * empty condition, which and() drops and not() keeps. undefined stands for the empty condition; node itself when nothing folds.
+ */
+function literalShape(node: SqlConditionNode): SqlConditionNode | undefined {
+  switch (node.kind) {
+    case "empty":
+      return undefined;
+    case "exprIn":
+      return node.negated && node.values.length === 0 ? undefined : node;
+    case "or": {
+      const branches: ConditionNode[] = [];
+      for (const branch of node.conditions) {
+        const kept = literalShape(branch);
+        if (kept === undefined) return undefined;
+        branches.push(kept as ConditionNode);
+      }
+      if (branches.every((branch, i) => branch === node.conditions[i])) return node;
+      const or: OrNode = { kind: "or", conditions: Object.freeze(branches) };
+      return Object.freeze(or);
+    }
+    case "and": {
+      const branches: ConditionNode[] = [];
+      for (const branch of node.conditions) {
+        const kept = literalShape(branch);
+        if (kept !== undefined) branches.push(kept as ConditionNode);
+      }
+      if (branches.length === node.conditions.length && branches.every((branch, i) => branch === node.conditions[i])) return node;
+      if (branches.length <= 1) return branches[0];
+      const and: AndNode = { kind: "and", conditions: Object.freeze(branches) };
+      return Object.freeze(and);
+    }
+    case "not": {
+      const kept = literalShape(node.condition);
+      if (kept === node.condition) return node;
+      const not: NotNode = { kind: "not", condition: (kept ?? EMPTY_NODE) as ConditionNode };
+      return Object.freeze(not);
+    }
+    default:
+      return node;
+  }
+}
+
 /** Every alias and table name a condition declares or references, subqueries included. */
 function namesIn(scope: unknown): ReadonlySet<string> {
   const names = new Set<string>();
@@ -121,8 +197,10 @@ class Renderer {
   declare private fresh: number;
   /** Generated aliases must not equal any alias or table name the condition itself declares or references. */
   declare private readonly taken: ReadonlySet<string> | undefined;
+  /** Prepare mode only: slots take placeholders instead of failing. */
+  declare private readonly slots: SlotState | undefined;
 
-  constructor(prefix?: string, outer?: OuterAlias, scope?: SqlConditionNode) {
+  constructor(prefix?: string, outer?: OuterAlias, scope?: SqlConditionNode, prepare = false) {
     this.params = {};
     this.raw = false;
     this.next = 0;
@@ -131,6 +209,7 @@ class Renderer {
     this.shadowed = undefined;
     this.fresh = 0;
     this.taken = outer === undefined ? undefined : namesIn(scope);
+    this.slots = prepare ? { specs: [], params: [] } : undefined;
   }
 
   private freshAlias(name: string): string {
@@ -150,21 +229,94 @@ class Renderer {
     return `[[${this.aliasName(field.alias)}.${field.name}]]`;
   }
 
+  private paramName(index: number): string {
+    return this.prefix === undefined ? `p${index}` : `${this.prefix}_p${index}`;
+  }
+
   private bind(value: Scalar): string {
     const index = this.next++;
     if (this.prefix === undefined && index < PARAM_NAMES.length) {
       this.params[PARAM_NAMES[index] as string] = value;
       return PLACEHOLDERS[index] as string;
     }
-    const name = this.prefix === undefined ? `p${index}` : `${this.prefix}_p${index}`;
+    const name = this.paramName(index);
     this.params[name] = value;
     return `{:${name}}`;
   }
 
-  bindList(values: readonly Scalar[]): string {
+  /** The index of the slot's spec; one name must keep one kind and one list of allowed values. */
+  private declareSlot(state: SlotState, node: SlotSpec): number {
+    const index = state.specs.findIndex((spec) => spec.name === node.name);
+    if (index === -1) {
+      const values = node.values === undefined ? undefined : Object.freeze([...node.values]);
+      state.specs.push(Object.freeze(values === undefined ? { name: node.name, slot: node.slot } : { name: node.name, slot: node.slot, values }));
+      return state.specs.length - 1;
+    }
+    const spec = state.specs[index] as SlotSpec;
+    if (spec.slot !== node.slot || !sameValues(spec.values, node.values)) {
+      throw new PbQueryError(`param() slot ${node.name} is used with different kinds or allowed values`);
+    }
+    return index;
+  }
+
+  /** Placeholder of one slot occurrence: the next parameter name, filled by bind() and never written to params here. */
+  private slot(node: ParamNode): string {
+    if (this.slots === undefined) throw unboundSlot(node);
+    const slot = this.declareSlot(this.slots, node);
+    const name = this.paramName(this.next++);
+    this.slots.params.push(Object.freeze([name, slot] as const));
+    return `{:${name}}`;
+  }
+
+  /**
+   * Slots below an operand that an empty list drops from the SQL: declared, so bind() still requires and checks them, but
+   * given no placeholder, so the text and parameters equal the literal compile. They are found by rendering the operand
+   * on a scratch renderer whose text and parameters are discarded.
+   */
+  private declareDropped(first: ParamNode, operand: ExprNode): void {
+    if (this.slots === undefined) throw unboundSlot(first);
+    this.declareFrom((scratch) => scratch.expression(operand));
+  }
+
+  private declareFrom(render: (scratch: Renderer) => unknown): void {
+    const scratch = new Renderer(this.prefix, undefined, undefined, true);
+    render(scratch);
+    for (const spec of (scratch.slots as SlotState).specs) this.declareSlot(this.slots as SlotState, spec);
+  }
+
+  /**
+   * A condition where rendering enters one. In prepare mode it takes the shape the literal builders give it, so the text,
+   * parameters and placeholder numbers equal the literal compile; every slot of the original is declared first, in order.
+   */
+  enter(condition: SqlConditionNode): SqlConditionNode {
+    if (this.slots === undefined) return condition;
+    const shaped = literalShape(condition);
+    if (shaped === condition) return condition;
+    this.declareFrom((scratch) => scratch.render(condition));
+    return shaped ?? EMPTY_NODE;
+  }
+
+  /** The text, fixed parameters and slot placements of a prepare-mode render. */
+  prepared(sql: string): PreparedCondition {
+    const slots = this.slots as SlotState;
+    return Object.freeze({
+      sql,
+      fixed: Object.freeze(Object.entries(this.params).map((entry) => Object.freeze(entry))),
+      slotParams: Object.freeze([...slots.params]),
+      slots: Object.freeze([...slots.specs]),
+    });
+  }
+
+  bindList(values: readonly (Scalar | ParamNode)[]): string {
     const { params, next: from } = this;
-    if (this.prefix !== undefined || from + values.length > PARAM_NAMES.length) return values.map((value) => this.bind(value)).join(", ");
-    for (let i = 0; i < values.length; i++) params[PARAM_NAMES[from + i] as string] = values[i] as Scalar;
+    if (this.prefix !== undefined || from + values.length > PARAM_NAMES.length) {
+      return values.map((value) => (isParamNode(value) ? this.expression(value) : this.bind(value))).join(", ");
+    }
+    for (let i = 0; i < values.length; i++) {
+      const value = values[i] as Scalar | ParamNode;
+      if (isParamNode(value)) throw unboundSlot(value);
+      params[PARAM_NAMES[from + i] as string] = value;
+    }
     this.next += values.length;
     return PLACEHOLDERS.slice(from, this.next).join(", ");
   }
@@ -192,7 +344,7 @@ class Renderer {
           case "unaryPlus":
             return text + this.expression(value);
           default:
-            return `${text}(${this.render(value)})`;
+            return `${text}(${this.render(this.enter(value))})`;
         }
       })
       .join("");
@@ -203,10 +355,12 @@ class Renderer {
     return `${name.toUpperCase()}(${args.map((arg) => this.expression(arg)).join(", ")})`;
   }
 
-  expression(node: ExprNode | ValueNode): string {
+  expression(node: ExprNode | ValueNode | ParamNode): string {
     switch (node.kind) {
       case "value":
         return this.bind(node.value);
+      case "param":
+        return this.slot(node);
       case "field":
         return this.column(node);
       case "agg":
@@ -223,7 +377,7 @@ class Renderer {
       case "neg":
         return `(-${this.expression(node.operand)})`;
       case "case": {
-        const branches = node.branches.map((branch) => `WHEN ${this.render(branch.when)} THEN ${this.expression(branch.then)}`);
+        const branches = node.branches.map((branch) => `WHEN ${this.render(this.enter(branch.when))} THEN ${this.expression(branch.then)}`);
         return `(CASE ${branches.join(" ")}${node.else === undefined ? "" : ` ELSE ${this.expression(node.else)}`} END)`;
       }
       case "collate":
@@ -248,7 +402,11 @@ class Renderer {
       case "inJson":
         return `${this.column(condition.field)} ${condition.negated ? "NOT IN" : "IN"} (SELECT value FROM json_each(${this.bind(condition.json)}))`;
       case "exprIn":
-        if (condition.values.length === 0) return condition.negated ? ALWAYS_TRUE : ALWAYS_FALSE;
+        if (condition.values.length === 0) {
+          const slot = findParam(condition.expr);
+          if (slot !== undefined) this.declareDropped(slot, condition.expr);
+          return condition.negated ? ALWAYS_TRUE : ALWAYS_FALSE;
+        }
         return `${this.expression(condition.expr)} ${condition.negated ? "NOT IN" : "IN"} (${this.bindList(condition.values)})`;
       case "exprInQuery":
         return `${this.expression(condition.expr)} ${condition.negated ? "NOT IN" : "IN"} (${this.query(condition.query)})`;
@@ -309,10 +467,12 @@ class Renderer {
     const select = positional
       ? node.items.map((item, i) => `${this.expression(itemExpr(item))} AS [[c${i}]]`)
       : node.items.map((item) => `${this.expression(itemExpr(item))} AS [[${outputKey(item)}]]`);
-    const joins = node.joins.map((join) => ({ kind: join.kind, table: this.source(join.table), on: this.render(join.on) }));
-    const where = node.where.kind === "empty" ? "" : this.render(node.where);
+    const joins = node.joins.map((join) => ({ kind: join.kind, table: this.source(join.table), on: this.render(this.enter(join.on)) }));
+    const whereNode = this.enter(node.where);
+    const where = whereNode.kind === "empty" ? "" : this.render(whereNode);
     const groupBy = node.groupBy.map((expr) => this.expression(expr));
-    const having = node.having.kind === "empty" ? "" : this.render(node.having);
+    const havingNode = this.enter(node.having);
+    const having = havingNode.kind === "empty" ? "" : this.render(havingNode);
     const orderBy = node.orderBy.map((sort) => {
       const sortNode = sort as unknown as ExprSortNode;
       return `${this.expression(sortNode.expr)} ${sortNode.direction === "desc" ? "DESC" : "ASC"}`;
@@ -354,6 +514,12 @@ export function compileQuery(node: SqlQueryNode, positional = false): CompiledSq
  * A condition on its own, for native queries (dbx.exp); see Renderer for prefix. outer renders columns of the alias
  * under the stored table name, for a native query that exposes the table without its alias.
  */
+/** A condition rendered once for prepareDbxExp(): every slot occurrence takes the next <prefix>_pN placeholder. */
+export function prepareCondition(node: SqlConditionNode, prefix: string): PreparedCondition {
+  const r = new Renderer(prefix, undefined, undefined, true);
+  return r.prepared(r.render(r.enter(node)));
+}
+
 export function compileCondition(node: SqlConditionNode, prefix?: string, outer?: OuterAlias): CompiledSql {
   const r = new Renderer(prefix, outer, node);
   const sql = r.render(node);
