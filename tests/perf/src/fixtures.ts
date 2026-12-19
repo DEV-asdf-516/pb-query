@@ -7,6 +7,8 @@ export interface FixtureInfo {
   since?: "next";
   /** Results contain nullable scans, so a pb-query build without the D1 fix returns native values and is marked differing. */
   nullable?: boolean;
+  /** A synthetic consumer-porting fixture: no bwr_portal or dazbee source was readable, so real porting cost stays unverified. */
+  synthetic?: true;
 }
 
 export type RecordOperation = "create" | "update" | "save" | "tx";
@@ -150,6 +152,79 @@ export const FIXTURES: readonly FixtureInfo[] = [
   { id: "fts-records~exp", kind: "stage", since: "next", description: "sx-search-fts-records: the three native dbx.exp fragments from hand-written SQL, no query" },
   { id: "fts-records-prepared-2~prepare", kind: "stage", since: "next", description: "fts-records-prepared-2: preparing the join and search plans, no bind" },
   { id: "fts-records-prepared-2~bind", kind: "stage", since: "next", description: "fts-records-prepared-2: binding both module-level plans into native dbx.exp values, no query" },
+  // feature_006 comparisons (COMPARISONS below); bundled only from sources that export createContext and prepareDbxExp.
+  { id: "context-single-adapter", kind: "record", since: "next", description: "Request with one adapter: record-find-1, createRecords created in the call" },
+  { id: "context-single-context", kind: "record", since: "next", description: "record-find-1 through createContext(app).records" },
+  { id: "context-repos-per-call", kind: "consumer", since: "next", description: "Two repository calls (record-find-1 and pk-vary), each creating its adapter from the app" },
+  { id: "context-repos-reused", kind: "consumer", since: "next", description: "context-repos-per-call with one createContext(app) of the request passed to both calls" },
+  { id: "context-tx-per-call", kind: "consumer", since: "next", description: "runInTransaction: the two reads and record-update, each call creating its adapter from txApp" },
+  { id: "context-tx-reused", kind: "consumer", since: "next", description: "context-tx-per-call with one createContext(txApp) passed to every call" },
+  { id: "port-detail-before", kind: "consumer", since: "next", synthetic: true, description: "Synthetic porting, before: the detail read with its adapter created inside the call (the detail fixture)" },
+  { id: "port-detail", kind: "consumer", since: "next", synthetic: true, description: "Synthetic porting, after: the same detail read through the Context the service passes" },
+  { id: "port-rename-tx-before", kind: "consumer", since: "next", synthetic: true, description: "Synthetic porting, before: an owner rename in runInTransaction through createRecords(txApp) (the record-tx fixture)" },
+  { id: "port-rename-tx", kind: "consumer", since: "next", synthetic: true, description: "Synthetic porting, after: the same rename through createContext(txApp).records" },
+  { id: "record-sql-1-global", kind: "record", since: "next", description: "record-sql-1 through createRecordSql(app), which reads $dbx itself (API-01); unsupported before that signature" },
+];
+
+/** A feature_006 comparison: the run name, variants and fixtures its README command uses, and what each timed cell is set against. */
+export interface ComparisonInfo {
+  id: string;
+  title: string;
+  run: string;
+  variants: readonly string[];
+  fixtures: readonly string[];
+  /** The reference of a cell of the same scale: another fixture of the same variant, or the same fixture in another variant. */
+  against: { fixtures: Readonly<Record<string, string>> } | { variant: string };
+}
+
+const VANILLA = ["vanilla-native", "vanilla-plain"] as const;
+const RECORD_PACKAGE_FIXTURES = [
+  ...["1", "1-wide", "100", "100-wide"].map((read) => `record-find-${read}`),
+  ...RECORD_OPERATIONS.flatMap((operation) => ["", "-native", "-none", "-wide", "-wide-native", "-wide-none"].map((suffix) => `record-${operation}${suffix}`)),
+];
+
+/** The REQ-016 comparisons and the createRecordSql signature comparison; measured only by the README commands, never by npm test. */
+export const COMPARISONS: readonly ComparisonInfo[] = [
+  {
+    id: "context-cost",
+    title: "Per-request Context cost: adapters created per call against one Context per request (txApp in both transaction paths)",
+    run: "f006-context",
+    variants: ["worktree", ...VANILLA],
+    fixtures: ["adapter-dbx", "adapter-records", "context-single-adapter", "context-single-context", "context-repos-per-call", "context-repos-reused", "context-tx-per-call", "context-tx-reused"],
+    against: { fixtures: { "context-single-context": "context-single-adapter", "context-repos-reused": "context-repos-per-call", "context-tx-reused": "context-tx-per-call" } },
+  },
+  {
+    id: "package-change",
+    title: "Package change cost: 42683cc against the candidate and the native path, single and 100-row reads and writes per returning mode",
+    run: "f006-package",
+    variants: ["42683cc", "worktree", ...VANILLA],
+    fixtures: RECORD_PACKAGE_FIXTURES,
+    against: { variant: "42683cc" },
+  },
+  {
+    id: "consumer-porting",
+    title: "Consumer porting on synthetic fixtures: the call shape before porting (an adapter per call) against the Context path after it",
+    run: "f006-porting",
+    variants: ["worktree", ...VANILLA],
+    fixtures: ["port-detail-before", "port-detail", "port-rename-tx-before", "port-rename-tx"],
+    against: { fixtures: { "port-detail": "port-detail-before", "port-rename-tx": "port-rename-tx-before" } },
+  },
+  {
+    id: "fts-path",
+    title: "FTS Record path: dbxExp per call, a reused prepared plan and a plan prepared per call, with the prepare and bind stages",
+    run: "f006-fts",
+    variants: ["42683cc", "worktree", ...VANILLA],
+    fixtures: ["sx-search-fts-records", "fts-records-2", "fts-records-prepared-2", "fts-records-prepare-each", "fts-records-prepared-2~prepare", "fts-records-prepared-2~bind"],
+    against: { fixtures: { "fts-records-prepared-2": "fts-records-2", "fts-records-prepare-each": "fts-records-2" } },
+  },
+  {
+    id: "record-sql-signature",
+    title: "createRecordSql signature: an explicit $dbx against the $dbx the adapter reads itself",
+    run: "f006-record-sql",
+    variants: ["42683cc", "worktree", ...VANILLA],
+    fixtures: ["record-sql-1", "record-sql-1-global"],
+    against: { fixtures: { "record-sql-1-global": "record-sql-1" } },
+  },
 ];
 
 /** Representative fixtures that have ~chain, ~compile and ~prebuilt stage cells. */

@@ -131,10 +131,86 @@ describe("createRecordSql", () => {
     expect(two.calls).not.toContainEqual(["limit", 2]);
   });
 
+  it("rejects a negative limit() before any native query and keeps offset() and the other limits as before", () => {
+    const { app, dbx, calls, helpers } = fake(["a", "b", "c"]);
+    const posts = createRecordSql(app, dbx, { helpers }).from(POSTS);
+    expect(() => posts.limit(-1)).toThrow(new PbQueryError("limit() must be a non-negative count, got -1"));
+    expect(() => posts.limit(-1).fetchFirst()).toThrow(PbQueryError);
+    expect(calls).toEqual([]);
+    expect(posts.limit(0).fetch()).toEqual([]);
+    expect(calls).toContainEqual(["limit", 0]);
+    posts.offset(-1).fetch();
+    expect(calls).toContainEqual(["offset", -1]);
+    posts.limit(2).offset(1).fetch();
+    expect(calls.slice(-3)).toEqual([["limit", 2], ["offset", 1], ["all"]]);
+  });
+
   it("needs Record and arrayOf from options or the JSVM globals when executing", () => {
     const { app, dbx } = fake(["a"]);
     expect(() => createRecordSql(app, dbx).from(POSTS).fetch()).toThrow(PbQueryError);
     expect(() => createRecordSql(app, dbx, { helpers: { Record: fake([]).helpers.Record } }).from(POSTS).fetch()).toThrow(PbQueryError);
+  });
+});
+
+describe("createRecordSql without $dbx", () => {
+  /** Installs a $dbx global whose reads are counted; returns the counter and a restore function. */
+  function globalDbx(value: unknown) {
+    const reads = { count: 0 };
+    const previous = Object.getOwnPropertyDescriptor(globalThis, "$dbx");
+    Object.defineProperty(globalThis, "$dbx", {
+      configurable: true,
+      get: () => {
+        reads.count++;
+        return value;
+      },
+    });
+    const restore = () => {
+      if (previous === undefined) Reflect.deleteProperty(globalThis, "$dbx");
+      else Object.defineProperty(globalThis, "$dbx", previous);
+    };
+    return { reads, restore };
+  }
+
+  it("uses an injected dbx and never reads the global, also in the three-argument form", () => {
+    const { app, dbx, calls, helpers } = fake(["a"]);
+    const global = globalDbx({ exp: () => "global" });
+    try {
+      expect(createRecordSql(app, dbx, { helpers }).from(POSTS).where(POSTS.score.gt(1)).fetch()).toEqual([{ id: "a" }]);
+      expect(calls[1]).toEqual(["andWhere", { sql: "[[posts.score]] > {:p0}", params: { p0: 1 } }]);
+      expect(global.reads.count).toBe(0);
+    } finally {
+      global.restore();
+    }
+  });
+
+  it("reads globalThis.$dbx once per run, not when created, with options as the second argument", () => {
+    const { app, calls, helpers } = fake(["a", "b"]);
+    const exp = (sql: string, params: unknown) => ({ global: sql, params });
+    const global = globalDbx({ exp });
+    try {
+      const posts = createRecordSql(app, { helpers }).from(POSTS).where(POSTS.score.gt(1));
+      expect(global.reads.count).toBe(0);
+      expect(posts.fetchFirst()).toEqual({ id: "a" });
+      expect(global.reads.count).toBe(1);
+      expect(calls[1]).toEqual(["andWhere", { global: "[[posts.score]] > {:p0}", params: { p0: 1 } }]);
+      posts.fetch();
+      expect(global.reads.count).toBe(2);
+    } finally {
+      global.restore();
+    }
+  });
+
+  it("throws PbQueryError naming $dbx when a run finds no global, before any native query", () => {
+    const { app, calls, helpers } = fake(["a"]);
+    const posts = createRecordSql(app, { helpers }).from(POSTS);
+    expect(() => posts.fetch()).toThrow(new PbQueryError("createRecordSql needs $dbx: pass it or run inside a PocketBase hook"));
+    const global = globalDbx({ notExp: true });
+    try {
+      expect(() => posts.fetchFirst()).toThrow(/\$dbx/);
+    } finally {
+      global.restore();
+    }
+    expect(calls).toEqual([]);
   });
 });
 

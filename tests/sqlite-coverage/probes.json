@@ -1,0 +1,5518 @@
+{
+  "fixtures": [
+    "CREATE TABLE pq_t (id INTEGER PRIMARY KEY, a INTEGER, b TEXT, c REAL)",
+    "INSERT INTO pq_t (id, a, b, c) VALUES (1, 1, 'x', 1.5), (2, 2, 'y', NULL), (3, NULL, 'z', 2.5)",
+    "CREATE INDEX pq_t_a ON pq_t (a)",
+    "CREATE TABLE pq_u (id INTEGER PRIMARY KEY, t_id INTEGER, d TEXT)",
+    "INSERT INTO pq_u (id, t_id, d) VALUES (1, 1, 'p'), (2, 1, 'q'), (3, 4, 'r')",
+    "CREATE TABLE pq_w (id INTEGER PRIMARY KEY, a INTEGER, b TEXT)",
+    "CREATE INDEX pq_w_a ON pq_w (a)",
+    "INSERT INTO pq_w (id, a, b) VALUES (1, 1, 'x'), (2, 2, 'y'), (3, 3, 'z')",
+    "CREATE TABLE pq_up (k TEXT PRIMARY KEY, n INTEGER, m INTEGER UNIQUE)",
+    "INSERT INTO pq_up (k, n, m) VALUES ('a', 1, 1)",
+    "CREATE TABLE pq_trigger_src (v INTEGER)",
+    "CREATE TABLE pq_fk_child (id INTEGER PRIMARY KEY, t_id INTEGER REFERENCES pq_t (id))",
+    "CREATE TABLE pq_json (j TEXT)",
+    "INSERT INTO pq_json (j) VALUES ('{\"a\":1,\"b\":[1,2]}')",
+    "CREATE VIRTUAL TABLE pq_fts USING fts5(title)",
+    "INSERT INTO pq_fts (title) VALUES ('alpha beta'), ('gamma delta')",
+    "CREATE VIRTUAL TABLE pq_rtree USING rtree(id, minx, maxx)",
+    "INSERT INTO pq_rtree (id, minx, maxx) VALUES (1, 0, 5), (2, 3, 8)",
+    "CREATE VIRTUAL TABLE pq_geopoly USING geopoly(label)",
+    "INSERT INTO pq_geopoly (_shape, label) VALUES ('[[0,0],[1,0],[1,1],[0,1],[0,0]]', 'square')"
+  ],
+  "probes": [
+    {
+      "id": "syntax.aggregate-function-invocation.args",
+      "path": "newQuery",
+      "sql": "SELECT group_concat(b, ',') FROM pq_t"
+    },
+    {
+      "id": "syntax.aggregate-function-invocation.distinct",
+      "path": "newQuery",
+      "sql": "SELECT count(DISTINCT a) FROM pq_t"
+    },
+    {
+      "id": "syntax.aggregate-function-invocation.star",
+      "path": "newQuery",
+      "sql": "SELECT count(*) FROM pq_t"
+    },
+    {
+      "id": "syntax.aggregate-function-invocation.order-by",
+      "path": "newQuery",
+      "sql": "SELECT group_concat(b, ',' ORDER BY b DESC) FROM pq_t"
+    },
+    {
+      "id": "syntax.aggregate-function-invocation.filter",
+      "path": "newQuery",
+      "sql": "SELECT count(*) FILTER (WHERE a > 1) FROM pq_t"
+    },
+    {
+      "id": "syntax.alter-table-stmt.rename-table",
+      "path": "newQuery",
+      "sql": "ALTER TABLE pq_alter_1 RENAME TO pq_alter_1b",
+      "setup": [
+        "CREATE TABLE pq_alter_1 (a, b)"
+      ]
+    },
+    {
+      "id": "syntax.alter-table-stmt.rename-column",
+      "path": "newQuery",
+      "sql": "ALTER TABLE pq_alter_2 RENAME COLUMN a TO a2",
+      "setup": [
+        "CREATE TABLE pq_alter_2 (a, b)"
+      ]
+    },
+    {
+      "id": "syntax.alter-table-stmt.add-column",
+      "path": "newQuery",
+      "sql": "ALTER TABLE pq_alter_3 ADD COLUMN c INTEGER DEFAULT 0",
+      "setup": [
+        "CREATE TABLE pq_alter_3 (a, b)"
+      ]
+    },
+    {
+      "id": "syntax.alter-table-stmt.drop-column",
+      "path": "newQuery",
+      "sql": "ALTER TABLE pq_alter_4 DROP COLUMN b",
+      "setup": [
+        "CREATE TABLE pq_alter_4 (a, b)"
+      ]
+    },
+    {
+      "id": "syntax.alter-table-stmt.add-constraint-check",
+      "path": "newQuery",
+      "sql": "ALTER TABLE pq_alter_5 ADD CONSTRAINT pq_alter_5_ck CHECK (a >= 0)",
+      "setup": [
+        "CREATE TABLE pq_alter_5 (a, b)"
+      ]
+    },
+    {
+      "id": "syntax.alter-table-stmt.drop-constraint",
+      "path": "newQuery",
+      "sql": "ALTER TABLE pq_alter_6 DROP CONSTRAINT pq_alter_6_ck",
+      "setup": [
+        "CREATE TABLE pq_alter_6 (a, b, CONSTRAINT pq_alter_6_ck CHECK (a >= 0))"
+      ]
+    },
+    {
+      "id": "syntax.alter-table-stmt.alter-column-set-not-null",
+      "path": "newQuery",
+      "sql": "ALTER TABLE pq_alter_7 ALTER COLUMN a SET NOT NULL",
+      "setup": [
+        "CREATE TABLE pq_alter_7 (a, b)"
+      ]
+    },
+    {
+      "id": "syntax.alter-table-stmt.alter-column-drop-not-null",
+      "path": "newQuery",
+      "sql": "ALTER TABLE pq_alter_8 ALTER COLUMN a DROP NOT NULL",
+      "setup": [
+        "CREATE TABLE pq_alter_8 (a NOT NULL, b)"
+      ]
+    },
+    {
+      "id": "syntax.alter-table-stmt.schema-qualified",
+      "path": "newQuery",
+      "sql": "ALTER TABLE main.pq_alter_9 RENAME TO pq_alter_9b",
+      "setup": [
+        "CREATE TABLE pq_alter_9 (a)"
+      ]
+    },
+    {
+      "id": "syntax.analyze-stmt.all",
+      "path": "newQuery",
+      "sql": "ANALYZE"
+    },
+    {
+      "id": "syntax.analyze-stmt.schema",
+      "path": "newQuery",
+      "sql": "ANALYZE main"
+    },
+    {
+      "id": "syntax.analyze-stmt.table-or-index",
+      "path": "newQuery",
+      "sql": "ANALYZE main.pq_t"
+    },
+    {
+      "id": "syntax.attach-stmt.attach",
+      "path": "newQuery",
+      "sql": "ATTACH ':memory:' AS pq_att_1",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.attach-stmt.database-keyword",
+      "path": "newQuery",
+      "sql": "ATTACH DATABASE ':memory:' AS pq_att_2",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.begin-stmt.begin",
+      "path": "newQuery",
+      "sql": "BEGIN",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.begin-stmt.transaction-keyword",
+      "path": "newQuery",
+      "sql": "BEGIN TRANSACTION",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.begin-stmt.deferred",
+      "path": "newQuery",
+      "sql": "BEGIN DEFERRED",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.begin-stmt.immediate",
+      "path": "newQuery",
+      "sql": "BEGIN IMMEDIATE",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.begin-stmt.exclusive",
+      "path": "newQuery",
+      "sql": "BEGIN EXCLUSIVE",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.column-constraint.named",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cc_1 (a INTEGER CONSTRAINT pq_cc_1_nn NOT NULL)"
+    },
+    {
+      "id": "syntax.column-constraint.primary-key",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cc_2 (a TEXT PRIMARY KEY)"
+    },
+    {
+      "id": "syntax.column-constraint.primary-key-order",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cc_3 (a INTEGER PRIMARY KEY DESC)"
+    },
+    {
+      "id": "syntax.column-constraint.primary-key-conflict",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cc_4 (a TEXT PRIMARY KEY ON CONFLICT REPLACE)"
+    },
+    {
+      "id": "syntax.column-constraint.autoincrement",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cc_5 (a INTEGER PRIMARY KEY AUTOINCREMENT)"
+    },
+    {
+      "id": "syntax.column-constraint.not-null",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cc_6 (a NOT NULL ON CONFLICT IGNORE)"
+    },
+    {
+      "id": "syntax.column-constraint.null",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cc_6n (a INTEGER NULL)"
+    },
+    {
+      "id": "syntax.column-constraint.unique",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cc_7 (a UNIQUE ON CONFLICT FAIL)"
+    },
+    {
+      "id": "syntax.column-constraint.check",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cc_8 (a CHECK (a > 0))"
+    },
+    {
+      "id": "syntax.column-constraint.default-literal",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cc_9 (a DEFAULT 'x', b DEFAULT NULL, c DEFAULT CURRENT_TIMESTAMP)"
+    },
+    {
+      "id": "syntax.column-constraint.default-signed-number",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cc_10 (a DEFAULT -1, b DEFAULT +2.5)"
+    },
+    {
+      "id": "syntax.column-constraint.default-expr",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cc_11 (a DEFAULT (abs(-3) + 1))"
+    },
+    {
+      "id": "syntax.column-constraint.collate",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cc_12 (a TEXT COLLATE NOCASE)"
+    },
+    {
+      "id": "syntax.column-constraint.references",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cc_13 (a INTEGER REFERENCES pq_t (id))"
+    },
+    {
+      "id": "syntax.column-constraint.generated-virtual",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cc_14 (a INTEGER, b INTEGER GENERATED ALWAYS AS (a * 2) VIRTUAL, c AS (a + 1))"
+    },
+    {
+      "id": "syntax.column-constraint.generated-stored",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cc_15 (a INTEGER, b INTEGER GENERATED ALWAYS AS (a * 2) STORED)"
+    },
+    {
+      "id": "syntax.column-def.name-only",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cd_1 (a)"
+    },
+    {
+      "id": "syntax.column-def.typed",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cd_2 (a INTEGER, b TEXT, c REAL, d BLOB, e NUMERIC, f ANY)"
+    },
+    {
+      "id": "syntax.column-def.constraints",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_cd_3 (a INTEGER NOT NULL DEFAULT 0 CHECK (a >= 0) UNIQUE)"
+    },
+    {
+      "id": "syntax.column-name-list.row-assignment",
+      "path": "newQuery",
+      "sql": "UPDATE pq_w SET (a, b) = (1, 'r') WHERE id = 1"
+    },
+    {
+      "id": "syntax.comment-syntax.line",
+      "path": "newQuery",
+      "sql": "SELECT 1 -- trailing comment"
+    },
+    {
+      "id": "syntax.comment-syntax.block",
+      "path": "newQuery",
+      "sql": "SELECT /* block comment */ 1"
+    },
+    {
+      "id": "syntax.commit-stmt.commit",
+      "path": "newQuery",
+      "sql": "COMMIT",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.commit-stmt.end",
+      "path": "newQuery",
+      "sql": "END",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.commit-stmt.transaction-keyword",
+      "path": "newQuery",
+      "sql": "COMMIT TRANSACTION",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.common-table-expression.basic",
+      "path": "newQuery",
+      "sql": "WITH c AS (SELECT 1 AS x) SELECT x FROM c"
+    },
+    {
+      "id": "syntax.common-table-expression.column-list",
+      "path": "newQuery",
+      "sql": "WITH c (x, y) AS (SELECT 1, 2) SELECT x, y FROM c"
+    },
+    {
+      "id": "syntax.common-table-expression.materialized",
+      "path": "newQuery",
+      "sql": "WITH c AS MATERIALIZED (SELECT a FROM pq_t) SELECT * FROM c"
+    },
+    {
+      "id": "syntax.common-table-expression.not-materialized",
+      "path": "newQuery",
+      "sql": "WITH c AS NOT MATERIALIZED (SELECT a FROM pq_t) SELECT * FROM c"
+    },
+    {
+      "id": "syntax.common-table-expression.multiple",
+      "path": "newQuery",
+      "sql": "WITH c1 AS (SELECT 1 AS x), c2 AS (SELECT x + 1 AS y FROM c1) SELECT y FROM c2"
+    },
+    {
+      "id": "syntax.compound-operator.union",
+      "path": "newQuery",
+      "sql": "SELECT a FROM pq_t UNION SELECT t_id FROM pq_u"
+    },
+    {
+      "id": "syntax.compound-operator.union-all",
+      "path": "newQuery",
+      "sql": "SELECT a FROM pq_t UNION ALL SELECT t_id FROM pq_u"
+    },
+    {
+      "id": "syntax.compound-operator.intersect",
+      "path": "newQuery",
+      "sql": "SELECT a FROM pq_t INTERSECT SELECT t_id FROM pq_u"
+    },
+    {
+      "id": "syntax.compound-operator.except",
+      "path": "newQuery",
+      "sql": "SELECT a FROM pq_t EXCEPT SELECT t_id FROM pq_u"
+    },
+    {
+      "id": "syntax.compound-select-stmt.with",
+      "path": "newQuery",
+      "sql": "WITH c AS (SELECT 1 AS x) SELECT x FROM c UNION SELECT 2"
+    },
+    {
+      "id": "syntax.compound-select-stmt.order-by",
+      "path": "newQuery",
+      "sql": "SELECT a AS v FROM pq_t UNION SELECT t_id FROM pq_u ORDER BY v DESC"
+    },
+    {
+      "id": "syntax.compound-select-stmt.limit",
+      "path": "newQuery",
+      "sql": "SELECT a FROM pq_t UNION ALL SELECT t_id FROM pq_u LIMIT 2"
+    },
+    {
+      "id": "syntax.compound-select-stmt.limit-offset",
+      "path": "newQuery",
+      "sql": "SELECT a FROM pq_t UNION ALL SELECT t_id FROM pq_u LIMIT 2 OFFSET 1"
+    },
+    {
+      "id": "syntax.compound-select-stmt.limit-comma",
+      "path": "newQuery",
+      "sql": "SELECT a FROM pq_t UNION ALL SELECT t_id FROM pq_u LIMIT 1, 2"
+    },
+    {
+      "id": "syntax.compound-select-stmt.branch-limit",
+      "path": "newQuery",
+      "sql": "SELECT * FROM (SELECT a FROM pq_t ORDER BY a LIMIT 1) UNION ALL SELECT * FROM (SELECT t_id FROM pq_u LIMIT 1)"
+    },
+    {
+      "id": "syntax.compound-select-stmt.values-branch",
+      "path": "newQuery",
+      "sql": "SELECT a FROM pq_t UNION ALL VALUES (10), (11)"
+    },
+    {
+      "id": "syntax.conflict-clause.rollback",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_conf_rollback (a UNIQUE ON CONFLICT ROLLBACK)"
+    },
+    {
+      "id": "syntax.conflict-clause.abort",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_conf_abort (a UNIQUE ON CONFLICT ABORT)"
+    },
+    {
+      "id": "syntax.conflict-clause.fail",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_conf_fail (a UNIQUE ON CONFLICT FAIL)"
+    },
+    {
+      "id": "syntax.conflict-clause.ignore",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_conf_ignore (a UNIQUE ON CONFLICT IGNORE)"
+    },
+    {
+      "id": "syntax.conflict-clause.replace",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_conf_replace (a UNIQUE ON CONFLICT REPLACE)"
+    },
+    {
+      "id": "syntax.create-index-stmt.index",
+      "path": "newQuery",
+      "sql": "CREATE INDEX pq_ix_1 ON pq_t (b)"
+    },
+    {
+      "id": "syntax.create-index-stmt.unique",
+      "path": "newQuery",
+      "sql": "CREATE UNIQUE INDEX pq_ix_2 ON pq_u (id, d)"
+    },
+    {
+      "id": "syntax.create-index-stmt.if-not-exists",
+      "path": "newQuery",
+      "sql": "CREATE INDEX IF NOT EXISTS pq_t_a ON pq_t (a)"
+    },
+    {
+      "id": "syntax.create-index-stmt.schema-qualified",
+      "path": "newQuery",
+      "sql": "CREATE INDEX main.pq_ix_3 ON pq_t (c)"
+    },
+    {
+      "id": "syntax.create-index-stmt.multi-column",
+      "path": "newQuery",
+      "sql": "CREATE INDEX pq_ix_4 ON pq_t (a, b DESC)"
+    },
+    {
+      "id": "syntax.create-index-stmt.expression",
+      "path": "newQuery",
+      "sql": "CREATE INDEX pq_ix_5 ON pq_t (lower(b))"
+    },
+    {
+      "id": "syntax.create-index-stmt.partial",
+      "path": "newQuery",
+      "sql": "CREATE INDEX pq_ix_6 ON pq_t (a) WHERE a IS NOT NULL"
+    },
+    {
+      "id": "syntax.create-table-stmt.table",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_ct_1 (a INTEGER, b TEXT)"
+    },
+    {
+      "id": "syntax.create-table-stmt.temp",
+      "path": "newQuery",
+      "sql": "CREATE TEMP TABLE pq_ct_2 (a)",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.create-table-stmt.temporary",
+      "path": "newQuery",
+      "sql": "CREATE TEMPORARY TABLE pq_ct_3 (a)",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.create-table-stmt.if-not-exists",
+      "path": "newQuery",
+      "sql": "CREATE TABLE IF NOT EXISTS pq_t (id INTEGER PRIMARY KEY)"
+    },
+    {
+      "id": "syntax.create-table-stmt.schema-qualified",
+      "path": "newQuery",
+      "sql": "CREATE TABLE main.pq_ct_4 (a)"
+    },
+    {
+      "id": "syntax.create-table-stmt.table-constraints",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_ct_5 (a, b, PRIMARY KEY (a, b))"
+    },
+    {
+      "id": "syntax.create-table-stmt.table-options",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_ct_6 (a INTEGER PRIMARY KEY) STRICT, WITHOUT ROWID"
+    },
+    {
+      "id": "syntax.create-table-stmt.as-select",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_ct_7 AS SELECT a, b FROM pq_t"
+    },
+    {
+      "id": "syntax.create-trigger-stmt.trigger",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER pq_tr_1 AFTER INSERT ON pq_trigger_src BEGIN SELECT 1; END"
+    },
+    {
+      "id": "syntax.create-trigger-stmt.temp",
+      "path": "newQuery",
+      "sql": "CREATE TEMP TRIGGER pq_tr_2 AFTER INSERT ON pq_trigger_src BEGIN SELECT 1; END",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.create-trigger-stmt.temporary",
+      "path": "newQuery",
+      "sql": "CREATE TEMPORARY TRIGGER pq_tr_2b AFTER INSERT ON pq_trigger_src BEGIN SELECT 1; END",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.create-trigger-stmt.if-not-exists",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER IF NOT EXISTS pq_tr_1 AFTER INSERT ON pq_trigger_src BEGIN SELECT 1; END"
+    },
+    {
+      "id": "syntax.create-trigger-stmt.schema-qualified",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER main.pq_tr_3 AFTER INSERT ON pq_trigger_src BEGIN SELECT 1; END"
+    },
+    {
+      "id": "syntax.create-trigger-stmt.before",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER pq_tr_4 BEFORE INSERT ON pq_trigger_src BEGIN SELECT 1; END"
+    },
+    {
+      "id": "syntax.create-trigger-stmt.after",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER pq_tr_5 AFTER DELETE ON pq_trigger_src BEGIN SELECT 1; END"
+    },
+    {
+      "id": "syntax.create-trigger-stmt.instead-of",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER pq_tr_6 INSTEAD OF INSERT ON pq_tr_view BEGIN SELECT 1; END",
+      "setup": [
+        "CREATE VIEW pq_tr_view AS SELECT a FROM pq_t"
+      ]
+    },
+    {
+      "id": "syntax.create-trigger-stmt.delete",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER pq_tr_7 BEFORE DELETE ON pq_trigger_src BEGIN SELECT 1; END"
+    },
+    {
+      "id": "syntax.create-trigger-stmt.insert",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER pq_tr_8 BEFORE INSERT ON pq_trigger_src BEGIN SELECT 1; END"
+    },
+    {
+      "id": "syntax.create-trigger-stmt.update",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER pq_tr_9 BEFORE UPDATE ON pq_trigger_src BEGIN SELECT 1; END"
+    },
+    {
+      "id": "syntax.create-trigger-stmt.update-of",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER pq_tr_10 BEFORE UPDATE OF v ON pq_trigger_src BEGIN SELECT 1; END"
+    },
+    {
+      "id": "syntax.create-trigger-stmt.for-each-row",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER pq_tr_11 AFTER INSERT ON pq_trigger_src FOR EACH ROW BEGIN SELECT 1; END"
+    },
+    {
+      "id": "syntax.create-trigger-stmt.when",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER pq_tr_12 AFTER INSERT ON pq_trigger_src WHEN NEW.v > 0 BEGIN SELECT 1; END"
+    },
+    {
+      "id": "syntax.create-trigger-stmt.body-update",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER pq_tr_13 AFTER INSERT ON pq_trigger_src BEGIN UPDATE pq_trigger_log SET n = n + 1; END",
+      "setup": [
+        "CREATE TABLE pq_trigger_log (n INTEGER, v INTEGER)"
+      ]
+    },
+    {
+      "id": "syntax.create-trigger-stmt.body-insert",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER pq_tr_14 AFTER INSERT ON pq_trigger_src BEGIN INSERT INTO pq_trigger_log (n, v) VALUES (0, NEW.v); END",
+      "setup": [
+        "CREATE TABLE IF NOT EXISTS pq_trigger_log (n INTEGER, v INTEGER)"
+      ]
+    },
+    {
+      "id": "syntax.create-trigger-stmt.body-delete",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER pq_tr_15 AFTER DELETE ON pq_trigger_src BEGIN DELETE FROM pq_trigger_log WHERE v = OLD.v; END",
+      "setup": [
+        "CREATE TABLE IF NOT EXISTS pq_trigger_log (n INTEGER, v INTEGER)"
+      ]
+    },
+    {
+      "id": "syntax.create-trigger-stmt.body-select",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER pq_tr_16 AFTER INSERT ON pq_trigger_src BEGIN SELECT NEW.v; END"
+    },
+    {
+      "id": "syntax.create-trigger-stmt.new-old",
+      "path": "newQuery",
+      "sql": "CREATE TRIGGER pq_tr_17 AFTER UPDATE ON pq_trigger_src BEGIN SELECT OLD.v, NEW.v; END"
+    },
+    {
+      "id": "syntax.create-view-stmt.view",
+      "path": "newQuery",
+      "sql": "CREATE VIEW pq_v_1 AS SELECT a, b FROM pq_t"
+    },
+    {
+      "id": "syntax.create-view-stmt.temp",
+      "path": "newQuery",
+      "sql": "CREATE TEMP VIEW pq_v_2 AS SELECT a FROM pq_t",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.create-view-stmt.temporary",
+      "path": "newQuery",
+      "sql": "CREATE TEMPORARY VIEW pq_v_2b AS SELECT a FROM pq_t",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.create-view-stmt.if-not-exists",
+      "path": "newQuery",
+      "sql": "CREATE VIEW IF NOT EXISTS pq_v_1 AS SELECT a FROM pq_t"
+    },
+    {
+      "id": "syntax.create-view-stmt.schema-qualified",
+      "path": "newQuery",
+      "sql": "CREATE VIEW main.pq_v_3 AS SELECT a FROM pq_t"
+    },
+    {
+      "id": "syntax.create-view-stmt.column-list",
+      "path": "newQuery",
+      "sql": "CREATE VIEW pq_v_4 (x, y) AS SELECT a, b FROM pq_t"
+    },
+    {
+      "id": "syntax.create-virtual-table-stmt.virtual-table",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_vt_1 USING fts5(x)"
+    },
+    {
+      "id": "syntax.create-virtual-table-stmt.if-not-exists",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE IF NOT EXISTS pq_vt_1 USING fts5(x)"
+    },
+    {
+      "id": "syntax.create-virtual-table-stmt.schema-qualified",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE main.pq_vt_2 USING fts5(x)"
+    },
+    {
+      "id": "syntax.create-virtual-table-stmt.module-arguments",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_vt_3 USING rtree(id, minx, maxx)"
+    },
+    {
+      "id": "syntax.create-virtual-table-stmt.no-arguments",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_vt_4 USING dbstat"
+    },
+    {
+      "id": "syntax.cte-table-name.name",
+      "path": "newQuery",
+      "sql": "WITH RECURSIVE r AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT n FROM r"
+    },
+    {
+      "id": "syntax.cte-table-name.column-list",
+      "path": "newQuery",
+      "sql": "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT n FROM r"
+    },
+    {
+      "id": "syntax.delete-stmt.delete",
+      "path": "newQuery",
+      "sql": "DELETE FROM pq_del_1",
+      "setup": [
+        "CREATE TABLE pq_del_1 AS SELECT * FROM pq_t"
+      ]
+    },
+    {
+      "id": "syntax.delete-stmt.where",
+      "path": "newQuery",
+      "sql": "DELETE FROM pq_w WHERE id = 100"
+    },
+    {
+      "id": "syntax.delete-stmt.with",
+      "path": "newQuery",
+      "sql": "WITH gone AS (SELECT 100 AS id) DELETE FROM pq_w WHERE id IN (SELECT id FROM gone)"
+    },
+    {
+      "id": "syntax.delete-stmt.recursive",
+      "path": "newQuery",
+      "sql": "WITH RECURSIVE r (n) AS (SELECT 100 UNION ALL SELECT n + 1 FROM r WHERE n < 102) DELETE FROM pq_w WHERE id IN r"
+    },
+    {
+      "id": "syntax.delete-stmt.returning",
+      "path": "newQuery",
+      "sql": "DELETE FROM pq_w WHERE id = 101 RETURNING id"
+    },
+    {
+      "id": "syntax.delete-stmt.qualified-name",
+      "path": "newQuery",
+      "sql": "DELETE FROM main.pq_w AS w INDEXED BY pq_w_a WHERE w.a = 100"
+    },
+    {
+      "id": "syntax.delete-stmt-limited.order-by-limit",
+      "path": "newQuery",
+      "sql": "DELETE FROM pq_w WHERE a > 100 ORDER BY a LIMIT 1"
+    },
+    {
+      "id": "syntax.delete-stmt-limited.limit",
+      "path": "newQuery",
+      "sql": "DELETE FROM pq_w WHERE a > 100 LIMIT 1"
+    },
+    {
+      "id": "syntax.delete-stmt-limited.limit-offset",
+      "path": "newQuery",
+      "sql": "DELETE FROM pq_w WHERE a > 100 LIMIT 1 OFFSET 1"
+    },
+    {
+      "id": "syntax.detach-stmt.detach",
+      "path": "newQuery",
+      "sql": "DETACH pq_att_d1",
+      "setup": [
+        "ATTACH ':memory:' AS pq_att_d1"
+      ],
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.detach-stmt.database-keyword",
+      "path": "newQuery",
+      "sql": "DETACH DATABASE pq_att_d2",
+      "setup": [
+        "ATTACH ':memory:' AS pq_att_d2"
+      ],
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.drop-index-stmt.drop",
+      "path": "newQuery",
+      "sql": "DROP INDEX pq_drop_index_1",
+      "setup": [
+        "CREATE INDEX pq_drop_index_1 ON pq_t (b, a)"
+      ]
+    },
+    {
+      "id": "syntax.drop-index-stmt.if-exists",
+      "path": "newQuery",
+      "sql": "DROP INDEX IF EXISTS pq_drop_index_missing"
+    },
+    {
+      "id": "syntax.drop-index-stmt.schema-qualified",
+      "path": "newQuery",
+      "sql": "DROP INDEX main.pq_drop_index_2",
+      "setup": [
+        "CREATE INDEX pq_drop_index_2 ON pq_t (b, a)"
+      ]
+    },
+    {
+      "id": "syntax.drop-table-stmt.drop",
+      "path": "newQuery",
+      "sql": "DROP TABLE pq_drop_table_1",
+      "setup": [
+        "CREATE TABLE pq_drop_table_1 (a)"
+      ]
+    },
+    {
+      "id": "syntax.drop-table-stmt.if-exists",
+      "path": "newQuery",
+      "sql": "DROP TABLE IF EXISTS pq_drop_table_missing"
+    },
+    {
+      "id": "syntax.drop-table-stmt.schema-qualified",
+      "path": "newQuery",
+      "sql": "DROP TABLE main.pq_drop_table_2",
+      "setup": [
+        "CREATE TABLE pq_drop_table_2 (a)"
+      ]
+    },
+    {
+      "id": "syntax.drop-trigger-stmt.drop",
+      "path": "newQuery",
+      "sql": "DROP TRIGGER pq_drop_trigger_1",
+      "setup": [
+        "CREATE TRIGGER pq_drop_trigger_1 AFTER INSERT ON pq_trigger_src BEGIN SELECT 1; END"
+      ]
+    },
+    {
+      "id": "syntax.drop-trigger-stmt.if-exists",
+      "path": "newQuery",
+      "sql": "DROP TRIGGER IF EXISTS pq_drop_trigger_missing"
+    },
+    {
+      "id": "syntax.drop-trigger-stmt.schema-qualified",
+      "path": "newQuery",
+      "sql": "DROP TRIGGER main.pq_drop_trigger_2",
+      "setup": [
+        "CREATE TRIGGER pq_drop_trigger_2 AFTER INSERT ON pq_trigger_src BEGIN SELECT 1; END"
+      ]
+    },
+    {
+      "id": "syntax.drop-view-stmt.drop",
+      "path": "newQuery",
+      "sql": "DROP VIEW pq_drop_view_1",
+      "setup": [
+        "CREATE VIEW pq_drop_view_1 AS SELECT 1"
+      ]
+    },
+    {
+      "id": "syntax.drop-view-stmt.if-exists",
+      "path": "newQuery",
+      "sql": "DROP VIEW IF EXISTS pq_drop_view_missing"
+    },
+    {
+      "id": "syntax.drop-view-stmt.schema-qualified",
+      "path": "newQuery",
+      "sql": "DROP VIEW main.pq_drop_view_2",
+      "setup": [
+        "CREATE VIEW pq_drop_view_2 AS SELECT 1"
+      ]
+    },
+    {
+      "id": "syntax.expr.literal",
+      "path": "newQuery",
+      "sql": "SELECT 1, 'a', NULL"
+    },
+    {
+      "id": "syntax.expr.bind-parameter-question",
+      "path": "newQuery",
+      "sql": "SELECT {:pq}",
+      "bind": {
+        "pq": 1
+      }
+    },
+    {
+      "id": "syntax.expr.bind-parameter-numbered",
+      "path": "newQuery",
+      "sql": "SELECT ?1",
+      "bind": {
+        "pq": 1
+      }
+    },
+    {
+      "id": "syntax.expr.bind-parameter-colon",
+      "path": "newQuery",
+      "sql": "SELECT :pq",
+      "bind": {
+        "pq": 1
+      }
+    },
+    {
+      "id": "syntax.expr.bind-parameter-at",
+      "path": "newQuery",
+      "sql": "SELECT @pq",
+      "bind": {
+        "pq": 1
+      }
+    },
+    {
+      "id": "syntax.expr.bind-parameter-dollar",
+      "path": "newQuery",
+      "sql": "SELECT $pq",
+      "bind": {
+        "pq": 1
+      }
+    },
+    {
+      "id": "syntax.expr.column",
+      "path": "newQuery",
+      "sql": "SELECT a FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.table-column",
+      "path": "newQuery",
+      "sql": "SELECT pq_t.a FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.schema-table-column",
+      "path": "newQuery",
+      "sql": "SELECT main.pq_t.a FROM main.pq_t"
+    },
+    {
+      "id": "syntax.expr.unary-minus",
+      "path": "newQuery",
+      "sql": "SELECT -a FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.unary-plus",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE +a = 1"
+    },
+    {
+      "id": "syntax.expr.bitwise-not",
+      "path": "newQuery",
+      "sql": "SELECT ~a FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.not",
+      "path": "newQuery",
+      "sql": "SELECT NOT (a = 1) FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.concat",
+      "path": "newQuery",
+      "sql": "SELECT b || 'x' FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.json-extract-arrow",
+      "path": "newQuery",
+      "sql": "SELECT '{\"a\":[1,2]}' -> '$.a'"
+    },
+    {
+      "id": "syntax.expr.json-extract-arrow2",
+      "path": "newQuery",
+      "sql": "SELECT '{\"a\":[1,2]}' ->> '$.a[1]'"
+    },
+    {
+      "id": "syntax.expr.multiply",
+      "path": "newQuery",
+      "sql": "SELECT a * 2 FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.divide",
+      "path": "newQuery",
+      "sql": "SELECT a / 2 FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.modulo",
+      "path": "newQuery",
+      "sql": "SELECT a % 2 FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.add",
+      "path": "newQuery",
+      "sql": "SELECT a + 2 FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.subtract",
+      "path": "newQuery",
+      "sql": "SELECT a - 2 FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.bit-and",
+      "path": "newQuery",
+      "sql": "SELECT a & 1 FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.bit-or",
+      "path": "newQuery",
+      "sql": "SELECT a | 4 FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.shift-left",
+      "path": "newQuery",
+      "sql": "SELECT a << 2 FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.shift-right",
+      "path": "newQuery",
+      "sql": "SELECT a >> 1 FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.less",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a < 2"
+    },
+    {
+      "id": "syntax.expr.less-equal",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a <= 2"
+    },
+    {
+      "id": "syntax.expr.greater",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a > 1"
+    },
+    {
+      "id": "syntax.expr.greater-equal",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a >= 1"
+    },
+    {
+      "id": "syntax.expr.equal",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a = 1"
+    },
+    {
+      "id": "syntax.expr.equal-double",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a == 1"
+    },
+    {
+      "id": "syntax.expr.not-equal",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a != 1"
+    },
+    {
+      "id": "syntax.expr.not-equal-ansi",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a <> 1"
+    },
+    {
+      "id": "syntax.expr.is",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a IS NULL"
+    },
+    {
+      "id": "syntax.expr.is-not",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a IS NOT NULL"
+    },
+    {
+      "id": "syntax.expr.is-distinct-from",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a IS DISTINCT FROM 1"
+    },
+    {
+      "id": "syntax.expr.is-not-distinct-from",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a IS NOT DISTINCT FROM 1"
+    },
+    {
+      "id": "syntax.expr.and",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a = 1 AND b = 'x'"
+    },
+    {
+      "id": "syntax.expr.or",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a = 1 OR b = 'y'"
+    },
+    {
+      "id": "syntax.expr.function-call",
+      "path": "newQuery",
+      "sql": "SELECT abs(a) FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.function-filter",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) FILTER (WHERE a > 1) FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.function-over",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER () FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.parenthesized",
+      "path": "newQuery",
+      "sql": "SELECT (a + 1) * 2 FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.row-value",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE (a, b) = (1, 'x')"
+    },
+    {
+      "id": "syntax.expr.cast",
+      "path": "newQuery",
+      "sql": "SELECT CAST(a AS TEXT) FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.collate",
+      "path": "recordQuery",
+      "sql": "email COLLATE NOCASE = 'X'"
+    },
+    {
+      "id": "syntax.expr.like",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE b LIKE 'x%'"
+    },
+    {
+      "id": "syntax.expr.not-like",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE b NOT LIKE 'x%'"
+    },
+    {
+      "id": "syntax.expr.like-escape",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE b LIKE 'x!%' ESCAPE '!'"
+    },
+    {
+      "id": "syntax.expr.glob",
+      "path": "recordQuery",
+      "sql": "email GLOB '*@*'"
+    },
+    {
+      "id": "syntax.expr.not-glob",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE b NOT GLOB 'x*'"
+    },
+    {
+      "id": "syntax.expr.regexp",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE b REGEXP 'x'"
+    },
+    {
+      "id": "syntax.expr.not-regexp",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE b NOT REGEXP 'x'"
+    },
+    {
+      "id": "syntax.expr.match",
+      "path": "recordQuery",
+      "sql": "id IN (SELECT 'x' FROM pq_fts WHERE pq_fts MATCH 'alpha')"
+    },
+    {
+      "id": "syntax.expr.not-match",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_fts WHERE NOT (pq_fts MATCH 'alpha')"
+    },
+    {
+      "id": "syntax.expr.isnull",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a ISNULL"
+    },
+    {
+      "id": "syntax.expr.notnull",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a NOTNULL"
+    },
+    {
+      "id": "syntax.expr.not-null",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a NOT NULL"
+    },
+    {
+      "id": "syntax.expr.between",
+      "path": "dbx",
+      "sql": "a BETWEEN 1 AND 2"
+    },
+    {
+      "id": "syntax.expr.not-between",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a NOT BETWEEN 1 AND 2"
+    },
+    {
+      "id": "syntax.expr.in-list",
+      "path": "dbx",
+      "sql": "a IN (1, 2)"
+    },
+    {
+      "id": "syntax.expr.in-empty",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a IN ()"
+    },
+    {
+      "id": "syntax.expr.not-in-list",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a NOT IN (1, 2)"
+    },
+    {
+      "id": "syntax.expr.in-select",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a IN (SELECT t_id FROM pq_u)"
+    },
+    {
+      "id": "syntax.expr.not-in-select",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a NOT IN (SELECT t_id FROM pq_u)"
+    },
+    {
+      "id": "syntax.expr.in-table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a IN pq_in_list",
+      "setup": [
+        "CREATE TABLE IF NOT EXISTS pq_in_list (v INTEGER)"
+      ]
+    },
+    {
+      "id": "syntax.expr.in-table-function",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE b IN pragma_compile_options()"
+    },
+    {
+      "id": "syntax.expr.exists",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE EXISTS (SELECT 1 FROM pq_u WHERE pq_u.t_id = pq_t.id)"
+    },
+    {
+      "id": "syntax.expr.not-exists",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE NOT EXISTS (SELECT 1 FROM pq_u WHERE pq_u.t_id = pq_t.id)"
+    },
+    {
+      "id": "syntax.expr.scalar-subquery",
+      "path": "newQuery",
+      "sql": "SELECT (SELECT count(*) FROM pq_u WHERE pq_u.t_id = pq_t.id) FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.case-simple",
+      "path": "newQuery",
+      "sql": "SELECT CASE a WHEN 1 THEN 'one' WHEN 2 THEN 'two' END FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.case-searched",
+      "path": "newQuery",
+      "sql": "SELECT CASE WHEN a > 1 THEN 'big' END FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.case-else",
+      "path": "newQuery",
+      "sql": "SELECT CASE WHEN a > 1 THEN 'big' ELSE 'small' END FROM pq_t"
+    },
+    {
+      "id": "syntax.expr.raise",
+      "path": "trigger",
+      "sql": "SELECT RAISE(IGNORE)"
+    },
+    {
+      "id": "syntax.factored-select-stmt.compound",
+      "path": "newQuery",
+      "sql": "SELECT a FROM pq_t UNION SELECT 9"
+    },
+    {
+      "id": "syntax.factored-select-stmt.with-recursive",
+      "path": "newQuery",
+      "sql": "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT n FROM r ORDER BY n LIMIT 2"
+    },
+    {
+      "id": "syntax.filter-clause.filter",
+      "path": "newQuery",
+      "sql": "SELECT count(*) FILTER (WHERE b = 'x') FROM pq_t"
+    },
+    {
+      "id": "syntax.filter-clause.window-filter",
+      "path": "newQuery",
+      "sql": "SELECT count(*) FILTER (WHERE a > 1) OVER () FROM pq_t"
+    },
+    {
+      "id": "syntax.foreign-key-clause.references",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_references (a INTEGER REFERENCES pq_t)"
+    },
+    {
+      "id": "syntax.foreign-key-clause.references-columns",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_references_columns (a INTEGER REFERENCES pq_t (id))"
+    },
+    {
+      "id": "syntax.foreign-key-clause.on-delete-set-null",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_on_delete_set_null (a INTEGER REFERENCES pq_t (id) ON DELETE SET NULL)"
+    },
+    {
+      "id": "syntax.foreign-key-clause.on-delete-set-default",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_on_delete_set_default (a INTEGER REFERENCES pq_t (id) ON DELETE SET DEFAULT)"
+    },
+    {
+      "id": "syntax.foreign-key-clause.on-delete-cascade",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_on_delete_cascade (a INTEGER REFERENCES pq_t (id) ON DELETE CASCADE)"
+    },
+    {
+      "id": "syntax.foreign-key-clause.on-delete-restrict",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_on_delete_restrict (a INTEGER REFERENCES pq_t (id) ON DELETE RESTRICT)"
+    },
+    {
+      "id": "syntax.foreign-key-clause.on-delete-no-action",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_on_delete_no_action (a INTEGER REFERENCES pq_t (id) ON DELETE NO ACTION)"
+    },
+    {
+      "id": "syntax.foreign-key-clause.on-update-set-null",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_on_update_set_null (a INTEGER REFERENCES pq_t (id) ON UPDATE SET NULL)"
+    },
+    {
+      "id": "syntax.foreign-key-clause.on-update-set-default",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_on_update_set_default (a INTEGER REFERENCES pq_t (id) ON UPDATE SET DEFAULT)"
+    },
+    {
+      "id": "syntax.foreign-key-clause.on-update-cascade",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_on_update_cascade (a INTEGER REFERENCES pq_t (id) ON UPDATE CASCADE)"
+    },
+    {
+      "id": "syntax.foreign-key-clause.on-update-restrict",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_on_update_restrict (a INTEGER REFERENCES pq_t (id) ON UPDATE RESTRICT)"
+    },
+    {
+      "id": "syntax.foreign-key-clause.on-update-no-action",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_on_update_no_action (a INTEGER REFERENCES pq_t (id) ON UPDATE NO ACTION)"
+    },
+    {
+      "id": "syntax.foreign-key-clause.match",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_match (a INTEGER REFERENCES pq_t (id) MATCH SIMPLE)"
+    },
+    {
+      "id": "syntax.foreign-key-clause.deferrable",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_deferrable (a INTEGER REFERENCES pq_t (id) DEFERRABLE)"
+    },
+    {
+      "id": "syntax.foreign-key-clause.deferrable-initially-deferred",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_deferrable_initially_deferred (a INTEGER REFERENCES pq_t (id) DEFERRABLE INITIALLY DEFERRED)"
+    },
+    {
+      "id": "syntax.foreign-key-clause.deferrable-initially-immediate",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_deferrable_initially_immediate (a INTEGER REFERENCES pq_t (id) DEFERRABLE INITIALLY IMMEDIATE)"
+    },
+    {
+      "id": "syntax.foreign-key-clause.not-deferrable",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_fk_not_deferrable (a INTEGER REFERENCES pq_t (id) NOT DEFERRABLE)"
+    },
+    {
+      "id": "syntax.frame-spec.rows",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id ROWS UNBOUNDED PRECEDING) FROM pq_t"
+    },
+    {
+      "id": "syntax.frame-spec.range",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id RANGE UNBOUNDED PRECEDING) FROM pq_t"
+    },
+    {
+      "id": "syntax.frame-spec.groups",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id GROUPS UNBOUNDED PRECEDING) FROM pq_t"
+    },
+    {
+      "id": "syntax.frame-spec.between",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING) FROM pq_t"
+    },
+    {
+      "id": "syntax.frame-spec.unbounded-preceding",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) FROM pq_t"
+    },
+    {
+      "id": "syntax.frame-spec.expr-preceding",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id ROWS 2 PRECEDING) FROM pq_t"
+    },
+    {
+      "id": "syntax.frame-spec.current-row",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id ROWS CURRENT ROW) FROM pq_t"
+    },
+    {
+      "id": "syntax.frame-spec.expr-following",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id ROWS BETWEEN CURRENT ROW AND 2 FOLLOWING) FROM pq_t"
+    },
+    {
+      "id": "syntax.frame-spec.unbounded-following",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING) FROM pq_t"
+    },
+    {
+      "id": "syntax.frame-spec.range-offset",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id RANGE BETWEEN 1 PRECEDING AND 1 FOLLOWING) FROM pq_t"
+    },
+    {
+      "id": "syntax.frame-spec.exclude-no-others",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id ROWS UNBOUNDED PRECEDING EXCLUDE NO OTHERS) FROM pq_t"
+    },
+    {
+      "id": "syntax.frame-spec.exclude-current-row",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id ROWS UNBOUNDED PRECEDING EXCLUDE CURRENT ROW) FROM pq_t"
+    },
+    {
+      "id": "syntax.frame-spec.exclude-group",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id GROUPS UNBOUNDED PRECEDING EXCLUDE GROUP) FROM pq_t"
+    },
+    {
+      "id": "syntax.frame-spec.exclude-ties",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id GROUPS UNBOUNDED PRECEDING EXCLUDE TIES) FROM pq_t"
+    },
+    {
+      "id": "syntax.function-arguments.none",
+      "path": "newQuery",
+      "sql": "SELECT random() IS NOT NULL"
+    },
+    {
+      "id": "syntax.function-arguments.exprs",
+      "path": "newQuery",
+      "sql": "SELECT substr(b, 1, 1) FROM pq_t"
+    },
+    {
+      "id": "syntax.function-arguments.distinct",
+      "path": "newQuery",
+      "sql": "SELECT group_concat(DISTINCT b) FROM pq_t"
+    },
+    {
+      "id": "syntax.function-arguments.star",
+      "path": "newQuery",
+      "sql": "SELECT count(*) FROM pq_t"
+    },
+    {
+      "id": "syntax.function-arguments.order-by",
+      "path": "newQuery",
+      "sql": "SELECT json_group_array(a ORDER BY a DESC) FROM pq_t"
+    },
+    {
+      "id": "syntax.indexed-column.column",
+      "path": "newQuery",
+      "sql": "CREATE INDEX pq_ic_1 ON pq_u (d)"
+    },
+    {
+      "id": "syntax.indexed-column.expr",
+      "path": "newQuery",
+      "sql": "CREATE INDEX pq_ic_2 ON pq_u (d || 'x')"
+    },
+    {
+      "id": "syntax.indexed-column.collate",
+      "path": "newQuery",
+      "sql": "CREATE INDEX pq_ic_3 ON pq_u (d COLLATE NOCASE)"
+    },
+    {
+      "id": "syntax.indexed-column.asc",
+      "path": "newQuery",
+      "sql": "CREATE INDEX pq_ic_4 ON pq_u (d ASC)"
+    },
+    {
+      "id": "syntax.indexed-column.desc",
+      "path": "newQuery",
+      "sql": "CREATE INDEX pq_ic_5 ON pq_u (d DESC)"
+    },
+    {
+      "id": "syntax.insert-stmt.insert-values",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_w (a, b) VALUES (200, 'i')"
+    },
+    {
+      "id": "syntax.insert-stmt.multi-row-values",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_w (a, b) VALUES (201, 'i'), (202, 'j')"
+    },
+    {
+      "id": "syntax.insert-stmt.no-column-list",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_w VALUES (NULL, 203, 'k')"
+    },
+    {
+      "id": "syntax.insert-stmt.select",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_w (a, b) SELECT a + 300, b FROM pq_t"
+    },
+    {
+      "id": "syntax.insert-stmt.default-values",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_w DEFAULT VALUES"
+    },
+    {
+      "id": "syntax.insert-stmt.replace",
+      "path": "newQuery",
+      "sql": "REPLACE INTO pq_up (k, n, m) VALUES ('a', 2, 1)"
+    },
+    {
+      "id": "syntax.insert-stmt.or-rollback",
+      "path": "newQuery",
+      "sql": "INSERT OR ROLLBACK INTO pq_up (k, n, m) VALUES ('or_rollback', 1, 294)"
+    },
+    {
+      "id": "syntax.insert-stmt.or-abort",
+      "path": "newQuery",
+      "sql": "INSERT OR ABORT INTO pq_up (k, n, m) VALUES ('or_abort', 1, 247)"
+    },
+    {
+      "id": "syntax.insert-stmt.or-fail",
+      "path": "newQuery",
+      "sql": "INSERT OR FAIL INTO pq_up (k, n, m) VALUES ('or_fail', 1, 242)"
+    },
+    {
+      "id": "syntax.insert-stmt.or-ignore",
+      "path": "newQuery",
+      "sql": "INSERT OR IGNORE INTO pq_up (k, n, m) VALUES ('or_ignore', 1, 265)"
+    },
+    {
+      "id": "syntax.insert-stmt.or-replace",
+      "path": "newQuery",
+      "sql": "INSERT OR REPLACE INTO pq_up (k, n, m) VALUES ('or_replace', 1, 284)"
+    },
+    {
+      "id": "syntax.insert-stmt.with",
+      "path": "newQuery",
+      "sql": "WITH src AS (SELECT 210 AS a) INSERT INTO pq_w (a) SELECT a FROM src"
+    },
+    {
+      "id": "syntax.insert-stmt.recursive",
+      "path": "newQuery",
+      "sql": "WITH RECURSIVE r (n) AS (SELECT 211 UNION ALL SELECT n + 1 FROM r WHERE n < 213) INSERT INTO pq_w (a) SELECT n FROM r"
+    },
+    {
+      "id": "syntax.insert-stmt.schema-qualified",
+      "path": "newQuery",
+      "sql": "INSERT INTO main.pq_w (a) VALUES (214)"
+    },
+    {
+      "id": "syntax.insert-stmt.alias",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_up AS u (k, n, m) VALUES ('alias', 1, 101) ON CONFLICT (k) DO UPDATE SET n = u.n + 1"
+    },
+    {
+      "id": "syntax.insert-stmt.values-upsert",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_up (k, n, m) VALUES ('a', 5, 1) ON CONFLICT (k) DO UPDATE SET n = excluded.n"
+    },
+    {
+      "id": "syntax.insert-stmt.select-upsert",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_up (k, n, m) SELECT 'a', 6, 1 WHERE true ON CONFLICT (k) DO NOTHING"
+    },
+    {
+      "id": "syntax.insert-stmt.returning",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_w (a) VALUES (215) RETURNING id, a"
+    },
+    {
+      "id": "syntax.join-clause.single",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t"
+    },
+    {
+      "id": "syntax.join-clause.chain",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t JOIN pq_u ON pq_u.t_id = pq_t.id LEFT JOIN pq_up ON pq_up.n = pq_t.a"
+    },
+    {
+      "id": "syntax.join-clause.nested",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t JOIN (pq_u JOIN pq_up ON pq_up.n = pq_u.id) ON pq_u.t_id = pq_t.id"
+    },
+    {
+      "id": "syntax.join-constraint.on",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t JOIN pq_u ON pq_u.t_id = pq_t.id"
+    },
+    {
+      "id": "syntax.join-constraint.using",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t JOIN pq_u USING (id)"
+    },
+    {
+      "id": "syntax.join-constraint.none",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t JOIN pq_u"
+    },
+    {
+      "id": "syntax.join-operator.comma",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t , pq_u"
+    },
+    {
+      "id": "syntax.join-operator.join",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t JOIN pq_u ON pq_u.t_id = pq_t.id"
+    },
+    {
+      "id": "syntax.join-operator.inner",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t INNER JOIN pq_u ON pq_u.t_id = pq_t.id"
+    },
+    {
+      "id": "syntax.join-operator.left",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t LEFT JOIN pq_u ON pq_u.t_id = pq_t.id"
+    },
+    {
+      "id": "syntax.join-operator.left-outer",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t LEFT OUTER JOIN pq_u ON pq_u.t_id = pq_t.id"
+    },
+    {
+      "id": "syntax.join-operator.right",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t RIGHT JOIN pq_u ON pq_u.t_id = pq_t.id"
+    },
+    {
+      "id": "syntax.join-operator.right-outer",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t RIGHT OUTER JOIN pq_u ON pq_u.t_id = pq_t.id"
+    },
+    {
+      "id": "syntax.join-operator.full",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t FULL JOIN pq_u ON pq_u.t_id = pq_t.id"
+    },
+    {
+      "id": "syntax.join-operator.full-outer",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t FULL OUTER JOIN pq_u ON pq_u.t_id = pq_t.id"
+    },
+    {
+      "id": "syntax.join-operator.cross",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t CROSS JOIN pq_u"
+    },
+    {
+      "id": "syntax.join-operator.natural",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t NATURAL JOIN pq_u"
+    },
+    {
+      "id": "syntax.join-operator.natural-inner",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t NATURAL INNER JOIN pq_u"
+    },
+    {
+      "id": "syntax.join-operator.natural-left",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t NATURAL LEFT JOIN pq_u"
+    },
+    {
+      "id": "syntax.join-operator.natural-right",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t NATURAL RIGHT JOIN pq_u"
+    },
+    {
+      "id": "syntax.join-operator.natural-full",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t NATURAL FULL JOIN pq_u"
+    },
+    {
+      "id": "syntax.literal-value.numeric",
+      "path": "newQuery",
+      "sql": "SELECT 42, 1.5"
+    },
+    {
+      "id": "syntax.literal-value.string",
+      "path": "newQuery",
+      "sql": "SELECT 'it''s'"
+    },
+    {
+      "id": "syntax.literal-value.blob",
+      "path": "newQuery",
+      "sql": "SELECT X'00FF41'"
+    },
+    {
+      "id": "syntax.literal-value.null",
+      "path": "newQuery",
+      "sql": "SELECT NULL"
+    },
+    {
+      "id": "syntax.literal-value.true",
+      "path": "newQuery",
+      "sql": "SELECT TRUE"
+    },
+    {
+      "id": "syntax.literal-value.false",
+      "path": "newQuery",
+      "sql": "SELECT FALSE"
+    },
+    {
+      "id": "syntax.literal-value.current-time",
+      "path": "newQuery",
+      "sql": "SELECT CURRENT_TIME IS NOT NULL"
+    },
+    {
+      "id": "syntax.literal-value.current-date",
+      "path": "newQuery",
+      "sql": "SELECT CURRENT_DATE IS NOT NULL"
+    },
+    {
+      "id": "syntax.literal-value.current-timestamp",
+      "path": "newQuery",
+      "sql": "SELECT CURRENT_TIMESTAMP IS NOT NULL"
+    },
+    {
+      "id": "syntax.numeric-literal.integer",
+      "path": "newQuery",
+      "sql": "SELECT 123"
+    },
+    {
+      "id": "syntax.numeric-literal.decimal",
+      "path": "newQuery",
+      "sql": "SELECT 12.5, .5, 5."
+    },
+    {
+      "id": "syntax.numeric-literal.exponent",
+      "path": "newQuery",
+      "sql": "SELECT 1e3, 2.5E-2"
+    },
+    {
+      "id": "syntax.numeric-literal.hex",
+      "path": "newQuery",
+      "sql": "SELECT 0x1F, 0X1f"
+    },
+    {
+      "id": "syntax.numeric-literal.digit-separator",
+      "path": "newQuery",
+      "sql": "SELECT 1_000_000, 0xFF_FF"
+    },
+    {
+      "id": "syntax.ordering-term.expr",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t ORDER BY a + 1"
+    },
+    {
+      "id": "syntax.ordering-term.asc",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t ORDER BY a ASC"
+    },
+    {
+      "id": "syntax.ordering-term.desc",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t ORDER BY a DESC"
+    },
+    {
+      "id": "syntax.ordering-term.collate",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t ORDER BY b COLLATE NOCASE"
+    },
+    {
+      "id": "syntax.ordering-term.nulls-first",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t ORDER BY a NULLS FIRST"
+    },
+    {
+      "id": "syntax.ordering-term.nulls-last",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t ORDER BY a DESC NULLS LAST"
+    },
+    {
+      "id": "syntax.over-clause.window-name",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER w FROM pq_t WINDOW w AS (ORDER BY id)"
+    },
+    {
+      "id": "syntax.over-clause.empty",
+      "path": "newQuery",
+      "sql": "SELECT count(*) OVER () FROM pq_t"
+    },
+    {
+      "id": "syntax.over-clause.base-window",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (w ROWS 1 PRECEDING) FROM pq_t WINDOW w AS (ORDER BY id)"
+    },
+    {
+      "id": "syntax.over-clause.partition-by",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (PARTITION BY b) FROM pq_t"
+    },
+    {
+      "id": "syntax.over-clause.order-by",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "syntax.over-clause.frame",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id ROWS 1 PRECEDING) FROM pq_t"
+    },
+    {
+      "id": "syntax.pragma-stmt.read",
+      "path": "newQuery",
+      "sql": "PRAGMA user_version"
+    },
+    {
+      "id": "syntax.pragma-stmt.schema-qualified",
+      "path": "newQuery",
+      "sql": "PRAGMA main.user_version"
+    },
+    {
+      "id": "syntax.pragma-stmt.assign",
+      "path": "newQuery",
+      "sql": "PRAGMA busy_timeout = 10000"
+    },
+    {
+      "id": "syntax.pragma-stmt.call",
+      "path": "newQuery",
+      "sql": "PRAGMA table_info(pq_t)"
+    },
+    {
+      "id": "syntax.pragma-value.signed-number",
+      "path": "newQuery",
+      "sql": "PRAGMA cache_size = -32000"
+    },
+    {
+      "id": "syntax.pragma-value.name",
+      "path": "newQuery",
+      "sql": "PRAGMA synchronous = NORMAL"
+    },
+    {
+      "id": "syntax.pragma-value.signed-literal",
+      "path": "newQuery",
+      "sql": "PRAGMA temp_store = 'MEMORY'"
+    },
+    {
+      "id": "syntax.qualified-table-name.schema",
+      "path": "newQuery",
+      "sql": "UPDATE main.pq_w SET b = b WHERE id = 1"
+    },
+    {
+      "id": "syntax.qualified-table-name.alias",
+      "path": "newQuery",
+      "sql": "UPDATE pq_w AS w SET b = w.b WHERE w.id = 1"
+    },
+    {
+      "id": "syntax.qualified-table-name.indexed-by",
+      "path": "newQuery",
+      "sql": "UPDATE pq_w INDEXED BY pq_w_a SET b = b WHERE a = 1"
+    },
+    {
+      "id": "syntax.qualified-table-name.not-indexed",
+      "path": "newQuery",
+      "sql": "DELETE FROM pq_w NOT INDEXED WHERE a = -1"
+    },
+    {
+      "id": "syntax.raise-function.ignore",
+      "path": "trigger",
+      "sql": "SELECT RAISE(IGNORE)"
+    },
+    {
+      "id": "syntax.raise-function.rollback",
+      "path": "trigger",
+      "sql": "SELECT RAISE(ROLLBACK, 'pq') WHERE NEW.v < 0"
+    },
+    {
+      "id": "syntax.raise-function.abort",
+      "path": "trigger",
+      "sql": "SELECT RAISE(ABORT, 'pq') WHERE NEW.v < 0"
+    },
+    {
+      "id": "syntax.raise-function.fail",
+      "path": "trigger",
+      "sql": "SELECT RAISE(FAIL, 'pq') WHERE NEW.v < 0"
+    },
+    {
+      "id": "syntax.raise-function.message-expr",
+      "path": "trigger",
+      "sql": "SELECT RAISE(ABORT, 'pq ' || NEW.v) WHERE NEW.v < 0"
+    },
+    {
+      "id": "syntax.recursive-cte.union-all",
+      "path": "newQuery",
+      "sql": "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 5) SELECT n FROM r"
+    },
+    {
+      "id": "syntax.recursive-cte.union",
+      "path": "newQuery",
+      "sql": "WITH RECURSIVE r (n) AS (SELECT 1 UNION SELECT n % 3 + 1 FROM r) SELECT n FROM r"
+    },
+    {
+      "id": "syntax.recursive-cte.order-limit",
+      "path": "newQuery",
+      "sql": "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r ORDER BY 1 LIMIT 5) SELECT n FROM r"
+    },
+    {
+      "id": "syntax.recursive-cte.multiple-recursive-selects",
+      "path": "newQuery",
+      "sql": "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3 UNION ALL SELECT n + 10 FROM r WHERE n < 2) SELECT n FROM r"
+    },
+    {
+      "id": "syntax.reindex-stmt.all",
+      "path": "newQuery",
+      "sql": "REINDEX"
+    },
+    {
+      "id": "syntax.reindex-stmt.collation",
+      "path": "newQuery",
+      "sql": "REINDEX NOCASE"
+    },
+    {
+      "id": "syntax.reindex-stmt.table-or-index",
+      "path": "newQuery",
+      "sql": "REINDEX main.pq_t"
+    },
+    {
+      "id": "syntax.reindex-stmt.expressions",
+      "path": "newQuery",
+      "sql": "REINDEX EXPRESSIONS"
+    },
+    {
+      "id": "syntax.release-stmt.release",
+      "path": "newQuery",
+      "sql": "RELEASE pq_sp",
+      "setup": [
+        "SAVEPOINT pq_sp"
+      ],
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.release-stmt.savepoint-keyword",
+      "path": "newQuery",
+      "sql": "RELEASE SAVEPOINT pq_sp",
+      "setup": [
+        "SAVEPOINT pq_sp"
+      ],
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.savepoint-stmt.savepoint",
+      "path": "newQuery",
+      "sql": "SAVEPOINT pq_sp",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.rollback-stmt.rollback",
+      "path": "newQuery",
+      "sql": "ROLLBACK",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.rollback-stmt.transaction-keyword",
+      "path": "newQuery",
+      "sql": "ROLLBACK TRANSACTION",
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.rollback-stmt.to-savepoint",
+      "path": "newQuery",
+      "sql": "ROLLBACK TO pq_sp",
+      "setup": [
+        "SAVEPOINT pq_sp"
+      ],
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.rollback-stmt.to-savepoint-keyword",
+      "path": "newQuery",
+      "sql": "ROLLBACK TRANSACTION TO SAVEPOINT pq_sp",
+      "setup": [
+        "SAVEPOINT pq_sp"
+      ],
+      "inTransaction": true
+    },
+    {
+      "id": "syntax.result-column.expr",
+      "path": "newQuery",
+      "sql": "SELECT a + 1 FROM pq_t"
+    },
+    {
+      "id": "syntax.result-column.alias",
+      "path": "newQuery",
+      "sql": "SELECT a AS x, b y FROM pq_t"
+    },
+    {
+      "id": "syntax.result-column.star",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t"
+    },
+    {
+      "id": "syntax.result-column.table-star",
+      "path": "newQuery",
+      "sql": "SELECT pq_t.*, pq_u.d FROM pq_t JOIN pq_u ON pq_u.t_id = pq_t.id"
+    },
+    {
+      "id": "syntax.returning-clause.expr",
+      "path": "newQuery",
+      "sql": "UPDATE pq_w SET b = b WHERE id = 1 RETURNING a + 1"
+    },
+    {
+      "id": "syntax.returning-clause.alias",
+      "path": "newQuery",
+      "sql": "UPDATE pq_w SET b = b WHERE id = 1 RETURNING a AS x"
+    },
+    {
+      "id": "syntax.returning-clause.star",
+      "path": "newQuery",
+      "sql": "UPDATE pq_w SET b = b WHERE id = 1 RETURNING *"
+    },
+    {
+      "id": "syntax.select-core.no-from",
+      "path": "newQuery",
+      "sql": "SELECT 1 + 1"
+    },
+    {
+      "id": "syntax.select-core.distinct",
+      "path": "newQuery",
+      "sql": "SELECT DISTINCT b FROM pq_t"
+    },
+    {
+      "id": "syntax.select-core.all",
+      "path": "newQuery",
+      "sql": "SELECT ALL b FROM pq_t"
+    },
+    {
+      "id": "syntax.select-core.from-table",
+      "path": "newQuery",
+      "sql": "SELECT a FROM pq_t"
+    },
+    {
+      "id": "syntax.select-core.from-multiple",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t, pq_u"
+    },
+    {
+      "id": "syntax.select-core.from-join",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t JOIN pq_u ON pq_u.t_id = pq_t.id"
+    },
+    {
+      "id": "syntax.select-core.where",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE a = 1"
+    },
+    {
+      "id": "syntax.select-core.group-by",
+      "path": "newQuery",
+      "sql": "SELECT b, count(*) FROM pq_t GROUP BY b"
+    },
+    {
+      "id": "syntax.select-core.group-by-expr",
+      "path": "newQuery",
+      "sql": "SELECT a % 2, count(*) FROM pq_t GROUP BY a % 2"
+    },
+    {
+      "id": "syntax.select-core.having",
+      "path": "newQuery",
+      "sql": "SELECT b, count(*) FROM pq_t GROUP BY b HAVING count(*) > 0"
+    },
+    {
+      "id": "syntax.select-core.having-without-group",
+      "path": "newQuery",
+      "sql": "SELECT count(*) FROM pq_t HAVING count(*) > 0"
+    },
+    {
+      "id": "syntax.select-core.window",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER w FROM pq_t WINDOW w AS (ORDER BY id)"
+    },
+    {
+      "id": "syntax.select-core.values",
+      "path": "newQuery",
+      "sql": "VALUES (1, 'a'), (2, 'b')"
+    },
+    {
+      "id": "syntax.select-stmt.with",
+      "path": "newQuery",
+      "sql": "WITH c AS (SELECT 1 AS x) SELECT x FROM c"
+    },
+    {
+      "id": "syntax.select-stmt.with-recursive",
+      "path": "newQuery",
+      "sql": "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT n FROM r"
+    },
+    {
+      "id": "syntax.select-stmt.compound",
+      "path": "newQuery",
+      "sql": "SELECT a FROM pq_t UNION SELECT t_id FROM pq_u"
+    },
+    {
+      "id": "syntax.select-stmt.order-by",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t ORDER BY b, a DESC"
+    },
+    {
+      "id": "syntax.select-stmt.limit",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t LIMIT 2"
+    },
+    {
+      "id": "syntax.select-stmt.limit-offset",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t LIMIT 2 OFFSET 1"
+    },
+    {
+      "id": "syntax.select-stmt.limit-comma",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t LIMIT 1, 2"
+    },
+    {
+      "id": "syntax.select-stmt.limit-expr",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t LIMIT (SELECT count(*) FROM pq_u) - 1 OFFSET abs(-1)"
+    },
+    {
+      "id": "syntax.signed-number.plus",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_sn_1 (a DEFAULT +5)"
+    },
+    {
+      "id": "syntax.signed-number.minus",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_sn_2 (a DEFAULT -5)"
+    },
+    {
+      "id": "syntax.simple-function-invocation.args",
+      "path": "newQuery",
+      "sql": "SELECT upper(b) FROM pq_t"
+    },
+    {
+      "id": "syntax.simple-function-invocation.star",
+      "path": "newQuery",
+      "sql": "SELECT count(*) FROM pq_t"
+    },
+    {
+      "id": "syntax.simple-function-invocation.no-args",
+      "path": "newQuery",
+      "sql": "SELECT changes()"
+    },
+    {
+      "id": "syntax.simple-select-stmt.with",
+      "path": "newQuery",
+      "sql": "WITH c AS (SELECT 1 AS x) SELECT x FROM c ORDER BY x LIMIT 1"
+    },
+    {
+      "id": "syntax.simple-select-stmt.order-limit",
+      "path": "newQuery",
+      "sql": "SELECT a FROM pq_t ORDER BY a LIMIT 1 OFFSET 1"
+    },
+    {
+      "id": "syntax.sql-stmt.explain",
+      "path": "newQuery",
+      "sql": "EXPLAIN SELECT * FROM pq_t"
+    },
+    {
+      "id": "syntax.sql-stmt.explain-query-plan",
+      "path": "newQuery",
+      "sql": "EXPLAIN QUERY PLAN SELECT * FROM pq_t WHERE a = 1"
+    },
+    {
+      "id": "syntax.sql-stmt-list.multiple",
+      "path": "newQuery",
+      "sql": "SELECT 1; SELECT 2"
+    },
+    {
+      "id": "syntax.sql-stmt-list.empty",
+      "path": "newQuery",
+      "sql": ";"
+    },
+    {
+      "id": "syntax.table-constraint.named",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_tc_1 (a, b, CONSTRAINT pq_tc_1_pk PRIMARY KEY (a))"
+    },
+    {
+      "id": "syntax.table-constraint.primary-key",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_tc_2 (a, b, PRIMARY KEY (a, b))"
+    },
+    {
+      "id": "syntax.table-constraint.primary-key-autoincrement",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_tc_3 (a INTEGER, PRIMARY KEY (a AUTOINCREMENT))"
+    },
+    {
+      "id": "syntax.table-constraint.primary-key-conflict",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_tc_4 (a, PRIMARY KEY (a) ON CONFLICT IGNORE)"
+    },
+    {
+      "id": "syntax.table-constraint.unique",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_tc_5 (a, b, UNIQUE (a, b))"
+    },
+    {
+      "id": "syntax.table-constraint.unique-conflict",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_tc_6 (a, UNIQUE (a) ON CONFLICT REPLACE)"
+    },
+    {
+      "id": "syntax.table-constraint.check",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_tc_7 (a, b, CHECK (a < b))"
+    },
+    {
+      "id": "syntax.table-constraint.foreign-key",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_tc_8 (a, FOREIGN KEY (a) REFERENCES pq_t (id))"
+    },
+    {
+      "id": "syntax.table-options.without-rowid",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_to_1 (a TEXT PRIMARY KEY) WITHOUT ROWID"
+    },
+    {
+      "id": "syntax.table-options.strict",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_to_2 (a INTEGER, b TEXT, c ANY) STRICT"
+    },
+    {
+      "id": "syntax.table-options.combined",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_to_3 (a TEXT PRIMARY KEY) WITHOUT ROWID, STRICT"
+    },
+    {
+      "id": "syntax.table-or-subquery.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t"
+    },
+    {
+      "id": "syntax.table-or-subquery.schema-table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM main.pq_t"
+    },
+    {
+      "id": "syntax.table-or-subquery.alias",
+      "path": "newQuery",
+      "sql": "SELECT x.a FROM pq_t AS x, pq_t y WHERE x.id = y.id"
+    },
+    {
+      "id": "syntax.table-or-subquery.indexed-by",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t INDEXED BY pq_t_a WHERE a = 1"
+    },
+    {
+      "id": "syntax.table-or-subquery.not-indexed",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t NOT INDEXED WHERE a = 1"
+    },
+    {
+      "id": "syntax.table-or-subquery.table-function",
+      "path": "newQuery",
+      "sql": "SELECT * FROM json_each('[1,2]')"
+    },
+    {
+      "id": "syntax.table-or-subquery.table-function-alias",
+      "path": "newQuery",
+      "sql": "SELECT j.value FROM json_each('[1,2]') AS j"
+    },
+    {
+      "id": "syntax.table-or-subquery.table-function-correlated",
+      "path": "newQuery",
+      "sql": "SELECT pq_json.rowid, e.value FROM pq_json, json_each(pq_json.j, '$.b') AS e"
+    },
+    {
+      "id": "syntax.table-or-subquery.subquery",
+      "path": "newQuery",
+      "sql": "SELECT * FROM (SELECT a FROM pq_t)"
+    },
+    {
+      "id": "syntax.table-or-subquery.subquery-alias",
+      "path": "newQuery",
+      "sql": "SELECT s.a FROM (SELECT a FROM pq_t) AS s"
+    },
+    {
+      "id": "syntax.table-or-subquery.parenthesized",
+      "path": "newQuery",
+      "sql": "SELECT * FROM (pq_t, pq_u)"
+    },
+    {
+      "id": "syntax.table-or-subquery.parenthesized-join",
+      "path": "newQuery",
+      "sql": "SELECT * FROM (pq_t JOIN pq_u ON pq_u.t_id = pq_t.id)"
+    },
+    {
+      "id": "syntax.type-name.name",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_ty_1 (a VARCHAR)"
+    },
+    {
+      "id": "syntax.type-name.multi-word",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_ty_2 (a UNSIGNED BIG INT, b DOUBLE PRECISION)"
+    },
+    {
+      "id": "syntax.type-name.one-number",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_ty_3 (a VARCHAR(255))"
+    },
+    {
+      "id": "syntax.type-name.two-numbers",
+      "path": "newQuery",
+      "sql": "CREATE TABLE pq_ty_4 (a DECIMAL(10, 5))"
+    },
+    {
+      "id": "syntax.type-name.cast",
+      "path": "newQuery",
+      "sql": "SELECT CAST('1' AS INTEGER), CAST(1 AS REAL), CAST(1 AS NUMERIC), CAST('a' AS BLOB)"
+    },
+    {
+      "id": "syntax.update-stmt.update",
+      "path": "newQuery",
+      "sql": "UPDATE pq_upd_1 SET a = 0",
+      "setup": [
+        "CREATE TABLE pq_upd_1 AS SELECT * FROM pq_t"
+      ]
+    },
+    {
+      "id": "syntax.update-stmt.where",
+      "path": "newQuery",
+      "sql": "UPDATE pq_w SET a = a WHERE id = 1"
+    },
+    {
+      "id": "syntax.update-stmt.expression",
+      "path": "newQuery",
+      "sql": "UPDATE pq_w SET a = a + 1, b = upper(b) WHERE id = 1"
+    },
+    {
+      "id": "syntax.update-stmt.row-value",
+      "path": "newQuery",
+      "sql": "UPDATE pq_w SET (a, b) = (SELECT a, b FROM pq_t WHERE id = 1) WHERE id = 1"
+    },
+    {
+      "id": "syntax.update-stmt.from",
+      "path": "newQuery",
+      "sql": "UPDATE pq_w SET b = pq_t.b FROM pq_t WHERE pq_t.id = pq_w.id"
+    },
+    {
+      "id": "syntax.update-stmt.from-join",
+      "path": "newQuery",
+      "sql": "UPDATE pq_w SET b = s.d FROM pq_t JOIN pq_u AS s ON s.t_id = pq_t.id WHERE pq_t.id = pq_w.id"
+    },
+    {
+      "id": "syntax.update-stmt.with",
+      "path": "newQuery",
+      "sql": "WITH s AS (SELECT 1 AS id) UPDATE pq_w SET a = a WHERE id IN (SELECT id FROM s)"
+    },
+    {
+      "id": "syntax.update-stmt.recursive",
+      "path": "newQuery",
+      "sql": "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 2) UPDATE pq_w SET a = a WHERE id IN r"
+    },
+    {
+      "id": "syntax.update-stmt.or-rollback",
+      "path": "newQuery",
+      "sql": "UPDATE OR ROLLBACK pq_up SET n = n WHERE k = 'a'"
+    },
+    {
+      "id": "syntax.update-stmt.or-abort",
+      "path": "newQuery",
+      "sql": "UPDATE OR ABORT pq_up SET n = n WHERE k = 'a'"
+    },
+    {
+      "id": "syntax.update-stmt.or-fail",
+      "path": "newQuery",
+      "sql": "UPDATE OR FAIL pq_up SET n = n WHERE k = 'a'"
+    },
+    {
+      "id": "syntax.update-stmt.or-ignore",
+      "path": "newQuery",
+      "sql": "UPDATE OR IGNORE pq_up SET n = n WHERE k = 'a'"
+    },
+    {
+      "id": "syntax.update-stmt.or-replace",
+      "path": "newQuery",
+      "sql": "UPDATE OR REPLACE pq_up SET n = n WHERE k = 'a'"
+    },
+    {
+      "id": "syntax.update-stmt.returning",
+      "path": "newQuery",
+      "sql": "UPDATE pq_w SET a = a WHERE id = 1 RETURNING id"
+    },
+    {
+      "id": "syntax.update-stmt-limited.order-by-limit",
+      "path": "newQuery",
+      "sql": "UPDATE pq_w SET a = a WHERE a > 100 ORDER BY a LIMIT 1"
+    },
+    {
+      "id": "syntax.update-stmt-limited.limit",
+      "path": "newQuery",
+      "sql": "UPDATE pq_w SET a = a WHERE a > 100 LIMIT 1"
+    },
+    {
+      "id": "syntax.update-stmt-limited.limit-offset",
+      "path": "newQuery",
+      "sql": "UPDATE pq_w SET a = a WHERE a > 100 LIMIT 1 OFFSET 1"
+    },
+    {
+      "id": "syntax.upsert-clause.do-nothing",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_up (k, n, m) VALUES ('a', 1, 1) ON CONFLICT DO NOTHING"
+    },
+    {
+      "id": "syntax.upsert-clause.target-do-nothing",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_up (k, n, m) VALUES ('a', 1, 1) ON CONFLICT (k) DO NOTHING"
+    },
+    {
+      "id": "syntax.upsert-clause.target-where",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_up (k, n, m) VALUES ('a', 1, 1) ON CONFLICT (k) WHERE k IS NOT NULL DO NOTHING"
+    },
+    {
+      "id": "syntax.upsert-clause.do-update",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_up (k, n, m) VALUES ('a', 7, 1) ON CONFLICT (k) DO UPDATE SET n = n + 1"
+    },
+    {
+      "id": "syntax.upsert-clause.do-update-where",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_up (k, n, m) VALUES ('a', 7, 1) ON CONFLICT (k) DO UPDATE SET n = excluded.n WHERE n < excluded.n"
+    },
+    {
+      "id": "syntax.upsert-clause.excluded",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_up (k, n, m) VALUES ('a', 8, 1) ON CONFLICT (k) DO UPDATE SET n = excluded.n"
+    },
+    {
+      "id": "syntax.upsert-clause.row-value-set",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_up (k, n, m) VALUES ('a', 9, 1) ON CONFLICT (k) DO UPDATE SET (n) = (excluded.n)"
+    },
+    {
+      "id": "syntax.upsert-clause.multiple-clauses",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_up (k, n, m) VALUES ('a', 10, 1) ON CONFLICT (m) DO NOTHING ON CONFLICT (k) DO UPDATE SET n = excluded.n"
+    },
+    {
+      "id": "syntax.upsert-clause.last-without-target",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_up (k, n, m) VALUES ('a', 11, 1) ON CONFLICT (k) DO UPDATE SET n = excluded.n ON CONFLICT DO NOTHING"
+    },
+    {
+      "id": "syntax.vacuum-stmt.vacuum",
+      "path": "newQuery",
+      "sql": "VACUUM"
+    },
+    {
+      "id": "syntax.vacuum-stmt.schema",
+      "path": "newQuery",
+      "sql": "VACUUM main"
+    },
+    {
+      "id": "syntax.vacuum-stmt.into",
+      "path": "newQuery",
+      "sql": "VACUUM INTO 'file:pq_vacuum_into?mode=memory'"
+    },
+    {
+      "id": "syntax.window-defn.partition-by",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER w FROM pq_t WINDOW w AS (PARTITION BY b)"
+    },
+    {
+      "id": "syntax.window-defn.order-by",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER w FROM pq_t WINDOW w AS (ORDER BY id)"
+    },
+    {
+      "id": "syntax.window-defn.frame",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER w FROM pq_t WINDOW w AS (ORDER BY id ROWS 1 PRECEDING)"
+    },
+    {
+      "id": "syntax.window-defn.base-window",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER w2 FROM pq_t WINDOW w1 AS (PARTITION BY b), w2 AS (w1 ORDER BY id)"
+    },
+    {
+      "id": "syntax.window-function-invocation.over-defn",
+      "path": "newQuery",
+      "sql": "SELECT row_number() OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "syntax.window-function-invocation.over-name",
+      "path": "newQuery",
+      "sql": "SELECT rank() OVER w FROM pq_t WINDOW w AS (ORDER BY a)"
+    },
+    {
+      "id": "syntax.window-function-invocation.star",
+      "path": "newQuery",
+      "sql": "SELECT count(*) OVER () FROM pq_t"
+    },
+    {
+      "id": "syntax.window-function-invocation.filter",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) FILTER (WHERE a > 1) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "syntax.with-clause.with",
+      "path": "newQuery",
+      "sql": "WITH c AS (SELECT 1 AS x) SELECT x FROM c"
+    },
+    {
+      "id": "syntax.with-clause.recursive",
+      "path": "newQuery",
+      "sql": "WITH RECURSIVE r (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT n FROM r"
+    },
+    {
+      "id": "syntax.with-clause.materialized",
+      "path": "newQuery",
+      "sql": "WITH c AS MATERIALIZED (SELECT 1 AS x) SELECT x FROM c"
+    },
+    {
+      "id": "syntax.with-clause.not-materialized",
+      "path": "newQuery",
+      "sql": "WITH c AS NOT MATERIALIZED (SELECT 1 AS x) SELECT x FROM c"
+    },
+    {
+      "id": "syntax.with-clause.multiple",
+      "path": "newQuery",
+      "sql": "WITH a1 AS (SELECT 1 AS x), a2 AS (SELECT 2 AS y) SELECT x, y FROM a1, a2"
+    },
+    {
+      "id": "fn.->/2",
+      "path": "newQuery",
+      "sql": "SELECT '{\"a\":1,\"b\":[1,2]}' -> '$.a'"
+    },
+    {
+      "id": "fn.->>/2",
+      "path": "newQuery",
+      "sql": "SELECT '{\"a\":1,\"b\":[1,2]}' ->> '$.a'"
+    },
+    {
+      "id": "fn.abs/1",
+      "path": "newQuery",
+      "sql": "SELECT abs(-1)"
+    },
+    {
+      "id": "fn.acos/1",
+      "path": "newQuery",
+      "sql": "SELECT acos(0.5)"
+    },
+    {
+      "id": "fn.acosh/1",
+      "path": "newQuery",
+      "sql": "SELECT acosh(2)"
+    },
+    {
+      "id": "fn.asin/1",
+      "path": "newQuery",
+      "sql": "SELECT asin(0.5)"
+    },
+    {
+      "id": "fn.asinh/1",
+      "path": "newQuery",
+      "sql": "SELECT asinh(1)"
+    },
+    {
+      "id": "fn.atan/1",
+      "path": "newQuery",
+      "sql": "SELECT atan(1)"
+    },
+    {
+      "id": "fn.atan2/2",
+      "path": "newQuery",
+      "sql": "SELECT atan2(1, 2)"
+    },
+    {
+      "id": "fn.atanh/1",
+      "path": "newQuery",
+      "sql": "SELECT atanh(0.5)"
+    },
+    {
+      "id": "fn.avg/1",
+      "path": "newQuery",
+      "sql": "SELECT avg(a) FROM pq_t"
+    },
+    {
+      "id": "fn.avg/1.window",
+      "path": "newQuery",
+      "sql": "SELECT avg(a) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.bm25/-1",
+      "path": "newQuery",
+      "sql": "SELECT bm25(pq_fts) FROM pq_fts WHERE pq_fts MATCH 'alpha'"
+    },
+    {
+      "id": "fn.ceil/1",
+      "path": "newQuery",
+      "sql": "SELECT ceil(1.2)"
+    },
+    {
+      "id": "fn.ceiling/1",
+      "path": "newQuery",
+      "sql": "SELECT ceiling(1.2)"
+    },
+    {
+      "id": "fn.changes/0",
+      "path": "newQuery",
+      "sql": "SELECT changes()"
+    },
+    {
+      "id": "fn.char/-1",
+      "path": "newQuery",
+      "sql": "SELECT char(72, 105)"
+    },
+    {
+      "id": "fn.coalesce/-4",
+      "path": "newQuery",
+      "sql": "SELECT coalesce(NULL, a, 0) FROM pq_t"
+    },
+    {
+      "id": "fn.concat/-3",
+      "path": "newQuery",
+      "sql": "SELECT concat('a', NULL, 1)"
+    },
+    {
+      "id": "fn.concat_ws/-4",
+      "path": "newQuery",
+      "sql": "SELECT concat_ws(',', 'a', NULL, 'b')"
+    },
+    {
+      "id": "fn.cos/1",
+      "path": "newQuery",
+      "sql": "SELECT cos(0)"
+    },
+    {
+      "id": "fn.cosh/1",
+      "path": "newQuery",
+      "sql": "SELECT cosh(0)"
+    },
+    {
+      "id": "fn.count/0",
+      "path": "newQuery",
+      "sql": "SELECT count(*) FROM pq_t"
+    },
+    {
+      "id": "fn.count/0.window",
+      "path": "newQuery",
+      "sql": "SELECT count(*) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.count/1",
+      "path": "newQuery",
+      "sql": "SELECT count(a) FROM pq_t"
+    },
+    {
+      "id": "fn.count/1.window",
+      "path": "newQuery",
+      "sql": "SELECT count(a) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.cume_dist/0",
+      "path": "newQuery",
+      "sql": "SELECT cume_dist() OVER (ORDER BY a) FROM pq_t"
+    },
+    {
+      "id": "fn.current_date/0",
+      "path": "newQuery",
+      "sql": "SELECT \"current_date\"() IS NOT NULL"
+    },
+    {
+      "id": "fn.current_time/0",
+      "path": "newQuery",
+      "sql": "SELECT \"current_time\"() IS NOT NULL"
+    },
+    {
+      "id": "fn.current_timestamp/0",
+      "path": "newQuery",
+      "sql": "SELECT \"current_timestamp\"() IS NOT NULL"
+    },
+    {
+      "id": "fn.date/-1",
+      "path": "newQuery",
+      "sql": "SELECT date('2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.datetime/-1",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.degrees/1",
+      "path": "newQuery",
+      "sql": "SELECT degrees(pi())"
+    },
+    {
+      "id": "fn.dense_rank/0",
+      "path": "newQuery",
+      "sql": "SELECT dense_rank() OVER (ORDER BY a) FROM pq_t"
+    },
+    {
+      "id": "fn.exp/1",
+      "path": "newQuery",
+      "sql": "SELECT exp(1)"
+    },
+    {
+      "id": "fn.first_value/1",
+      "path": "newQuery",
+      "sql": "SELECT first_value(a) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.floor/1",
+      "path": "newQuery",
+      "sql": "SELECT floor(1.7)"
+    },
+    {
+      "id": "fn.format/-1",
+      "path": "newQuery",
+      "sql": "SELECT format('%d-%s', 1, 'a')"
+    },
+    {
+      "id": "fn.fts5/1",
+      "path": "newQuery",
+      "sql": "SELECT fts5(NULL)"
+    },
+    {
+      "id": "fn.fts5_get_locale/-1",
+      "path": "newQuery",
+      "sql": "SELECT fts5_get_locale(pq_fts, 0) FROM pq_fts"
+    },
+    {
+      "id": "fn.fts5_insttoken/1",
+      "path": "newQuery",
+      "sql": "SELECT fts5_insttoken('alpha')"
+    },
+    {
+      "id": "fn.fts5_locale/2",
+      "path": "newQuery",
+      "sql": "SELECT fts5_locale('en', 'alpha')"
+    },
+    {
+      "id": "fn.fts5_source_id/0",
+      "path": "newQuery",
+      "sql": "SELECT fts5_source_id()"
+    },
+    {
+      "id": "fn.geopoly_area/1",
+      "path": "newQuery",
+      "sql": "SELECT geopoly_area('[[0,0],[1,0],[1,1],[0,1],[0,0]]')"
+    },
+    {
+      "id": "fn.geopoly_bbox/1",
+      "path": "newQuery",
+      "sql": "SELECT geopoly_bbox('[[0,0],[1,0],[1,1],[0,1],[0,0]]')"
+    },
+    {
+      "id": "fn.geopoly_blob/1",
+      "path": "newQuery",
+      "sql": "SELECT geopoly_blob('[[0,0],[1,0],[1,1],[0,1],[0,0]]')"
+    },
+    {
+      "id": "fn.geopoly_ccw/1",
+      "path": "newQuery",
+      "sql": "SELECT geopoly_ccw('[[0,0],[1,0],[1,1],[0,1],[0,0]]')"
+    },
+    {
+      "id": "fn.geopoly_contains_point/3",
+      "path": "newQuery",
+      "sql": "SELECT geopoly_contains_point('[[0,0],[1,0],[1,1],[0,1],[0,0]]', 0.5, 0.5)"
+    },
+    {
+      "id": "fn.geopoly_debug/1",
+      "path": "newQuery",
+      "sql": "SELECT geopoly_debug('[[0,0],[1,0],[1,1],[0,1],[0,0]]')"
+    },
+    {
+      "id": "fn.geopoly_group_bbox/1",
+      "path": "newQuery",
+      "sql": "SELECT geopoly_group_bbox(p) FROM (SELECT '[[0,0],[1,0],[1,1],[0,1],[0,0]]' AS p)"
+    },
+    {
+      "id": "fn.geopoly_json/1",
+      "path": "newQuery",
+      "sql": "SELECT geopoly_json('[[0,0],[1,0],[1,1],[0,1],[0,0]]')"
+    },
+    {
+      "id": "fn.geopoly_overlap/2",
+      "path": "newQuery",
+      "sql": "SELECT geopoly_overlap('[[0,0],[1,0],[1,1],[0,1],[0,0]]', '[[0,0],[1,0],[1,1],[0,1],[0,0]]')"
+    },
+    {
+      "id": "fn.geopoly_regular/4",
+      "path": "newQuery",
+      "sql": "SELECT geopoly_regular(0, 0, 1, 6)"
+    },
+    {
+      "id": "fn.geopoly_svg/-1",
+      "path": "newQuery",
+      "sql": "SELECT geopoly_svg('[[0,0],[1,0],[1,1],[0,1],[0,0]]')"
+    },
+    {
+      "id": "fn.geopoly_within/2",
+      "path": "newQuery",
+      "sql": "SELECT geopoly_within('[[0,0],[1,0],[1,1],[0,1],[0,0]]', '[[0,0],[1,0],[1,1],[0,1],[0,0]]')"
+    },
+    {
+      "id": "fn.geopoly_xform/7",
+      "path": "newQuery",
+      "sql": "SELECT geopoly_xform('[[0,0],[1,0],[1,1],[0,1],[0,0]]', 1, 0, 0, 1, 0, 0)"
+    },
+    {
+      "id": "fn.glob/2",
+      "path": "newQuery",
+      "sql": "SELECT glob('a*', 'abc')"
+    },
+    {
+      "id": "fn.group_concat/1",
+      "path": "newQuery",
+      "sql": "SELECT group_concat(b) FROM pq_t"
+    },
+    {
+      "id": "fn.group_concat/1.window",
+      "path": "newQuery",
+      "sql": "SELECT group_concat(b) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.group_concat/2",
+      "path": "newQuery",
+      "sql": "SELECT group_concat(b, ';') FROM pq_t"
+    },
+    {
+      "id": "fn.group_concat/2.window",
+      "path": "newQuery",
+      "sql": "SELECT group_concat(b, ';') OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.hex/1",
+      "path": "newQuery",
+      "sql": "SELECT hex('a')"
+    },
+    {
+      "id": "fn.highlight/-1",
+      "path": "newQuery",
+      "sql": "SELECT highlight(pq_fts, 0, '[', ']') FROM pq_fts WHERE pq_fts MATCH 'alpha'"
+    },
+    {
+      "id": "fn.if/-4",
+      "path": "newQuery",
+      "sql": "SELECT if(a > 1, 'y', 'n') FROM pq_t"
+    },
+    {
+      "id": "fn.ifnull/2",
+      "path": "newQuery",
+      "sql": "SELECT ifnull(a, 0) FROM pq_t"
+    },
+    {
+      "id": "fn.iif/-4",
+      "path": "newQuery",
+      "sql": "SELECT iif(a > 1, 'y', 'n') FROM pq_t"
+    },
+    {
+      "id": "fn.instr/2",
+      "path": "newQuery",
+      "sql": "SELECT instr('abc', 'b')"
+    },
+    {
+      "id": "fn.json/1",
+      "path": "newQuery",
+      "sql": "SELECT json('{\"a\":1,\"b\":[1,2]}')"
+    },
+    {
+      "id": "fn.json_array/-1",
+      "path": "newQuery",
+      "sql": "SELECT json_array(1, 'a', NULL)"
+    },
+    {
+      "id": "fn.json_array_insert/-1",
+      "path": "newQuery",
+      "sql": "SELECT json_array_insert('[1,2]', '$[1]', 9)"
+    },
+    {
+      "id": "fn.json_array_length/1",
+      "path": "newQuery",
+      "sql": "SELECT json_array_length('[1,2]')"
+    },
+    {
+      "id": "fn.json_array_length/2",
+      "path": "newQuery",
+      "sql": "SELECT json_array_length('{\"a\":1,\"b\":[1,2]}', '$.b')"
+    },
+    {
+      "id": "fn.json_each/1",
+      "path": "newQuery",
+      "sql": "SELECT * FROM json_each('[1,2]')"
+    },
+    {
+      "id": "fn.json_each/2",
+      "path": "newQuery",
+      "sql": "SELECT * FROM json_each('{\"a\":1,\"b\":[1,2]}', '$.b')"
+    },
+    {
+      "id": "fn.json_error_position/1",
+      "path": "newQuery",
+      "sql": "SELECT json_error_position('{')"
+    },
+    {
+      "id": "fn.json_extract/-1",
+      "path": "newQuery",
+      "sql": "SELECT json_extract('{\"a\":1,\"b\":[1,2]}', '$.a')"
+    },
+    {
+      "id": "fn.json_group_array/1",
+      "path": "newQuery",
+      "sql": "SELECT json_group_array(a) FROM pq_t"
+    },
+    {
+      "id": "fn.json_group_array/1.window",
+      "path": "newQuery",
+      "sql": "SELECT json_group_array(a) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.json_group_object/2",
+      "path": "newQuery",
+      "sql": "SELECT json_group_object(b, a) FROM pq_t"
+    },
+    {
+      "id": "fn.json_group_object/2.window",
+      "path": "newQuery",
+      "sql": "SELECT json_group_object(b, a) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.json_insert/-1",
+      "path": "newQuery",
+      "sql": "SELECT json_insert('{\"a\":1,\"b\":[1,2]}', '$.c', 3)"
+    },
+    {
+      "id": "fn.json_object/-1",
+      "path": "newQuery",
+      "sql": "SELECT json_object('a', 1, 'b', 'x')"
+    },
+    {
+      "id": "fn.json_patch/2",
+      "path": "newQuery",
+      "sql": "SELECT json_patch('{\"a\":1}', '{\"b\":2}')"
+    },
+    {
+      "id": "fn.json_pretty/1",
+      "path": "newQuery",
+      "sql": "SELECT json_pretty('{\"a\":1,\"b\":[1,2]}')"
+    },
+    {
+      "id": "fn.json_pretty/2",
+      "path": "newQuery",
+      "sql": "SELECT json_pretty('{\"a\":1,\"b\":[1,2]}', '  ')"
+    },
+    {
+      "id": "fn.json_quote/1",
+      "path": "newQuery",
+      "sql": "SELECT json_quote('a')"
+    },
+    {
+      "id": "fn.json_remove/-1",
+      "path": "newQuery",
+      "sql": "SELECT json_remove('{\"a\":1,\"b\":[1,2]}', '$.a')"
+    },
+    {
+      "id": "fn.json_replace/-1",
+      "path": "newQuery",
+      "sql": "SELECT json_replace('{\"a\":1,\"b\":[1,2]}', '$.a', 5)"
+    },
+    {
+      "id": "fn.json_set/-1",
+      "path": "newQuery",
+      "sql": "SELECT json_set('{\"a\":1,\"b\":[1,2]}', '$.a', 5)"
+    },
+    {
+      "id": "fn.json_tree/1",
+      "path": "newQuery",
+      "sql": "SELECT * FROM json_tree('{\"a\":1,\"b\":[1,2]}')"
+    },
+    {
+      "id": "fn.json_tree/2",
+      "path": "newQuery",
+      "sql": "SELECT * FROM json_tree('{\"a\":1,\"b\":[1,2]}', '$.b')"
+    },
+    {
+      "id": "fn.json_type/1",
+      "path": "newQuery",
+      "sql": "SELECT json_type('{\"a\":1,\"b\":[1,2]}')"
+    },
+    {
+      "id": "fn.json_type/2",
+      "path": "newQuery",
+      "sql": "SELECT json_type('{\"a\":1,\"b\":[1,2]}', '$.b')"
+    },
+    {
+      "id": "fn.json_valid/1",
+      "path": "newQuery",
+      "sql": "SELECT json_valid('{\"a\":1,\"b\":[1,2]}')"
+    },
+    {
+      "id": "fn.json_valid/2",
+      "path": "newQuery",
+      "sql": "SELECT json_valid('{\"a\":1,\"b\":[1,2]}', 6)"
+    },
+    {
+      "id": "fn.jsonb/1",
+      "path": "newQuery",
+      "sql": "SELECT jsonb('{\"a\":1,\"b\":[1,2]}')"
+    },
+    {
+      "id": "fn.jsonb_array/-1",
+      "path": "newQuery",
+      "sql": "SELECT jsonb_array(1, 2)"
+    },
+    {
+      "id": "fn.jsonb_array_insert/-1",
+      "path": "newQuery",
+      "sql": "SELECT jsonb_array_insert('[1,2]', '$[1]', 9)"
+    },
+    {
+      "id": "fn.jsonb_each/1",
+      "path": "newQuery",
+      "sql": "SELECT * FROM jsonb_each('[1,2]')"
+    },
+    {
+      "id": "fn.jsonb_each/2",
+      "path": "newQuery",
+      "sql": "SELECT * FROM jsonb_each('{\"a\":1,\"b\":[1,2]}', '$.b')"
+    },
+    {
+      "id": "fn.jsonb_extract/-1",
+      "path": "newQuery",
+      "sql": "SELECT jsonb_extract('{\"a\":1,\"b\":[1,2]}', '$.b')"
+    },
+    {
+      "id": "fn.jsonb_group_array/1",
+      "path": "newQuery",
+      "sql": "SELECT jsonb_group_array(a) FROM pq_t"
+    },
+    {
+      "id": "fn.jsonb_group_array/1.window",
+      "path": "newQuery",
+      "sql": "SELECT jsonb_group_array(a) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.jsonb_group_object/2",
+      "path": "newQuery",
+      "sql": "SELECT jsonb_group_object(b, a) FROM pq_t"
+    },
+    {
+      "id": "fn.jsonb_group_object/2.window",
+      "path": "newQuery",
+      "sql": "SELECT jsonb_group_object(b, a) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.jsonb_insert/-1",
+      "path": "newQuery",
+      "sql": "SELECT jsonb_insert('{\"a\":1,\"b\":[1,2]}', '$.c', 3)"
+    },
+    {
+      "id": "fn.jsonb_object/-1",
+      "path": "newQuery",
+      "sql": "SELECT jsonb_object('a', 1)"
+    },
+    {
+      "id": "fn.jsonb_patch/2",
+      "path": "newQuery",
+      "sql": "SELECT jsonb_patch('{\"a\":1}', '{\"b\":2}')"
+    },
+    {
+      "id": "fn.jsonb_remove/-1",
+      "path": "newQuery",
+      "sql": "SELECT jsonb_remove('{\"a\":1,\"b\":[1,2]}', '$.a')"
+    },
+    {
+      "id": "fn.jsonb_replace/-1",
+      "path": "newQuery",
+      "sql": "SELECT jsonb_replace('{\"a\":1,\"b\":[1,2]}', '$.a', 5)"
+    },
+    {
+      "id": "fn.jsonb_set/-1",
+      "path": "newQuery",
+      "sql": "SELECT jsonb_set('{\"a\":1,\"b\":[1,2]}', '$.a', 5)"
+    },
+    {
+      "id": "fn.jsonb_tree/1",
+      "path": "newQuery",
+      "sql": "SELECT * FROM jsonb_tree('{\"a\":1,\"b\":[1,2]}')"
+    },
+    {
+      "id": "fn.jsonb_tree/2",
+      "path": "newQuery",
+      "sql": "SELECT * FROM jsonb_tree('{\"a\":1,\"b\":[1,2]}', '$.b')"
+    },
+    {
+      "id": "fn.julianday/-1",
+      "path": "newQuery",
+      "sql": "SELECT julianday('2024-01-02')"
+    },
+    {
+      "id": "fn.lag/1",
+      "path": "newQuery",
+      "sql": "SELECT lag(a) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.lag/2",
+      "path": "newQuery",
+      "sql": "SELECT lag(a, 2) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.lag/3",
+      "path": "newQuery",
+      "sql": "SELECT lag(a, 1, 0) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.last_insert_rowid/0",
+      "path": "newQuery",
+      "sql": "SELECT last_insert_rowid()"
+    },
+    {
+      "id": "fn.last_value/1",
+      "path": "newQuery",
+      "sql": "SELECT last_value(a) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.lead/1",
+      "path": "newQuery",
+      "sql": "SELECT lead(a) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.lead/2",
+      "path": "newQuery",
+      "sql": "SELECT lead(a, 2) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.lead/3",
+      "path": "newQuery",
+      "sql": "SELECT lead(a, 1, 0) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.length/1",
+      "path": "newQuery",
+      "sql": "SELECT length(b) FROM pq_t"
+    },
+    {
+      "id": "fn.like/2",
+      "path": "newQuery",
+      "sql": "SELECT like('a%', 'abc')"
+    },
+    {
+      "id": "fn.like/3",
+      "path": "newQuery",
+      "sql": "SELECT like('a!%', 'a%', '!')"
+    },
+    {
+      "id": "fn.likelihood/2",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE likelihood(a = 1, 0.25)"
+    },
+    {
+      "id": "fn.likely/1",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE likely(a = 1)"
+    },
+    {
+      "id": "fn.ln/1",
+      "path": "newQuery",
+      "sql": "SELECT ln(2)"
+    },
+    {
+      "id": "fn.load_extension/1",
+      "path": "newQuery",
+      "sql": "SELECT load_extension('pq_missing_extension')"
+    },
+    {
+      "id": "fn.load_extension/2",
+      "path": "newQuery",
+      "sql": "SELECT load_extension('pq_missing_extension', 'pq_entry')"
+    },
+    {
+      "id": "fn.log/1",
+      "path": "newQuery",
+      "sql": "SELECT log(100)"
+    },
+    {
+      "id": "fn.log/2",
+      "path": "newQuery",
+      "sql": "SELECT log(2, 8)"
+    },
+    {
+      "id": "fn.log10/1",
+      "path": "newQuery",
+      "sql": "SELECT log10(100)"
+    },
+    {
+      "id": "fn.log2/1",
+      "path": "newQuery",
+      "sql": "SELECT log2(8)"
+    },
+    {
+      "id": "fn.lower/1",
+      "path": "newQuery",
+      "sql": "SELECT lower('ABC')"
+    },
+    {
+      "id": "fn.ltrim/1",
+      "path": "newQuery",
+      "sql": "SELECT ltrim('  a')"
+    },
+    {
+      "id": "fn.ltrim/2",
+      "path": "newQuery",
+      "sql": "SELECT ltrim('xxa', 'x')"
+    },
+    {
+      "id": "fn.match/2",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_fts WHERE match('alpha', pq_fts)"
+    },
+    {
+      "id": "fn.max/-3",
+      "path": "newQuery",
+      "sql": "SELECT max(1, 2, 3)"
+    },
+    {
+      "id": "fn.max/1",
+      "path": "newQuery",
+      "sql": "SELECT max(a) FROM pq_t"
+    },
+    {
+      "id": "fn.max/1.window",
+      "path": "newQuery",
+      "sql": "SELECT max(a) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.median/1",
+      "path": "newQuery",
+      "sql": "SELECT median(a) FROM pq_t"
+    },
+    {
+      "id": "fn.min/-3",
+      "path": "newQuery",
+      "sql": "SELECT min(1, 2, 3)"
+    },
+    {
+      "id": "fn.min/1",
+      "path": "newQuery",
+      "sql": "SELECT min(a) FROM pq_t"
+    },
+    {
+      "id": "fn.min/1.window",
+      "path": "newQuery",
+      "sql": "SELECT min(a) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.mod/2",
+      "path": "newQuery",
+      "sql": "SELECT mod(7, 3)"
+    },
+    {
+      "id": "fn.nth_value/2",
+      "path": "newQuery",
+      "sql": "SELECT nth_value(a, 2) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.ntile/1",
+      "path": "newQuery",
+      "sql": "SELECT ntile(2) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.nullif/2",
+      "path": "newQuery",
+      "sql": "SELECT nullif(a, 1) FROM pq_t"
+    },
+    {
+      "id": "fn.octet_length/1",
+      "path": "newQuery",
+      "sql": "SELECT octet_length('abc')"
+    },
+    {
+      "id": "fn.percent_rank/0",
+      "path": "newQuery",
+      "sql": "SELECT percent_rank() OVER (ORDER BY a) FROM pq_t"
+    },
+    {
+      "id": "fn.percentile/2",
+      "path": "newQuery",
+      "sql": "SELECT percentile(a, 50) FROM pq_t"
+    },
+    {
+      "id": "fn.percentile_cont/2",
+      "path": "newQuery",
+      "sql": "SELECT percentile_cont(a, 0.5) FROM pq_t"
+    },
+    {
+      "id": "fn.percentile_disc/2",
+      "path": "newQuery",
+      "sql": "SELECT percentile_disc(a, 0.5) FROM pq_t"
+    },
+    {
+      "id": "fn.pi/0",
+      "path": "newQuery",
+      "sql": "SELECT pi()"
+    },
+    {
+      "id": "fn.pow/2",
+      "path": "newQuery",
+      "sql": "SELECT pow(2, 3)"
+    },
+    {
+      "id": "fn.power/2",
+      "path": "newQuery",
+      "sql": "SELECT power(2, 3)"
+    },
+    {
+      "id": "fn.printf/-1",
+      "path": "newQuery",
+      "sql": "SELECT printf('%d', 1)"
+    },
+    {
+      "id": "fn.quote/1",
+      "path": "newQuery",
+      "sql": "SELECT quote('it''s')"
+    },
+    {
+      "id": "fn.radians/1",
+      "path": "newQuery",
+      "sql": "SELECT radians(180)"
+    },
+    {
+      "id": "fn.random/0",
+      "path": "newQuery",
+      "sql": "SELECT random() IS NOT NULL"
+    },
+    {
+      "id": "fn.randomblob/1",
+      "path": "newQuery",
+      "sql": "SELECT length(randomblob(4))"
+    },
+    {
+      "id": "fn.rank/0",
+      "path": "newQuery",
+      "sql": "SELECT rank() OVER (ORDER BY a) FROM pq_t"
+    },
+    {
+      "id": "fn.regexp/2",
+      "path": "newQuery",
+      "sql": "SELECT regexp('x', 'x')"
+    },
+    {
+      "id": "fn.replace/3",
+      "path": "newQuery",
+      "sql": "SELECT replace('abc', 'b', 'x')"
+    },
+    {
+      "id": "fn.round/1",
+      "path": "newQuery",
+      "sql": "SELECT round(1.5)"
+    },
+    {
+      "id": "fn.round/2",
+      "path": "newQuery",
+      "sql": "SELECT round(1.234, 2)"
+    },
+    {
+      "id": "fn.row_number/0",
+      "path": "newQuery",
+      "sql": "SELECT row_number() OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.rtreecheck/-1",
+      "path": "newQuery",
+      "sql": "SELECT rtreecheck('pq_rtree')"
+    },
+    {
+      "id": "fn.rtreedepth/1",
+      "path": "newQuery",
+      "sql": "SELECT rtreedepth(data) FROM pq_rtree_node WHERE nodeno = 1"
+    },
+    {
+      "id": "fn.rtreenode/2",
+      "path": "newQuery",
+      "sql": "SELECT rtreenode(2, data) FROM pq_rtree_node WHERE nodeno = 1"
+    },
+    {
+      "id": "fn.rtrim/1",
+      "path": "newQuery",
+      "sql": "SELECT rtrim('a  ')"
+    },
+    {
+      "id": "fn.rtrim/2",
+      "path": "newQuery",
+      "sql": "SELECT rtrim('axx', 'x')"
+    },
+    {
+      "id": "fn.sign/1",
+      "path": "newQuery",
+      "sql": "SELECT sign(-3)"
+    },
+    {
+      "id": "fn.sin/1",
+      "path": "newQuery",
+      "sql": "SELECT sin(0)"
+    },
+    {
+      "id": "fn.sinh/1",
+      "path": "newQuery",
+      "sql": "SELECT sinh(0)"
+    },
+    {
+      "id": "fn.snippet/-1",
+      "path": "newQuery",
+      "sql": "SELECT snippet(pq_fts, 0, '[', ']', '...', 4) FROM pq_fts WHERE pq_fts MATCH 'alpha'"
+    },
+    {
+      "id": "fn.soundex/1",
+      "path": "newQuery",
+      "sql": "SELECT soundex('Robert')"
+    },
+    {
+      "id": "fn.sqlite_compileoption_get/1",
+      "path": "newQuery",
+      "sql": "SELECT sqlite_compileoption_get(0)"
+    },
+    {
+      "id": "fn.sqlite_compileoption_used/1",
+      "path": "newQuery",
+      "sql": "SELECT sqlite_compileoption_used('ENABLE_FTS5')"
+    },
+    {
+      "id": "fn.sqlite_log/2",
+      "path": "newQuery",
+      "sql": "SELECT sqlite_log(0, 'pq probe')"
+    },
+    {
+      "id": "fn.sqlite_offset/1",
+      "path": "newQuery",
+      "sql": "SELECT sqlite_offset(a) FROM pq_t"
+    },
+    {
+      "id": "fn.sqlite_source_id/0",
+      "path": "newQuery",
+      "sql": "SELECT sqlite_source_id()"
+    },
+    {
+      "id": "fn.sqlite_version/0",
+      "path": "newQuery",
+      "sql": "SELECT sqlite_version()"
+    },
+    {
+      "id": "fn.sqrt/1",
+      "path": "newQuery",
+      "sql": "SELECT sqrt(4)"
+    },
+    {
+      "id": "fn.strftime/-1",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%Y', '2024-01-02')"
+    },
+    {
+      "id": "fn.string_agg/2",
+      "path": "newQuery",
+      "sql": "SELECT string_agg(b, ',') FROM pq_t"
+    },
+    {
+      "id": "fn.string_agg/2.window",
+      "path": "newQuery",
+      "sql": "SELECT string_agg(b, ',') OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.substr/2",
+      "path": "newQuery",
+      "sql": "SELECT substr('abc', 2)"
+    },
+    {
+      "id": "fn.substr/3",
+      "path": "newQuery",
+      "sql": "SELECT substr('abc', 2, 1)"
+    },
+    {
+      "id": "fn.substring/2",
+      "path": "newQuery",
+      "sql": "SELECT substring('abc', 2)"
+    },
+    {
+      "id": "fn.substring/3",
+      "path": "newQuery",
+      "sql": "SELECT substring('abc', 2, 1)"
+    },
+    {
+      "id": "fn.subtype/1",
+      "path": "newQuery",
+      "sql": "SELECT subtype(json('1'))"
+    },
+    {
+      "id": "fn.sum/1",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) FROM pq_t"
+    },
+    {
+      "id": "fn.sum/1.window",
+      "path": "newQuery",
+      "sql": "SELECT sum(a) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.tan/1",
+      "path": "newQuery",
+      "sql": "SELECT tan(0)"
+    },
+    {
+      "id": "fn.tanh/1",
+      "path": "newQuery",
+      "sql": "SELECT tanh(0)"
+    },
+    {
+      "id": "fn.time/-1",
+      "path": "newQuery",
+      "sql": "SELECT time('2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.timediff/2",
+      "path": "newQuery",
+      "sql": "SELECT timediff('2024-03-01', '2024-01-01')"
+    },
+    {
+      "id": "fn.total/1",
+      "path": "newQuery",
+      "sql": "SELECT total(a) FROM pq_t"
+    },
+    {
+      "id": "fn.total/1.window",
+      "path": "newQuery",
+      "sql": "SELECT total(a) OVER (ORDER BY id) FROM pq_t"
+    },
+    {
+      "id": "fn.total_changes/0",
+      "path": "newQuery",
+      "sql": "SELECT total_changes()"
+    },
+    {
+      "id": "fn.trim/1",
+      "path": "newQuery",
+      "sql": "SELECT trim('  a  ')"
+    },
+    {
+      "id": "fn.trim/2",
+      "path": "newQuery",
+      "sql": "SELECT trim('xax', 'x')"
+    },
+    {
+      "id": "fn.trunc/1",
+      "path": "newQuery",
+      "sql": "SELECT trunc(1.7)"
+    },
+    {
+      "id": "fn.typeof/1",
+      "path": "newQuery",
+      "sql": "SELECT typeof(a) FROM pq_t"
+    },
+    {
+      "id": "fn.unhex/1",
+      "path": "newQuery",
+      "sql": "SELECT unhex('4142')"
+    },
+    {
+      "id": "fn.unhex/2",
+      "path": "newQuery",
+      "sql": "SELECT unhex('41-42', '-')"
+    },
+    {
+      "id": "fn.unicode/1",
+      "path": "newQuery",
+      "sql": "SELECT unicode('A')"
+    },
+    {
+      "id": "fn.unistr/1",
+      "path": "newQuery",
+      "sql": "SELECT unistr('\\u0041')"
+    },
+    {
+      "id": "fn.unistr_quote/1",
+      "path": "newQuery",
+      "sql": "SELECT unistr_quote('a''b')"
+    },
+    {
+      "id": "fn.unixepoch/-1",
+      "path": "newQuery",
+      "sql": "SELECT unixepoch('2024-01-02')"
+    },
+    {
+      "id": "fn.unlikely/1",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_t WHERE unlikely(a = 1)"
+    },
+    {
+      "id": "fn.upper/1",
+      "path": "newQuery",
+      "sql": "SELECT upper('abc')"
+    },
+    {
+      "id": "fn.zeroblob/1",
+      "path": "newQuery",
+      "sql": "SELECT length(zeroblob(4))"
+    },
+    {
+      "id": "fn.iif/-4.two-arg",
+      "path": "newQuery",
+      "sql": "SELECT iif(a > 1, 'y') FROM pq_t"
+    },
+    {
+      "id": "fn.iif/-4.multi-arg",
+      "path": "newQuery",
+      "sql": "SELECT iif(a = 1, 'one', a = 2, 'two', 'other') FROM pq_t"
+    },
+    {
+      "id": "fn.if/-4.two-arg",
+      "path": "newQuery",
+      "sql": "SELECT if(a > 1, 'y') FROM pq_t"
+    },
+    {
+      "id": "fn.if/-4.multi-arg",
+      "path": "newQuery",
+      "sql": "SELECT if(a = 1, 'one', a = 2, 'two', 'other') FROM pq_t"
+    },
+    {
+      "id": "fn.json_extract/-1.multi-path",
+      "path": "newQuery",
+      "sql": "SELECT json_extract('{\"a\":1,\"b\":[1,2]}', '$.a', '$.b')"
+    },
+    {
+      "id": "fn.jsonb_extract/-1.multi-path",
+      "path": "newQuery",
+      "sql": "SELECT jsonb_extract('{\"a\":1,\"b\":[1,2]}', '$.a', '$.b')"
+    },
+    {
+      "id": "fn.->/2.label",
+      "path": "newQuery",
+      "sql": "SELECT '{\"a\":1,\"b\":[1,2]}' -> 'a'"
+    },
+    {
+      "id": "fn.->/2.index",
+      "path": "newQuery",
+      "sql": "SELECT '[1,2]' -> 1"
+    },
+    {
+      "id": "fn.->>/2.label",
+      "path": "newQuery",
+      "sql": "SELECT '{\"a\":1,\"b\":[1,2]}' ->> 'a'"
+    },
+    {
+      "id": "fn.->>/2.index",
+      "path": "newQuery",
+      "sql": "SELECT '[1,2]' ->> 1"
+    },
+    {
+      "id": "fn.json_valid/2.flags-1",
+      "path": "newQuery",
+      "sql": "SELECT json_valid('{\"a\":1,\"b\":[1,2]}', 1)"
+    },
+    {
+      "id": "fn.json_valid/2.flags-2",
+      "path": "newQuery",
+      "sql": "SELECT json_valid('{\"a\":1,\"b\":[1,2]}', 2)"
+    },
+    {
+      "id": "fn.json_valid/2.flags-4",
+      "path": "newQuery",
+      "sql": "SELECT json_valid('{\"a\":1,\"b\":[1,2]}', 4)"
+    },
+    {
+      "id": "fn.json_valid/2.flags-8",
+      "path": "newQuery",
+      "sql": "SELECT json_valid('{\"a\":1,\"b\":[1,2]}', 8)"
+    },
+    {
+      "id": "fn.json_remove/-1.no-path",
+      "path": "newQuery",
+      "sql": "SELECT json_remove('{\"a\":1,\"b\":[1,2]}')"
+    },
+    {
+      "id": "fn.jsonb_remove/-1.no-path",
+      "path": "newQuery",
+      "sql": "SELECT jsonb_remove('{\"a\":1,\"b\":[1,2]}')"
+    },
+    {
+      "id": "fn.json_object/-1.empty",
+      "path": "newQuery",
+      "sql": "SELECT json_object()"
+    },
+    {
+      "id": "fn.json_array/-1.empty",
+      "path": "newQuery",
+      "sql": "SELECT json_array()"
+    },
+    {
+      "id": "fn.date/-1.no-args",
+      "path": "newQuery",
+      "sql": "SELECT date() IS NOT NULL"
+    },
+    {
+      "id": "fn.time/-1.no-args",
+      "path": "newQuery",
+      "sql": "SELECT time() IS NOT NULL"
+    },
+    {
+      "id": "fn.datetime/-1.no-args",
+      "path": "newQuery",
+      "sql": "SELECT datetime() IS NOT NULL"
+    },
+    {
+      "id": "fn.julianday/-1.no-args",
+      "path": "newQuery",
+      "sql": "SELECT julianday() IS NOT NULL"
+    },
+    {
+      "id": "fn.unixepoch/-1.no-args",
+      "path": "newQuery",
+      "sql": "SELECT unixepoch() IS NOT NULL"
+    },
+    {
+      "id": "fn.datetime/-1.tv-date",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02') IS NOT NULL"
+    },
+    {
+      "id": "fn.datetime/-1.tv-date-hm",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04') IS NOT NULL"
+    },
+    {
+      "id": "fn.datetime/-1.tv-date-hms",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05') IS NOT NULL"
+    },
+    {
+      "id": "fn.datetime/-1.tv-date-hms-frac",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05.678') IS NOT NULL"
+    },
+    {
+      "id": "fn.datetime/-1.tv-t-hm",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02T03:04') IS NOT NULL"
+    },
+    {
+      "id": "fn.datetime/-1.tv-t-hms",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02T03:04:05') IS NOT NULL"
+    },
+    {
+      "id": "fn.datetime/-1.tv-t-hms-frac",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02T03:04:05.678') IS NOT NULL"
+    },
+    {
+      "id": "fn.datetime/-1.tv-hm",
+      "path": "newQuery",
+      "sql": "SELECT datetime('03:04') IS NOT NULL"
+    },
+    {
+      "id": "fn.datetime/-1.tv-hms",
+      "path": "newQuery",
+      "sql": "SELECT datetime('03:04:05') IS NOT NULL"
+    },
+    {
+      "id": "fn.datetime/-1.tv-hms-frac",
+      "path": "newQuery",
+      "sql": "SELECT datetime('03:04:05.678') IS NOT NULL"
+    },
+    {
+      "id": "fn.datetime/-1.tv-now",
+      "path": "newQuery",
+      "sql": "SELECT datetime('now') IS NOT NULL"
+    },
+    {
+      "id": "fn.datetime/-1.tv-number",
+      "path": "newQuery",
+      "sql": "SELECT datetime(2460311.5) IS NOT NULL"
+    },
+    {
+      "id": "fn.datetime/-1.tv-timezone",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05-04:00') IS NOT NULL"
+    },
+    {
+      "id": "fn.datetime/-1.mod-days",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', '+1 days')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-hours",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', '+1 hours')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-minutes",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', '+1 minutes')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-seconds",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', '+1.5 seconds')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-months",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', '+1 months')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-years",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', '+1 years')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-shift-hm",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', '+01:30')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-shift-hms",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', '+01:30:15')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-shift-hms-frac",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', '+01:30:15.500')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-shift-date",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', '+0001-02-03')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-shift-date-hm",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', '+0001-02-03 04:05')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-shift-date-hms",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', '+0001-02-03 04:05:06')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-shift-date-hms-frac",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', '+0001-02-03 04:05:06.789')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-ceiling",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', '+1 months', 'ceiling')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-floor",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', '+1 months', 'floor')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-start-of-month",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', 'start of month')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-start-of-year",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', 'start of year')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-start-of-day",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', 'start of day')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-end-of-month",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', 'end of month')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-end-of-year",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', 'end of year')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-end-of-day",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', 'end of day')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-weekday",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', 'weekday 0')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-weekday-negative",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', 'weekday -1')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-unixepoch",
+      "path": "newQuery",
+      "sql": "SELECT datetime(1704164645, 'unixepoch')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-julianday",
+      "path": "newQuery",
+      "sql": "SELECT datetime(2460311.5, 'julianday')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-auto",
+      "path": "newQuery",
+      "sql": "SELECT datetime(1704164645, 'auto')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-localtime",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', 'localtime')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-utc",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', 'utc')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-subsec",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', 'subsec')"
+    },
+    {
+      "id": "fn.datetime/-1.mod-subsecond",
+      "path": "newQuery",
+      "sql": "SELECT datetime('2024-01-02 03:04:05', 'subsecond')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-d",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%d', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-e",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%e', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-f",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%f', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-upper-f",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%F', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-upper-g",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%G', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-g",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%g', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-upper-h",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%H', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-upper-i",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%I', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-j",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%j', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-upper-j",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%J', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-k",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%k', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-l",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%l', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-m",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%m', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-upper-m",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%M', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-p",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%p', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-upper-p",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%P', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-upper-r",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%R', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-s",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%s', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-upper-s",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%S', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-upper-t",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%T', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-upper-u",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%U', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-u",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%u', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-upper-v",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%V', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-w",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%w', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-upper-w",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%W', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-upper-y",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%Y', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.strftime/-1.fmt-percent",
+      "path": "newQuery",
+      "sql": "SELECT strftime('%%', '2024-01-02 03:04:05')"
+    },
+    {
+      "id": "fn.format/-1.conv-d",
+      "path": "newQuery",
+      "sql": "SELECT format('%d', 1)"
+    },
+    {
+      "id": "fn.format/-1.conv-i",
+      "path": "newQuery",
+      "sql": "SELECT format('%i', 1)"
+    },
+    {
+      "id": "fn.format/-1.conv-u",
+      "path": "newQuery",
+      "sql": "SELECT format('%u', 1)"
+    },
+    {
+      "id": "fn.format/-1.conv-f",
+      "path": "newQuery",
+      "sql": "SELECT format('%f', 1.5)"
+    },
+    {
+      "id": "fn.format/-1.conv-e",
+      "path": "newQuery",
+      "sql": "SELECT format('%e', 1.5)"
+    },
+    {
+      "id": "fn.format/-1.conv-upper-e",
+      "path": "newQuery",
+      "sql": "SELECT format('%E', 1.5)"
+    },
+    {
+      "id": "fn.format/-1.conv-g",
+      "path": "newQuery",
+      "sql": "SELECT format('%g', 1.5)"
+    },
+    {
+      "id": "fn.format/-1.conv-upper-g",
+      "path": "newQuery",
+      "sql": "SELECT format('%G', 1.5)"
+    },
+    {
+      "id": "fn.format/-1.conv-x",
+      "path": "newQuery",
+      "sql": "SELECT format('%x', 255)"
+    },
+    {
+      "id": "fn.format/-1.conv-upper-x",
+      "path": "newQuery",
+      "sql": "SELECT format('%X', 255)"
+    },
+    {
+      "id": "fn.format/-1.conv-o",
+      "path": "newQuery",
+      "sql": "SELECT format('%o', 8)"
+    },
+    {
+      "id": "fn.format/-1.conv-s",
+      "path": "newQuery",
+      "sql": "SELECT format('%s', 'a')"
+    },
+    {
+      "id": "fn.format/-1.conv-z",
+      "path": "newQuery",
+      "sql": "SELECT format('%z', 'a')"
+    },
+    {
+      "id": "fn.format/-1.conv-c",
+      "path": "newQuery",
+      "sql": "SELECT format('%c', 'abc')"
+    },
+    {
+      "id": "fn.format/-1.conv-p",
+      "path": "newQuery",
+      "sql": "SELECT format('%p', 255)"
+    },
+    {
+      "id": "fn.format/-1.conv-n",
+      "path": "newQuery",
+      "sql": "SELECT format('%n', NULL)"
+    },
+    {
+      "id": "fn.format/-1.conv-q",
+      "path": "newQuery",
+      "sql": "SELECT format('%q', 'it''s')"
+    },
+    {
+      "id": "fn.format/-1.conv-upper-q",
+      "path": "newQuery",
+      "sql": "SELECT format('%Q', 'it''s')"
+    },
+    {
+      "id": "fn.format/-1.conv-w",
+      "path": "newQuery",
+      "sql": "SELECT format('%w', 'a\"b')"
+    },
+    {
+      "id": "fn.format/-1.conv-j",
+      "path": "newQuery",
+      "sql": "SELECT format('%j', 'a\"b')"
+    },
+    {
+      "id": "fn.format/-1.conv-upper-j",
+      "path": "newQuery",
+      "sql": "SELECT format('%J', 'a\"b')"
+    },
+    {
+      "id": "fn.format/-1.conv-percent",
+      "path": "newQuery",
+      "sql": "SELECT format('%%')"
+    },
+    {
+      "id": "fn.format/-1.flag-minus",
+      "path": "newQuery",
+      "sql": "SELECT format('%-5d|', 1)"
+    },
+    {
+      "id": "fn.format/-1.flag-plus",
+      "path": "newQuery",
+      "sql": "SELECT format('%+d', 1)"
+    },
+    {
+      "id": "fn.format/-1.flag-space",
+      "path": "newQuery",
+      "sql": "SELECT format('% d', 1)"
+    },
+    {
+      "id": "fn.format/-1.flag-zero",
+      "path": "newQuery",
+      "sql": "SELECT format('%05d', 1)"
+    },
+    {
+      "id": "fn.format/-1.flag-hash",
+      "path": "newQuery",
+      "sql": "SELECT format('%#x', 255)"
+    },
+    {
+      "id": "fn.format/-1.flag-comma",
+      "path": "newQuery",
+      "sql": "SELECT format('%,d', 1234567)"
+    },
+    {
+      "id": "fn.format/-1.flag-bang",
+      "path": "newQuery",
+      "sql": "SELECT format('%!.3f', 1.5)"
+    },
+    {
+      "id": "fn.format/-1.width",
+      "path": "newQuery",
+      "sql": "SELECT format('%5s', 'a')"
+    },
+    {
+      "id": "fn.format/-1.width-star",
+      "path": "newQuery",
+      "sql": "SELECT format('%*d', 5, 1)"
+    },
+    {
+      "id": "fn.format/-1.precision",
+      "path": "newQuery",
+      "sql": "SELECT format('%.2f', 1.234)"
+    },
+    {
+      "id": "fn.format/-1.precision-star",
+      "path": "newQuery",
+      "sql": "SELECT format('%.*f', 2, 1.234)"
+    },
+    {
+      "id": "fn.format/-1.length",
+      "path": "newQuery",
+      "sql": "SELECT format('%lld', 1)"
+    },
+    {
+      "id": "pragma.analysis_limit.read",
+      "path": "newQuery",
+      "sql": "PRAGMA analysis_limit"
+    },
+    {
+      "id": "pragma.analysis_limit.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_analysis_limit"
+    },
+    {
+      "id": "pragma.analysis_limit.set",
+      "path": "newQuery",
+      "sql": "PRAGMA analysis_limit = 0"
+    },
+    {
+      "id": "pragma.application_id.read",
+      "path": "newQuery",
+      "sql": "PRAGMA application_id"
+    },
+    {
+      "id": "pragma.application_id.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_application_id"
+    },
+    {
+      "id": "pragma.application_id.set",
+      "path": "newQuery",
+      "sql": "PRAGMA application_id = 0"
+    },
+    {
+      "id": "pragma.auto_vacuum.read",
+      "path": "newQuery",
+      "sql": "PRAGMA auto_vacuum"
+    },
+    {
+      "id": "pragma.auto_vacuum.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_auto_vacuum"
+    },
+    {
+      "id": "pragma.auto_vacuum.set",
+      "path": "newQuery",
+      "sql": "PRAGMA auto_vacuum = NONE"
+    },
+    {
+      "id": "pragma.automatic_index.read",
+      "path": "newQuery",
+      "sql": "PRAGMA automatic_index"
+    },
+    {
+      "id": "pragma.automatic_index.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_automatic_index"
+    },
+    {
+      "id": "pragma.automatic_index.set",
+      "path": "newQuery",
+      "sql": "PRAGMA automatic_index = 1"
+    },
+    {
+      "id": "pragma.busy_timeout.read",
+      "path": "newQuery",
+      "sql": "PRAGMA busy_timeout"
+    },
+    {
+      "id": "pragma.busy_timeout.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_busy_timeout"
+    },
+    {
+      "id": "pragma.busy_timeout.set",
+      "path": "newQuery",
+      "sql": "PRAGMA busy_timeout = 10000"
+    },
+    {
+      "id": "pragma.cache_size.read",
+      "path": "newQuery",
+      "sql": "PRAGMA cache_size"
+    },
+    {
+      "id": "pragma.cache_size.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_cache_size"
+    },
+    {
+      "id": "pragma.cache_size.set",
+      "path": "newQuery",
+      "sql": "PRAGMA cache_size = -32000"
+    },
+    {
+      "id": "pragma.cache_spill.read",
+      "path": "newQuery",
+      "sql": "PRAGMA cache_spill"
+    },
+    {
+      "id": "pragma.cache_spill.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_cache_spill"
+    },
+    {
+      "id": "pragma.cache_spill.set",
+      "path": "newQuery",
+      "sql": "PRAGMA cache_spill = 1"
+    },
+    {
+      "id": "pragma.case_sensitive_like.set",
+      "path": "newQuery",
+      "sql": "PRAGMA case_sensitive_like = 0"
+    },
+    {
+      "id": "pragma.cell_size_check.read",
+      "path": "newQuery",
+      "sql": "PRAGMA cell_size_check"
+    },
+    {
+      "id": "pragma.cell_size_check.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_cell_size_check"
+    },
+    {
+      "id": "pragma.cell_size_check.set",
+      "path": "newQuery",
+      "sql": "PRAGMA cell_size_check = 0"
+    },
+    {
+      "id": "pragma.checkpoint_fullfsync.read",
+      "path": "newQuery",
+      "sql": "PRAGMA checkpoint_fullfsync"
+    },
+    {
+      "id": "pragma.checkpoint_fullfsync.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_checkpoint_fullfsync"
+    },
+    {
+      "id": "pragma.checkpoint_fullfsync.set",
+      "path": "newQuery",
+      "sql": "PRAGMA checkpoint_fullfsync = 0"
+    },
+    {
+      "id": "pragma.collation_list.read",
+      "path": "newQuery",
+      "sql": "PRAGMA collation_list"
+    },
+    {
+      "id": "pragma.collation_list.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_collation_list"
+    },
+    {
+      "id": "pragma.compile_options.read",
+      "path": "newQuery",
+      "sql": "PRAGMA compile_options"
+    },
+    {
+      "id": "pragma.compile_options.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_compile_options"
+    },
+    {
+      "id": "pragma.count_changes.read",
+      "path": "newQuery",
+      "sql": "PRAGMA count_changes"
+    },
+    {
+      "id": "pragma.count_changes.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_count_changes"
+    },
+    {
+      "id": "pragma.count_changes.set",
+      "path": "newQuery",
+      "sql": "PRAGMA count_changes = 0"
+    },
+    {
+      "id": "pragma.data_store_directory.read",
+      "path": "newQuery",
+      "sql": "PRAGMA data_store_directory"
+    },
+    {
+      "id": "pragma.data_store_directory.set",
+      "path": "newQuery",
+      "sql": "PRAGMA data_store_directory = ''"
+    },
+    {
+      "id": "pragma.data_version.read",
+      "path": "newQuery",
+      "sql": "PRAGMA data_version"
+    },
+    {
+      "id": "pragma.data_version.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_data_version"
+    },
+    {
+      "id": "pragma.database_list.read",
+      "path": "newQuery",
+      "sql": "PRAGMA database_list"
+    },
+    {
+      "id": "pragma.database_list.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_database_list"
+    },
+    {
+      "id": "pragma.default_cache_size.read",
+      "path": "newQuery",
+      "sql": "PRAGMA default_cache_size"
+    },
+    {
+      "id": "pragma.default_cache_size.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_default_cache_size"
+    },
+    {
+      "id": "pragma.default_cache_size.set",
+      "path": "newQuery",
+      "sql": "PRAGMA default_cache_size = 2000"
+    },
+    {
+      "id": "pragma.defer_foreign_keys.read",
+      "path": "newQuery",
+      "sql": "PRAGMA defer_foreign_keys"
+    },
+    {
+      "id": "pragma.defer_foreign_keys.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_defer_foreign_keys"
+    },
+    {
+      "id": "pragma.defer_foreign_keys.set",
+      "path": "newQuery",
+      "sql": "PRAGMA defer_foreign_keys = 0"
+    },
+    {
+      "id": "pragma.empty_result_callbacks.read",
+      "path": "newQuery",
+      "sql": "PRAGMA empty_result_callbacks"
+    },
+    {
+      "id": "pragma.empty_result_callbacks.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_empty_result_callbacks"
+    },
+    {
+      "id": "pragma.empty_result_callbacks.set",
+      "path": "newQuery",
+      "sql": "PRAGMA empty_result_callbacks = 0"
+    },
+    {
+      "id": "pragma.encoding.read",
+      "path": "newQuery",
+      "sql": "PRAGMA encoding"
+    },
+    {
+      "id": "pragma.encoding.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_encoding"
+    },
+    {
+      "id": "pragma.encoding.set",
+      "path": "newQuery",
+      "sql": "PRAGMA encoding = 'UTF-8'"
+    },
+    {
+      "id": "pragma.foreign_key_check.read",
+      "path": "newQuery",
+      "sql": "PRAGMA foreign_key_check"
+    },
+    {
+      "id": "pragma.foreign_key_check.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_foreign_key_check"
+    },
+    {
+      "id": "pragma.foreign_key_list.read",
+      "path": "newQuery",
+      "sql": "PRAGMA foreign_key_list(pq_fk_child)"
+    },
+    {
+      "id": "pragma.foreign_key_list.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_foreign_key_list('pq_fk_child')"
+    },
+    {
+      "id": "pragma.foreign_keys.read",
+      "path": "newQuery",
+      "sql": "PRAGMA foreign_keys"
+    },
+    {
+      "id": "pragma.foreign_keys.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_foreign_keys"
+    },
+    {
+      "id": "pragma.foreign_keys.set",
+      "path": "newQuery",
+      "sql": "PRAGMA foreign_keys = ON"
+    },
+    {
+      "id": "pragma.freelist_count.read",
+      "path": "newQuery",
+      "sql": "PRAGMA freelist_count"
+    },
+    {
+      "id": "pragma.freelist_count.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_freelist_count"
+    },
+    {
+      "id": "pragma.full_column_names.read",
+      "path": "newQuery",
+      "sql": "PRAGMA full_column_names"
+    },
+    {
+      "id": "pragma.full_column_names.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_full_column_names"
+    },
+    {
+      "id": "pragma.full_column_names.set",
+      "path": "newQuery",
+      "sql": "PRAGMA full_column_names = 0"
+    },
+    {
+      "id": "pragma.fullfsync.read",
+      "path": "newQuery",
+      "sql": "PRAGMA fullfsync"
+    },
+    {
+      "id": "pragma.fullfsync.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_fullfsync"
+    },
+    {
+      "id": "pragma.fullfsync.set",
+      "path": "newQuery",
+      "sql": "PRAGMA fullfsync = 0"
+    },
+    {
+      "id": "pragma.function_list.read",
+      "path": "newQuery",
+      "sql": "PRAGMA function_list"
+    },
+    {
+      "id": "pragma.function_list.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_function_list"
+    },
+    {
+      "id": "pragma.hard_heap_limit.read",
+      "path": "newQuery",
+      "sql": "PRAGMA hard_heap_limit"
+    },
+    {
+      "id": "pragma.hard_heap_limit.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_hard_heap_limit"
+    },
+    {
+      "id": "pragma.hard_heap_limit.set",
+      "path": "newQuery",
+      "sql": "PRAGMA hard_heap_limit = 0"
+    },
+    {
+      "id": "pragma.ignore_check_constraints.set",
+      "path": "newQuery",
+      "sql": "PRAGMA ignore_check_constraints = 0"
+    },
+    {
+      "id": "pragma.ignore_check_constraints.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_ignore_check_constraints"
+    },
+    {
+      "id": "pragma.incremental_vacuum.read",
+      "path": "newQuery",
+      "sql": "PRAGMA incremental_vacuum(1)"
+    },
+    {
+      "id": "pragma.index_info.read",
+      "path": "newQuery",
+      "sql": "PRAGMA index_info(pq_t_a)"
+    },
+    {
+      "id": "pragma.index_info.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_index_info('pq_t_a')"
+    },
+    {
+      "id": "pragma.index_list.read",
+      "path": "newQuery",
+      "sql": "PRAGMA index_list(pq_t)"
+    },
+    {
+      "id": "pragma.index_list.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_index_list('pq_t')"
+    },
+    {
+      "id": "pragma.index_xinfo.read",
+      "path": "newQuery",
+      "sql": "PRAGMA index_xinfo(pq_t_a)"
+    },
+    {
+      "id": "pragma.index_xinfo.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_index_xinfo('pq_t_a')"
+    },
+    {
+      "id": "pragma.integrity_check.read",
+      "path": "newQuery",
+      "sql": "PRAGMA integrity_check"
+    },
+    {
+      "id": "pragma.integrity_check.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_integrity_check"
+    },
+    {
+      "id": "pragma.journal_mode.read",
+      "path": "newQuery",
+      "sql": "PRAGMA journal_mode"
+    },
+    {
+      "id": "pragma.journal_mode.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_journal_mode"
+    },
+    {
+      "id": "pragma.journal_mode.set",
+      "path": "newQuery",
+      "sql": "PRAGMA journal_mode = WAL"
+    },
+    {
+      "id": "pragma.journal_size_limit.read",
+      "path": "newQuery",
+      "sql": "PRAGMA journal_size_limit"
+    },
+    {
+      "id": "pragma.journal_size_limit.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_journal_size_limit"
+    },
+    {
+      "id": "pragma.journal_size_limit.set",
+      "path": "newQuery",
+      "sql": "PRAGMA journal_size_limit = 200000000"
+    },
+    {
+      "id": "pragma.legacy_alter_table.read",
+      "path": "newQuery",
+      "sql": "PRAGMA legacy_alter_table"
+    },
+    {
+      "id": "pragma.legacy_alter_table.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_legacy_alter_table"
+    },
+    {
+      "id": "pragma.legacy_alter_table.set",
+      "path": "newQuery",
+      "sql": "PRAGMA legacy_alter_table = 0"
+    },
+    {
+      "id": "pragma.legacy_file_format.read",
+      "path": "newQuery",
+      "sql": "PRAGMA legacy_file_format"
+    },
+    {
+      "id": "pragma.legacy_file_format.set",
+      "path": "newQuery",
+      "sql": "PRAGMA legacy_file_format = 0"
+    },
+    {
+      "id": "pragma.lock_proxy_file.read",
+      "path": "newQuery",
+      "sql": "PRAGMA lock_proxy_file"
+    },
+    {
+      "id": "pragma.locking_mode.read",
+      "path": "newQuery",
+      "sql": "PRAGMA locking_mode"
+    },
+    {
+      "id": "pragma.locking_mode.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_locking_mode"
+    },
+    {
+      "id": "pragma.locking_mode.set",
+      "path": "newQuery",
+      "sql": "PRAGMA locking_mode = NORMAL"
+    },
+    {
+      "id": "pragma.max_page_count.read",
+      "path": "newQuery",
+      "sql": "PRAGMA max_page_count"
+    },
+    {
+      "id": "pragma.max_page_count.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_max_page_count"
+    },
+    {
+      "id": "pragma.max_page_count.set",
+      "path": "newQuery",
+      "sql": "PRAGMA max_page_count = 4294967294"
+    },
+    {
+      "id": "pragma.mmap_size.read",
+      "path": "newQuery",
+      "sql": "PRAGMA mmap_size"
+    },
+    {
+      "id": "pragma.mmap_size.set",
+      "path": "newQuery",
+      "sql": "PRAGMA mmap_size = 0"
+    },
+    {
+      "id": "pragma.module_list.read",
+      "path": "newQuery",
+      "sql": "PRAGMA module_list"
+    },
+    {
+      "id": "pragma.module_list.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_module_list"
+    },
+    {
+      "id": "pragma.optimize.read",
+      "path": "newQuery",
+      "sql": "PRAGMA optimize"
+    },
+    {
+      "id": "pragma.optimize.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_optimize"
+    },
+    {
+      "id": "pragma.optimize.set",
+      "path": "newQuery",
+      "sql": "PRAGMA optimize = 0x10002"
+    },
+    {
+      "id": "pragma.page_count.read",
+      "path": "newQuery",
+      "sql": "PRAGMA page_count"
+    },
+    {
+      "id": "pragma.page_count.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_page_count"
+    },
+    {
+      "id": "pragma.page_size.read",
+      "path": "newQuery",
+      "sql": "PRAGMA page_size"
+    },
+    {
+      "id": "pragma.page_size.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_page_size"
+    },
+    {
+      "id": "pragma.page_size.set",
+      "path": "newQuery",
+      "sql": "PRAGMA page_size = 4096"
+    },
+    {
+      "id": "pragma.parser_trace.set",
+      "path": "newQuery",
+      "sql": "PRAGMA parser_trace = 0"
+    },
+    {
+      "id": "pragma.pragma_list.read",
+      "path": "newQuery",
+      "sql": "PRAGMA pragma_list"
+    },
+    {
+      "id": "pragma.pragma_list.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_pragma_list"
+    },
+    {
+      "id": "pragma.query_only.read",
+      "path": "newQuery",
+      "sql": "PRAGMA query_only"
+    },
+    {
+      "id": "pragma.query_only.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_query_only"
+    },
+    {
+      "id": "pragma.query_only.set",
+      "path": "newQuery",
+      "sql": "PRAGMA query_only = 0"
+    },
+    {
+      "id": "pragma.quick_check.read",
+      "path": "newQuery",
+      "sql": "PRAGMA quick_check"
+    },
+    {
+      "id": "pragma.quick_check.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_quick_check"
+    },
+    {
+      "id": "pragma.read_uncommitted.read",
+      "path": "newQuery",
+      "sql": "PRAGMA read_uncommitted"
+    },
+    {
+      "id": "pragma.read_uncommitted.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_read_uncommitted"
+    },
+    {
+      "id": "pragma.read_uncommitted.set",
+      "path": "newQuery",
+      "sql": "PRAGMA read_uncommitted = 0"
+    },
+    {
+      "id": "pragma.recursive_triggers.read",
+      "path": "newQuery",
+      "sql": "PRAGMA recursive_triggers"
+    },
+    {
+      "id": "pragma.recursive_triggers.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_recursive_triggers"
+    },
+    {
+      "id": "pragma.recursive_triggers.set",
+      "path": "newQuery",
+      "sql": "PRAGMA recursive_triggers = 1"
+    },
+    {
+      "id": "pragma.reverse_unordered_selects.read",
+      "path": "newQuery",
+      "sql": "PRAGMA reverse_unordered_selects"
+    },
+    {
+      "id": "pragma.reverse_unordered_selects.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_reverse_unordered_selects"
+    },
+    {
+      "id": "pragma.reverse_unordered_selects.set",
+      "path": "newQuery",
+      "sql": "PRAGMA reverse_unordered_selects = 0"
+    },
+    {
+      "id": "pragma.schema_version.read",
+      "path": "newQuery",
+      "sql": "PRAGMA schema_version"
+    },
+    {
+      "id": "pragma.schema_version.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_schema_version"
+    },
+    {
+      "id": "pragma.secure_delete.read",
+      "path": "newQuery",
+      "sql": "PRAGMA secure_delete"
+    },
+    {
+      "id": "pragma.secure_delete.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_secure_delete"
+    },
+    {
+      "id": "pragma.secure_delete.set",
+      "path": "newQuery",
+      "sql": "PRAGMA secure_delete = 0"
+    },
+    {
+      "id": "pragma.short_column_names.read",
+      "path": "newQuery",
+      "sql": "PRAGMA short_column_names"
+    },
+    {
+      "id": "pragma.short_column_names.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_short_column_names"
+    },
+    {
+      "id": "pragma.short_column_names.set",
+      "path": "newQuery",
+      "sql": "PRAGMA short_column_names = 1"
+    },
+    {
+      "id": "pragma.shrink_memory.read",
+      "path": "newQuery",
+      "sql": "PRAGMA shrink_memory"
+    },
+    {
+      "id": "pragma.soft_heap_limit.read",
+      "path": "newQuery",
+      "sql": "PRAGMA soft_heap_limit"
+    },
+    {
+      "id": "pragma.soft_heap_limit.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_soft_heap_limit"
+    },
+    {
+      "id": "pragma.soft_heap_limit.set",
+      "path": "newQuery",
+      "sql": "PRAGMA soft_heap_limit = 0"
+    },
+    {
+      "id": "pragma.stats.read",
+      "path": "newQuery",
+      "sql": "PRAGMA stats"
+    },
+    {
+      "id": "pragma.synchronous.read",
+      "path": "newQuery",
+      "sql": "PRAGMA synchronous"
+    },
+    {
+      "id": "pragma.synchronous.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_synchronous"
+    },
+    {
+      "id": "pragma.synchronous.set",
+      "path": "newQuery",
+      "sql": "PRAGMA synchronous = NORMAL"
+    },
+    {
+      "id": "pragma.table_info.read",
+      "path": "newQuery",
+      "sql": "PRAGMA table_info(pq_t)"
+    },
+    {
+      "id": "pragma.table_info.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_table_info('pq_t')"
+    },
+    {
+      "id": "pragma.table_list.read",
+      "path": "newQuery",
+      "sql": "PRAGMA table_list"
+    },
+    {
+      "id": "pragma.table_list.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_table_list"
+    },
+    {
+      "id": "pragma.table_xinfo.read",
+      "path": "newQuery",
+      "sql": "PRAGMA table_xinfo(pq_t)"
+    },
+    {
+      "id": "pragma.table_xinfo.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_table_xinfo('pq_t')"
+    },
+    {
+      "id": "pragma.temp_store.read",
+      "path": "newQuery",
+      "sql": "PRAGMA temp_store"
+    },
+    {
+      "id": "pragma.temp_store.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_temp_store"
+    },
+    {
+      "id": "pragma.temp_store.set",
+      "path": "newQuery",
+      "sql": "PRAGMA temp_store = MEMORY"
+    },
+    {
+      "id": "pragma.temp_store_directory.read",
+      "path": "newQuery",
+      "sql": "PRAGMA temp_store_directory"
+    },
+    {
+      "id": "pragma.temp_store_directory.set",
+      "path": "newQuery",
+      "sql": "PRAGMA temp_store_directory = ''"
+    },
+    {
+      "id": "pragma.threads.read",
+      "path": "newQuery",
+      "sql": "PRAGMA threads"
+    },
+    {
+      "id": "pragma.threads.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_threads"
+    },
+    {
+      "id": "pragma.threads.set",
+      "path": "newQuery",
+      "sql": "PRAGMA threads = 0"
+    },
+    {
+      "id": "pragma.trusted_schema.read",
+      "path": "newQuery",
+      "sql": "PRAGMA trusted_schema"
+    },
+    {
+      "id": "pragma.trusted_schema.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_trusted_schema"
+    },
+    {
+      "id": "pragma.trusted_schema.set",
+      "path": "newQuery",
+      "sql": "PRAGMA trusted_schema = 1"
+    },
+    {
+      "id": "pragma.user_version.read",
+      "path": "newQuery",
+      "sql": "PRAGMA user_version"
+    },
+    {
+      "id": "pragma.user_version.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_user_version"
+    },
+    {
+      "id": "pragma.user_version.set",
+      "path": "newQuery",
+      "sql": "PRAGMA user_version = 0"
+    },
+    {
+      "id": "pragma.vdbe_addoptrace.set",
+      "path": "newQuery",
+      "sql": "PRAGMA vdbe_addoptrace = 0"
+    },
+    {
+      "id": "pragma.vdbe_debug.set",
+      "path": "newQuery",
+      "sql": "PRAGMA vdbe_debug = 0"
+    },
+    {
+      "id": "pragma.vdbe_listing.set",
+      "path": "newQuery",
+      "sql": "PRAGMA vdbe_listing = 0"
+    },
+    {
+      "id": "pragma.vdbe_trace.set",
+      "path": "newQuery",
+      "sql": "PRAGMA vdbe_trace = 0"
+    },
+    {
+      "id": "pragma.wal_autocheckpoint.read",
+      "path": "newQuery",
+      "sql": "PRAGMA wal_autocheckpoint"
+    },
+    {
+      "id": "pragma.wal_autocheckpoint.set",
+      "path": "newQuery",
+      "sql": "PRAGMA wal_autocheckpoint = 1000"
+    },
+    {
+      "id": "pragma.wal_checkpoint.read",
+      "path": "newQuery",
+      "sql": "PRAGMA wal_checkpoint(PASSIVE)"
+    },
+    {
+      "id": "pragma.writable_schema.set",
+      "path": "newQuery",
+      "sql": "PRAGMA writable_schema = 0"
+    },
+    {
+      "id": "pragma.writable_schema.table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_writable_schema"
+    },
+    {
+      "id": "module.fts5",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts5 USING fts5(title, body)"
+    },
+    {
+      "id": "module.fts5.unindexed",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts5_unindexed USING fts5(title, id UNINDEXED)"
+    },
+    {
+      "id": "module.fts5.prefix",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts5_prefix USING fts5(title, prefix = '2 3')"
+    },
+    {
+      "id": "module.fts5.tokenize-unicode61",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts5_u61 USING fts5(title, tokenize = 'unicode61 remove_diacritics 2')"
+    },
+    {
+      "id": "module.fts5.tokenize-ascii",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts5_ascii USING fts5(title, tokenize = 'ascii')"
+    },
+    {
+      "id": "module.fts5.tokenize-porter",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts5_porter USING fts5(title, tokenize = 'porter unicode61')"
+    },
+    {
+      "id": "module.fts5.tokenize-trigram",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts5_trigram USING fts5(title, tokenize = 'trigram case_sensitive 0')"
+    },
+    {
+      "id": "module.fts5.content-external",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts5_ext USING fts5(b, content = 'pq_t', content_rowid = 'id')"
+    },
+    {
+      "id": "module.fts5.contentless",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts5_cl USING fts5(title, content = '')"
+    },
+    {
+      "id": "module.fts5.contentless-delete",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts5_cld USING fts5(title, content = '', contentless_delete = 1)"
+    },
+    {
+      "id": "module.fts5.contentless-unindexed",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts5_clu USING fts5(title, id UNINDEXED, content = '', contentless_unindexed = 1)"
+    },
+    {
+      "id": "module.fts5.columnsize",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts5_cs USING fts5(title, columnsize = 0)"
+    },
+    {
+      "id": "module.fts5.detail",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts5_detail USING fts5(title, detail = column)"
+    },
+    {
+      "id": "module.fts5.tokendata",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts5_td USING fts5(title, tokendata = 1)"
+    },
+    {
+      "id": "module.fts5.locale",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts5_loc USING fts5(title, locale = 1)"
+    },
+    {
+      "id": "module.fts5.insert",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_fts (title) VALUES ('epsilon zeta')"
+    },
+    {
+      "id": "module.fts5.match-table",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_fts WHERE pq_fts MATCH 'alpha'"
+    },
+    {
+      "id": "module.fts5.match-column",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_fts WHERE title MATCH 'alpha'"
+    },
+    {
+      "id": "module.fts5.equals-query",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_fts WHERE pq_fts = 'alpha'"
+    },
+    {
+      "id": "module.fts5.table-function-query",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_fts('alpha')"
+    },
+    {
+      "id": "module.fts5.query-phrase",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_fts WHERE pq_fts MATCH '\"alpha beta\"'"
+    },
+    {
+      "id": "module.fts5.query-prefix",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_fts WHERE pq_fts MATCH 'alp*'"
+    },
+    {
+      "id": "module.fts5.query-initial-token",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_fts WHERE pq_fts MATCH '^alpha'"
+    },
+    {
+      "id": "module.fts5.query-near",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_fts WHERE pq_fts MATCH 'NEAR(alpha beta, 2)'"
+    },
+    {
+      "id": "module.fts5.query-column-filter",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_fts WHERE pq_fts MATCH 'title : alpha'"
+    },
+    {
+      "id": "module.fts5.query-boolean",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_fts WHERE pq_fts MATCH 'alpha OR gamma NOT delta'"
+    },
+    {
+      "id": "module.fts5.rank-order",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_fts WHERE pq_fts MATCH 'alpha' ORDER BY rank"
+    },
+    {
+      "id": "module.fts5.aux-bm25",
+      "path": "newQuery",
+      "sql": "SELECT bm25(pq_fts, 1.0) FROM pq_fts WHERE pq_fts MATCH 'alpha'"
+    },
+    {
+      "id": "module.fts5.aux-highlight",
+      "path": "newQuery",
+      "sql": "SELECT highlight(pq_fts, 0, '<b>', '</b>') FROM pq_fts WHERE pq_fts MATCH 'alpha'"
+    },
+    {
+      "id": "module.fts5.aux-snippet",
+      "path": "newQuery",
+      "sql": "SELECT snippet(pq_fts, -1, '<b>', '</b>', '...', 8) FROM pq_fts WHERE pq_fts MATCH 'alpha'"
+    },
+    {
+      "id": "module.fts5.cmd-optimize",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_fts (pq_fts) VALUES ('optimize')"
+    },
+    {
+      "id": "module.fts5.cmd-merge",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_fts (pq_fts, rank) VALUES ('merge', 10)"
+    },
+    {
+      "id": "module.fts5.cmd-rebuild",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_m_fts5_ext (pq_m_fts5_ext) VALUES ('rebuild')",
+      "setup": [
+        "CREATE VIRTUAL TABLE IF NOT EXISTS pq_m_fts5_ext USING fts5(b, content = 'pq_t', content_rowid = 'id')"
+      ]
+    },
+    {
+      "id": "module.fts5.cmd-delete-all",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_m_fts5_da (pq_m_fts5_da) VALUES ('delete-all')",
+      "setup": [
+        "CREATE VIRTUAL TABLE pq_m_fts5_da USING fts5(b, content = '')"
+      ]
+    },
+    {
+      "id": "module.fts5.cmd-delete",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_m_fts5_del (pq_m_fts5_del, rowid, b) VALUES ('delete', 1, 'x')",
+      "setup": [
+        "CREATE VIRTUAL TABLE pq_m_fts5_del USING fts5(b, content = '')",
+        "INSERT INTO pq_m_fts5_del (rowid, b) VALUES (1, 'x')"
+      ]
+    },
+    {
+      "id": "module.fts5.cmd-integrity-check",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_fts (pq_fts) VALUES ('integrity-check')"
+    },
+    {
+      "id": "module.fts5.cfg-automerge",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_fts (pq_fts, rank) VALUES ('automerge', 8)"
+    },
+    {
+      "id": "module.fts5.cfg-crisismerge",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_fts (pq_fts, rank) VALUES ('crisismerge', 16)"
+    },
+    {
+      "id": "module.fts5.cfg-usermerge",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_fts (pq_fts, rank) VALUES ('usermerge', 4)"
+    },
+    {
+      "id": "module.fts5.cfg-pgsz",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_fts (pq_fts, rank) VALUES ('pgsz', 4050)"
+    },
+    {
+      "id": "module.fts5.cfg-rank",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_fts (pq_fts, rank) VALUES ('rank', 'bm25(10.0)')"
+    },
+    {
+      "id": "module.fts5.cfg-secure-delete",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_fts (pq_fts, rank) VALUES ('secure-delete', 1)"
+    },
+    {
+      "id": "module.fts5.cfg-deletemerge",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_fts (pq_fts, rank) VALUES ('deletemerge', 10)"
+    },
+    {
+      "id": "module.fts5.cfg-insttoken",
+      "path": "newQuery",
+      "sql": "INSERT INTO pq_fts (pq_fts, rank) VALUES ('insttoken', 1)"
+    },
+    {
+      "id": "module.fts5.shadow-tables",
+      "path": "newQuery",
+      "sql": "SELECT (SELECT count(*) FROM pq_fts_data) + (SELECT count(*) FROM pq_fts_idx) + (SELECT count(*) FROM pq_fts_content) + (SELECT count(*) FROM pq_fts_docsize) + (SELECT count(*) FROM pq_fts_config)"
+    },
+    {
+      "id": "module.fts5vocab",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_vocab USING fts5vocab(pq_fts, row)"
+    },
+    {
+      "id": "module.fts5vocab.row",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_m_vocab_row",
+      "setup": [
+        "CREATE VIRTUAL TABLE pq_m_vocab_row USING fts5vocab(pq_fts, row)"
+      ]
+    },
+    {
+      "id": "module.fts5vocab.col",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_m_vocab_col",
+      "setup": [
+        "CREATE VIRTUAL TABLE pq_m_vocab_col USING fts5vocab(pq_fts, col)"
+      ]
+    },
+    {
+      "id": "module.fts5vocab.instance",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pq_m_vocab_inst",
+      "setup": [
+        "CREATE VIRTUAL TABLE pq_m_vocab_inst USING fts5vocab(pq_fts, instance)"
+      ]
+    },
+    {
+      "id": "module.rtree",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_rtree USING rtree(id, minx, maxx, miny, maxy)"
+    },
+    {
+      "id": "module.rtree.auxiliary-columns",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_rtree_aux USING rtree(id, minx, maxx, +label TEXT)"
+    },
+    {
+      "id": "module.rtree.range-query",
+      "path": "newQuery",
+      "sql": "SELECT id FROM pq_rtree WHERE minx >= 0 AND maxx <= 10"
+    },
+    {
+      "id": "module.rtree.typed-columns",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_rtree_typed USING rtree(id INTEGER, minx REAL, maxx REAL)"
+    },
+    {
+      "id": "module.rtree.shadow-tables",
+      "path": "newQuery",
+      "sql": "SELECT (SELECT count(*) FROM pq_rtree_node) + (SELECT count(*) FROM pq_rtree_rowid) + (SELECT count(*) FROM pq_rtree_parent)"
+    },
+    {
+      "id": "module.rtree_i32",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_rtree_i32 USING rtree_i32(id, minx, maxx)"
+    },
+    {
+      "id": "module.geopoly",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_geopoly USING geopoly(label)"
+    },
+    {
+      "id": "module.geopoly.overlap-query",
+      "path": "newQuery",
+      "sql": "SELECT label FROM pq_geopoly WHERE geopoly_overlap(_shape, '[[0,0],[2,0],[2,2],[0,2],[0,0]]')"
+    },
+    {
+      "id": "module.geopoly.within-query",
+      "path": "newQuery",
+      "sql": "SELECT label FROM pq_geopoly WHERE geopoly_within(_shape, '[[-1,-1],[3,-1],[3,3],[-1,3],[-1,-1]]')"
+    },
+    {
+      "id": "module.dbstat",
+      "path": "newQuery",
+      "sql": "SELECT name, pageno FROM dbstat LIMIT 1"
+    },
+    {
+      "id": "module.dbstat.aggregate",
+      "path": "newQuery",
+      "sql": "SELECT name, pageno FROM dbstat WHERE aggregate = TRUE LIMIT 1"
+    },
+    {
+      "id": "module.dbstat.schema",
+      "path": "newQuery",
+      "sql": "SELECT name FROM dbstat('main') LIMIT 1"
+    },
+    {
+      "id": "module.sqlite_dbpage",
+      "path": "newQuery",
+      "sql": "SELECT pgno FROM sqlite_dbpage LIMIT 1"
+    },
+    {
+      "id": "module.pragma",
+      "path": "newQuery",
+      "sql": "SELECT * FROM pragma_table_info('pq_t')"
+    },
+    {
+      "id": "module.fts3",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts3 USING fts3(title)"
+    },
+    {
+      "id": "module.fts4",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts4 USING fts4(title)"
+    },
+    {
+      "id": "module.fts4aux",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_fts4aux USING fts4aux(pq_m_fts4)"
+    },
+    {
+      "id": "module.generate_series",
+      "path": "newQuery",
+      "sql": "SELECT value FROM generate_series(1, 3)"
+    },
+    {
+      "id": "module.carray",
+      "path": "newQuery",
+      "sql": "SELECT * FROM carray(0, 0)"
+    },
+    {
+      "id": "module.bytecode",
+      "path": "newQuery",
+      "sql": "SELECT * FROM bytecode('SELECT 1')"
+    },
+    {
+      "id": "module.tables_used",
+      "path": "newQuery",
+      "sql": "SELECT * FROM tables_used('SELECT * FROM pq_t')"
+    },
+    {
+      "id": "module.sqlite_stmt",
+      "path": "newQuery",
+      "sql": "SELECT * FROM sqlite_stmt"
+    },
+    {
+      "id": "module.sqlite_memstat",
+      "path": "newQuery",
+      "sql": "SELECT * FROM sqlite_memstat"
+    },
+    {
+      "id": "module.sqlite_btreeinfo",
+      "path": "newQuery",
+      "sql": "SELECT * FROM sqlite_btreeinfo"
+    },
+    {
+      "id": "module.csv",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE temp.pq_m_csv USING csv(data = 'a,b')",
+      "inTransaction": true
+    },
+    {
+      "id": "module.closure",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_closure USING transitive_closure(tablename = 'pq_t', idcolumn = 'id', parentcolumn = 'a')"
+    },
+    {
+      "id": "module.completion",
+      "path": "newQuery",
+      "sql": "SELECT * FROM completion('SEL')"
+    },
+    {
+      "id": "module.fsdir",
+      "path": "newQuery",
+      "sql": "SELECT * FROM fsdir('.') LIMIT 1"
+    },
+    {
+      "id": "module.spellfix1",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_spellfix USING spellfix1"
+    },
+    {
+      "id": "module.swarmvtab",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE temp.pq_m_swarm USING swarmvtab('SELECT 1')",
+      "inTransaction": true
+    },
+    {
+      "id": "module.unionvtab",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE temp.pq_m_union USING unionvtab('SELECT NULL, ''pq_t'', 0, 100')",
+      "inTransaction": true
+    },
+    {
+      "id": "module.vfsstat",
+      "path": "newQuery",
+      "sql": "SELECT * FROM vfsstat"
+    },
+    {
+      "id": "module.wholenumber",
+      "path": "newQuery",
+      "sql": "CREATE VIRTUAL TABLE pq_m_wholenumber USING wholenumber"
+    },
+    {
+      "id": "module.zipfile",
+      "path": "newQuery",
+      "sql": "SELECT * FROM zipfile('pq-missing.zip')"
+    },
+    {
+      "id": "collation.binary",
+      "path": "newQuery",
+      "sql": "SELECT 'a' = 'A' COLLATE BINARY"
+    },
+    {
+      "id": "collation.nocase",
+      "path": "newQuery",
+      "sql": "SELECT 'a' = 'A' COLLATE NOCASE"
+    },
+    {
+      "id": "collation.rtrim",
+      "path": "newQuery",
+      "sql": "SELECT 'a' = 'a  ' COLLATE RTRIM"
+    }
+  ]
+}

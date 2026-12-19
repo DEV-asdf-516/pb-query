@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { PbQueryError, alias, and, not, or } from "../src/index.js";
-import { compileSelectParts } from "../src/compiler/sql.js";
-import { collate, fn, select } from "../src/sql.js";
+import { PbQueryError, alias, and, f, inSchema, not, or, table } from "../src/index.js";
+import { compileCondition, compileSelectParts, prepareCondition } from "../src/compiler/sql.js";
+import { collate, fn, jsonEach, pragmaTable, select } from "../src/sql.js";
 import { MEMBERS, POSTS } from "./schema-fixture.js";
 
 const NICK = collate(MEMBERS.nickname, "NOCASE");
 const P2 = alias(POSTS, "p2");
 
 describe("expression in()/notIn()", () => {
-  it("binds 1 and 2 values, renders in([]) as 1 = 0 and drops notIn([])", () => {
+  it("binds 1 and 2 values, renders in([]) as 1 = 0 and drops notIn([]) [cov:syntax.expr.in-list] [cov:syntax.expr.not-in-list]", () => {
     const base = select(MEMBERS.id).from(MEMBERS);
     expect(base.where(NICK.in(["ann"])).compile()).toEqual({
       sql: "SELECT [[members.id]] AS [[id]] FROM {{members}} WHERE ([[members.nickname]] COLLATE NOCASE) IN ({:p0})",
@@ -38,7 +38,7 @@ describe("expression in()/notIn()", () => {
     expect(select(MEMBERS.id).from(MEMBERS).where(condition).compile().params).toEqual({ p0: "a", p1: "b" });
   });
 
-  it("renders a correlated single-column subquery and composes with and/or/not", () => {
+  it("renders a correlated single-column subquery and composes with and/or/not [cov:syntax.expr.in-select]", () => {
     const authored = select(P2.title).from(P2).where(P2.author.eq(POSTS.author));
     const query = select(POSTS.id)
       .from(POSTS)
@@ -54,8 +54,48 @@ describe("expression in()/notIn()", () => {
   });
 });
 
+describe("expression inTable()/inTableFunction()", () => {
+  const LIST = table("in_list", { v: f.text() });
+
+  it("renders expr [NOT] IN table by its stored name, schema-qualified through inSchema() [cov:syntax.expr.in-table]", () => {
+    const base = select(MEMBERS.id).from(MEMBERS);
+    expect(base.where(NICK.inTable(LIST)).compile()).toEqual({
+      sql: "SELECT [[members.id]] AS [[id]] FROM {{members}} WHERE ([[members.nickname]] COLLATE NOCASE) IN {{in_list}}",
+      params: {},
+    });
+    expect(base.where(fn.lower(MEMBERS.nickname).notInTable(alias(LIST, "l"))).compile().sql).toBe(
+      "SELECT [[members.id]] AS [[id]] FROM {{members}} WHERE LOWER([[members.nickname]]) NOT IN {{in_list}}",
+    );
+    expect(base.where(NICK.inTable(inSchema("main", LIST))).compile().sql).toBe(
+      "SELECT [[members.id]] AS [[id]] FROM {{members}} WHERE ([[members.nickname]] COLLATE NOCASE) IN {{main.in_list}}",
+    );
+    expect(() => NICK.inTable({} as never)).toThrow(PbQueryError);
+  });
+
+  it("renders expr [NOT] IN name(args) with the source's arguments bound [cov:syntax.expr.in-table-function]", () => {
+    const base = select(MEMBERS.id).from(MEMBERS);
+    expect(base.where(fn.lower(MEMBERS.nickname).inTableFunction(pragmaTable.compileOptions().as("o"))).compile().sql).toBe(
+      "SELECT [[members.id]] AS [[id]] FROM {{members}} WHERE LOWER([[members.nickname]]) IN pragma_compile_options()",
+    );
+    expect(base.where(NICK.notInTableFunction(jsonEach(MEMBERS.nickname, "$.a").as("j"))).compile()).toEqual({
+      sql: "SELECT [[members.id]] AS [[id]] FROM {{members}} WHERE ([[members.nickname]] COLLATE NOCASE) NOT IN json_each([[members.nickname]], {:p0})",
+      params: { p0: "$.a" },
+    });
+    expect(() => NICK.inTableFunction(LIST as never)).toThrow(/takes a table function source/);
+  });
+
+  it("gives the same SQL and parameters through compileCondition and prepareCondition", () => {
+    for (const condition of [NICK.inTable(LIST), NICK.notInTable(inSchema("main", LIST)), NICK.inTableFunction(jsonEach("[1]").as("j"))]) {
+      const plain = compileCondition(condition.node);
+      const prepared = prepareCondition(condition.node, "s");
+      expect(prepared.sql).toBe(plain.sql.replace(/\{:p(\d+)\}/g, "{:s_p$1}"));
+      expect(prepared.fixed.map(([, value]) => value)).toEqual(Object.values(plain.params));
+    }
+  });
+});
+
 describe("between()/notBetween()", () => {
-  it("renders one native BETWEEN on a collated expression with bound values", () => {
+  it("renders one native BETWEEN on a collated expression with bound values [cov:syntax.expr.between]", () => {
     const query = select(MEMBERS.id).from(MEMBERS).where(NICK.between("a", "m").and(collate(MEMBERS.nickname, "BINARY").notBetween("x", "z")));
     expect(query.compile()).toEqual({
       sql:

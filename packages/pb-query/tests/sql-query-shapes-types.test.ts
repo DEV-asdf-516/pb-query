@@ -9,7 +9,7 @@ declare const app: JsvmApp;
 const P2 = alias(POSTS, "p2");
 
 describe("derived table types", () => {
-  it("types derived columns from the subquery row and counts a correlated LIMITed subquery", () => {
+  it("types derived columns from the subquery row and counts a correlated LIMITed subquery [cov:syntax.table-or-subquery.subquery-alias]", () => {
     // Type-only: never executed.
     const check = () => {
       const ahead = select(P2.id, P2.score).from(P2).where(P2.score.gt(POSTS.score)).limit(5).as("ahead");
@@ -64,7 +64,7 @@ describe("derived table types", () => {
     void check;
   });
 
-  it("types crossJoin like innerJoin and keyset over derived columns", () => {
+  it("types crossJoin like innerJoin and keyset over derived columns [cov:syntax.join-operator.cross]", () => {
     // Type-only: never executed.
     const check = () => {
       const row = createDbx(app).select(POSTS.title, MEMBERS.nickname).from(POSTS).crossJoin(MEMBERS).on(MEMBERS.id.eq(POSTS.author)).fetchOne();
@@ -82,7 +82,7 @@ describe("derived table types", () => {
 });
 
 describe(".query types of createDbx builders", () => {
-  it("types .query as the DSL builder of the same items, scope and rows", () => {
+  it("types .query as the DSL builder of the same items, scope and rows [cov:syntax.compound-operator.union] [cov:syntax.select-stmt.compound] [cov:syntax.compound-operator.union-all]", () => {
     // Type-only: never executed.
     const check = () => {
       const dsl = select(POSTS.id, MEMBERS.nickname).from(POSTS).leftJoin(MEMBERS).on(MEMBERS.id.eq(POSTS.author));
@@ -93,7 +93,7 @@ describe(".query types of createDbx builders", () => {
 
       type Row = { id: string; nickname: string | null };
       const compound = query.union(query).unionAll(query.query).union({ query: query.query });
-      expectTypeOf(compound.query).toEqualTypeOf<SqlCompound<Row, never>>();
+      expectTypeOf(compound.query).toEqualTypeOf<SqlCompound<Row, never, [string, string | null]>>();
       expectTypeOf(compound.fetch()).toEqualTypeOf<Row[]>();
       const ids = createDbx(app).select(POSTS.author).from(POSTS);
       void select(MEMBERS.id).from(MEMBERS).where(MEMBERS.id.in(ids.query)).compile();

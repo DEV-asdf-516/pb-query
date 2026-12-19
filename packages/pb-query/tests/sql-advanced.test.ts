@@ -5,7 +5,7 @@ import { avg, count, countDistinct, exists, fn, keyset, max, min, notExists, sca
 import { MEMBERS, POSTS } from "./schema-fixture.js";
 
 describe("advanced SQL compilation", () => {
-  it("renders aggregates with GROUP BY and HAVING", () => {
+  it("renders aggregates with GROUP BY and HAVING [cov:syntax.select-core.group-by] [cov:syntax.select-core.having] [cov:fn.count/0] [cov:syntax.aggregate-function-invocation.star] [cov:fn.sum/1] [cov:syntax.aggregate-function-invocation.args] [cov:fn.min/1] [cov:fn.max/1] [cov:fn.avg/1]", () => {
     const compiled = select(
       POSTS.author,
       count().as("total"),
@@ -31,7 +31,7 @@ describe("advanced SQL compilation", () => {
     });
   });
 
-  it("numbers parameters across nested subqueries in one namespace", () => {
+  it("numbers parameters across nested subqueries in one namespace [cov:syntax.expr.exists] [cov:syntax.expr.scalar-subquery]", () => {
     const author = alias(MEMBERS, "author");
     const recent = select(POSTS.author).from(POSTS).where(POSTS.score.gt(5));
     const postCount = select(count().as("n")).from(POSTS).where(POSTS.author.eq(MEMBERS.id).and(POSTS.title.ne("x")));
@@ -63,7 +63,7 @@ describe("advanced SQL compilation", () => {
     expect(() => scalar(select(POSTS.id, POSTS.title).from(POSTS))).toThrow(PbQueryError);
   });
 
-  it("renders UNION and UNION ALL, wrapping members that sort or limit", () => {
+  it("renders UNION and UNION ALL, wrapping members that sort or limit [cov:syntax.compound-operator.union] [cov:syntax.select-stmt.compound] [cov:syntax.compound-operator.union-all]", () => {
     const published = select(POSTS.title).from(POSTS).where(POSTS.published.eq(true));
     const top = select(POSTS.title).from(POSTS).orderBy(POSTS.score.desc()).limit(1);
     const drafts = select(POSTS.title).from(POSTS).where(POSTS.status.eq("draft"));
@@ -78,7 +78,7 @@ describe("advanced SQL compilation", () => {
     expect(published.compile().params).toEqual({ p0: true });
   });
 
-  it("renders every SQL function with bound literal arguments", () => {
+  it("renders every SQL function with bound literal arguments [cov:fn.lower/1] [cov:fn.length/1] [cov:fn.coalesce/-4] [cov:fn.nullif/2] [cov:fn.date/-1]", () => {
     const compiled = select(
       fn.lower(POSTS.title).as("a"),
       fn.upper(POSTS.title).as("b"),

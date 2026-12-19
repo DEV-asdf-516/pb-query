@@ -1,6 +1,10 @@
 import { join } from "node:path";
+import { Linter } from "eslint";
+import { describe, expect, it } from "vitest";
 import rule from "../src/rules/layer-boundaries.js";
-import { asRule, plainTester } from "./rule-tester.js";
+import noGlobalAppInTransaction from "../src/rules/no-global-app-in-transaction.js";
+import { JSVM_GLOBALS } from "../src/configs/jsvm-globals.js";
+import { asRule, pbQuerySourceFile, pbQuerySourceTester, plainTester, scriptTester } from "./rule-tester.js";
 
 const file = (path: string) => join(process.cwd(), path);
 const layers = [
@@ -45,4 +49,104 @@ plainTester.run("layer-boundaries", asRule(rule), {
       ],
     },
   ],
+});
+
+// transactionControl: services may start transactions, while running queries stays database access checked by dbAccess.
+const serviceLayers = [
+  { name: "service", files: ["app/service/**"] },
+  { name: "repository", files: ["app/repository/**"] },
+  { name: "typed", files: ["tests/fixtures/pbq-source/**"] },
+];
+const txOptions = [{ layers: serviceLayers, allow: [{ from: "service", to: ["repository"] }], dbAccess: ["repository"], transactionControl: ["service"] }];
+const withoutTx = [{ layers: serviceLayers, allow: [{ from: "service", to: ["repository"] }], dbAccess: ["repository"] }];
+const service = file("app/service/posts.js");
+const repository = file("app/repository/posts.js");
+const esm = 'import { createContext } from "pb-query/jsvm"; import * as repo from "../repository/posts.js";\n';
+const cjs = 'const { createContext: make } = require("pb-query/jsvm"); const repo = require("../repository/posts.js"); const createContext = make;\n';
+const dbAccess = (method: string, layer = "service") => ({ messageId: "dbAccess", data: { layer, method, allowed: "repository" } });
+const wrapper = { "pb-eslint": { transactionWrappers: [{ name: "withTx", callbackArg: 1 }] } };
+
+/** A service that starts a transaction, builds a Context, calls the repository and only builds queries. */
+const cleanService = 'e.app.runInTransaction((txApp) => { const ctx = createContext(txApp); const { db } = ctx; repo.save(ctx, data); db.select(POSTS.id).from(POSTS).where(POSTS.id.eq(id)); });';
+/** A service that also runs queries inside and outside the callback. */
+const runningService =
+  "const outer = createContext(e.app); outer.db.select(POSTS.id).from(POSTS).fetch(); " +
+  "e.app.runInTransaction((txApp) => { const ctx = createContext(txApp); const records = ctx.records; ctx.db.select(POSTS.id).from(POSTS).fetch(); records.create(POSTS, data); txApp.findRecordById(POSTS, id); txApp.db().newQuery(sql).execute(); });";
+const handler = (body: string) => `routerAdd("POST", "/posts", (e) => { ${body} });`;
+const runningErrors = [dbAccess("fetch"), dbAccess("fetch"), dbAccess("create"), dbAccess("findRecordById"), dbAccess("db")];
+
+for (const [name, tester, prefix] of [
+  ["ESM", plainTester, esm],
+  ["CommonJS", scriptTester, cjs],
+] as const) {
+  tester.run(`layer-boundaries transactionControl (${name})`, asRule(rule), {
+    valid: [
+      { filename: service, code: prefix + handler(cleanService), options: txOptions },
+      // The repository runs queries under dbAccess, also on a transaction app it is given.
+      { filename: repository, code: prefix + "function save(ctx, data) { ctx.records.create(POSTS, data); ctx.db.select(POSTS.id).from(POSTS).fetch(); }", options: txOptions },
+      // Without dbAccess only transaction starts are restricted.
+      { filename: service, code: prefix + handler(runningService), options: [{ layers: serviceLayers, allow: [{ from: "service", to: ["repository"] }], transactionControl: ["service"] }] },
+    ],
+    invalid: [
+      // Without the option runInTransaction stays database access, as before.
+      { filename: service, code: prefix + handler(cleanService), options: withoutTx, errors: [dbAccess("runInTransaction")] },
+      // Starting a transaction does not grant database access inside the callback, nor outside it.
+      { filename: service, code: prefix + handler(runningService), options: txOptions, errors: runningErrors },
+      // A layer not in transactionControl may not start one.
+      {
+        filename: repository,
+        code: prefix + handler(cleanService),
+        options: txOptions,
+        errors: [{ messageId: "transactionControl", data: { layer: "repository" } }],
+      },
+      // An alias of the app and of the context, and a configured wrapper's transaction app.
+      {
+        filename: service,
+        code: prefix + handler("const app = e.app; app.runInTransaction((txApp) => { const tx = txApp; const same = createContext(tx); same.records.delete(POSTS, id); }); withTx(app, (tx) => { tx.save(record); createContext(tx).db.deleteFrom(POSTS).allRows().execute(); });"),
+        options: txOptions,
+        settings: wrapper,
+        errors: [dbAccess("delete"), dbAccess("save"), dbAccess("execute")],
+      },
+    ],
+  });
+}
+
+pbQuerySourceTester.run("layer-boundaries transactionControl (typed parameters)", asRule(rule), {
+  valid: [
+    {
+      filename: pbQuerySourceFile,
+      code: 'import type { JsvmApp, JsvmContext } from "pb-query/jsvm"; import { createContext } from "pb-query/jsvm"; declare const POSTS: never; function f(app: JsvmApp, repo: { save(ctx: JsvmContext): void }) { app.runInTransaction((txApp) => { repo.save(createContext(txApp)); }); }',
+      options: [{ ...txOptions[0], transactionControl: ["typed"] }],
+    },
+  ],
+  invalid: [
+    {
+      filename: pbQuerySourceFile,
+      code: 'import type { JsvmApp, JsvmContext } from "pb-query/jsvm"; declare const POSTS: never; function f(app: JsvmApp, { db, records }: JsvmContext) { app.runInTransaction(() => { db.select(POSTS.id).from(POSTS).fetch(); records.delete(POSTS, "a"); }); }',
+      options: [{ ...txOptions[0], transactionControl: ["typed"] }],
+      errors: [dbAccess("fetch", "typed"), dbAccess("delete", "typed")],
+    },
+  ],
+});
+
+describe("layer-boundaries transactionControl with no-global-app-in-transaction", () => {
+  it("a repository allowed by dbAccess still gets the outer-app diagnostic", () => {
+    const linter = new Linter();
+    const code =
+      'import { createContext } from "pb-query/jsvm"; const outer = createContext($app); ' +
+      "$app.runInTransaction((txApp) => { outer.records.create(POSTS, data); createContext(txApp).records.create(POSTS, data); });";
+    const messages = linter.verify(
+      code,
+      [
+        {
+          files: ["**/*.js"],
+          languageOptions: { sourceType: "module", globals: Object.fromEntries(JSVM_GLOBALS.map((name) => [name, "readonly" as const])) },
+          plugins: { pb: { rules: { "layer-boundaries": asRule(rule), "no-global-app-in-transaction": asRule(noGlobalAppInTransaction) } } },
+          rules: { "pb/layer-boundaries": ["error", { ...txOptions[0], transactionControl: ["service", "repository"] }], "pb/no-global-app-in-transaction": "error" },
+        },
+      ],
+      { filename: repository },
+    );
+    expect(messages.map((message) => [message.ruleId, message.messageId])).toEqual([["pb/no-global-app-in-transaction", "outerAdapter"]]);
+  });
 });

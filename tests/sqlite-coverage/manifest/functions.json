@@ -1,0 +1,3415 @@
+[
+  {
+    "id": "fn.->/2",
+    "title": "->() with argument count 2",
+    "basis": "https://www.sqlite.org/json1.html#jptr",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "->",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.->>/2",
+    "title": "->>() with argument count 2",
+    "basis": "https://www.sqlite.org/json1.html#jptr",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "->>",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.abs/1",
+    "title": "abs() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#abs",
+    "access": "newQuery",
+    "name": "abs",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.acos/1",
+    "title": "acos() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#acos",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "acos",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.acosh/1",
+    "title": "acosh() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#acosh",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "acosh",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.asin/1",
+    "title": "asin() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#asin",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "asin",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.asinh/1",
+    "title": "asinh() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#asinh",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "asinh",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.atan/1",
+    "title": "atan() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#atan",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "atan",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.atan2/2",
+    "title": "atan2() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#atan2",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "atan2",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.atanh/1",
+    "title": "atanh() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#atanh",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "atanh",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.avg/1",
+    "title": "avg() with argument count 1 (aggregate)",
+    "basis": "https://www.sqlite.org/lang_aggfunc.html#avg",
+    "access": "newQuery",
+    "name": "avg",
+    "narg": 1,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.avg/1.window",
+    "title": "avg() used as a window function",
+    "basis": "https://www.sqlite.org/windowfunctions.html#aggwinfunc",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "avg",
+    "narg": 1,
+    "variant": "window",
+    "kind": "window"
+  },
+  {
+    "id": "fn.bm25/-1",
+    "title": "bm25() with argument count -1",
+    "basis": "https://www.sqlite.org/fts5.html",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "name": "bm25",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.ceil/1",
+    "title": "ceil() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#ceil",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "ceil",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.ceiling/1",
+    "title": "ceiling() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#ceil",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "ceiling",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.changes/0",
+    "title": "changes() with argument count 0",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#changes",
+    "access": "newQuery",
+    "name": "changes",
+    "narg": 0,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.char/-1",
+    "title": "char() with argument count -1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#char",
+    "access": "newQuery",
+    "name": "char",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.coalesce/-4",
+    "title": "coalesce() with argument count -4",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#coalesce",
+    "access": "newQuery",
+    "name": "coalesce",
+    "narg": -4,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.concat/-3",
+    "title": "concat() with argument count -3",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#concat",
+    "since": "3.44.0",
+    "access": "newQuery",
+    "name": "concat",
+    "narg": -3,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.concat_ws/-4",
+    "title": "concat_ws() with argument count -4",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#concat_ws",
+    "since": "3.44.0",
+    "access": "newQuery",
+    "name": "concat_ws",
+    "narg": -4,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.cos/1",
+    "title": "cos() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#cos",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "cos",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.cosh/1",
+    "title": "cosh() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#cosh",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "cosh",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.count/0",
+    "title": "count() with argument count 0 (aggregate)",
+    "basis": "https://www.sqlite.org/lang_aggfunc.html#count",
+    "access": "newQuery",
+    "name": "count",
+    "narg": 0,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.count/0.window",
+    "title": "count() used as a window function",
+    "basis": "https://www.sqlite.org/windowfunctions.html#aggwinfunc",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "count",
+    "narg": 0,
+    "variant": "window",
+    "kind": "window"
+  },
+  {
+    "id": "fn.count/1",
+    "title": "count() with argument count 1 (aggregate)",
+    "basis": "https://www.sqlite.org/lang_aggfunc.html#count",
+    "access": "newQuery",
+    "name": "count",
+    "narg": 1,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.count/1.window",
+    "title": "count() used as a window function",
+    "basis": "https://www.sqlite.org/windowfunctions.html#aggwinfunc",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "count",
+    "narg": 1,
+    "variant": "window",
+    "kind": "window"
+  },
+  {
+    "id": "fn.cume_dist/0",
+    "title": "cume_dist() with argument count 0 (window)",
+    "basis": "https://www.sqlite.org/windowfunctions.html#builtins",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "cume_dist",
+    "narg": 0,
+    "kind": "window"
+  },
+  {
+    "id": "fn.current_date/0",
+    "title": "current_date() with argument count 0",
+    "basis": "https://www.sqlite.org/lang_expr.html#litvalue",
+    "access": "newQuery",
+    "name": "current_date",
+    "narg": 0,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.current_time/0",
+    "title": "current_time() with argument count 0",
+    "basis": "https://www.sqlite.org/lang_expr.html#litvalue",
+    "access": "newQuery",
+    "name": "current_time",
+    "narg": 0,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.current_timestamp/0",
+    "title": "current_timestamp() with argument count 0",
+    "basis": "https://www.sqlite.org/lang_expr.html#litvalue",
+    "access": "newQuery",
+    "name": "current_timestamp",
+    "narg": 0,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.date/-1",
+    "title": "date() with argument count -1",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "date",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1",
+    "title": "datetime() with argument count -1",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.degrees/1",
+    "title": "degrees() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#degrees",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "degrees",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.dense_rank/0",
+    "title": "dense_rank() with argument count 0 (window)",
+    "basis": "https://www.sqlite.org/windowfunctions.html#builtins",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "dense_rank",
+    "narg": 0,
+    "kind": "window"
+  },
+  {
+    "id": "fn.exp/1",
+    "title": "exp() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#exp",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "exp",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.first_value/1",
+    "title": "first_value() with argument count 1 (window)",
+    "basis": "https://www.sqlite.org/windowfunctions.html#builtins",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "first_value",
+    "narg": 1,
+    "kind": "window"
+  },
+  {
+    "id": "fn.floor/1",
+    "title": "floor() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#floor",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "floor",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1",
+    "title": "format() with argument count -1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#format",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.fts5/1",
+    "title": "fts5() with argument count 1",
+    "basis": "https://www.sqlite.org/fts5.html",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "name": "fts5",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.fts5_get_locale/-1",
+    "title": "fts5_get_locale() with argument count -1",
+    "basis": "https://www.sqlite.org/fts5.html",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "name": "fts5_get_locale",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.fts5_insttoken/1",
+    "title": "fts5_insttoken() with argument count 1",
+    "basis": "https://www.sqlite.org/fts5.html",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "name": "fts5_insttoken",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.fts5_locale/2",
+    "title": "fts5_locale() with argument count 2",
+    "basis": "https://www.sqlite.org/fts5.html",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "name": "fts5_locale",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.fts5_source_id/0",
+    "title": "fts5_source_id() with argument count 0",
+    "basis": "https://www.sqlite.org/fts5.html",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "name": "fts5_source_id",
+    "narg": 0,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.geopoly_area/1",
+    "title": "geopoly_area() with argument count 1",
+    "basis": "https://www.sqlite.org/geopoly.html",
+    "compileOption": "ENABLE_GEOPOLY",
+    "access": "newQuery",
+    "name": "geopoly_area",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.geopoly_bbox/1",
+    "title": "geopoly_bbox() with argument count 1",
+    "basis": "https://www.sqlite.org/geopoly.html",
+    "compileOption": "ENABLE_GEOPOLY",
+    "access": "newQuery",
+    "name": "geopoly_bbox",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.geopoly_blob/1",
+    "title": "geopoly_blob() with argument count 1",
+    "basis": "https://www.sqlite.org/geopoly.html",
+    "compileOption": "ENABLE_GEOPOLY",
+    "access": "newQuery",
+    "name": "geopoly_blob",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.geopoly_ccw/1",
+    "title": "geopoly_ccw() with argument count 1",
+    "basis": "https://www.sqlite.org/geopoly.html",
+    "compileOption": "ENABLE_GEOPOLY",
+    "access": "newQuery",
+    "name": "geopoly_ccw",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.geopoly_contains_point/3",
+    "title": "geopoly_contains_point() with argument count 3",
+    "basis": "https://www.sqlite.org/geopoly.html",
+    "compileOption": "ENABLE_GEOPOLY",
+    "access": "newQuery",
+    "name": "geopoly_contains_point",
+    "narg": 3,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.geopoly_debug/1",
+    "title": "geopoly_debug() with argument count 1",
+    "basis": "https://www.sqlite.org/geopoly.html",
+    "compileOption": "ENABLE_GEOPOLY",
+    "access": "newQuery",
+    "name": "geopoly_debug",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.geopoly_group_bbox/1",
+    "title": "geopoly_group_bbox() with argument count 1 (aggregate)",
+    "basis": "https://www.sqlite.org/geopoly.html",
+    "compileOption": "ENABLE_GEOPOLY",
+    "access": "newQuery",
+    "name": "geopoly_group_bbox",
+    "narg": 1,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.geopoly_json/1",
+    "title": "geopoly_json() with argument count 1",
+    "basis": "https://www.sqlite.org/geopoly.html",
+    "compileOption": "ENABLE_GEOPOLY",
+    "access": "newQuery",
+    "name": "geopoly_json",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.geopoly_overlap/2",
+    "title": "geopoly_overlap() with argument count 2",
+    "basis": "https://www.sqlite.org/geopoly.html",
+    "compileOption": "ENABLE_GEOPOLY",
+    "access": "newQuery",
+    "name": "geopoly_overlap",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.geopoly_regular/4",
+    "title": "geopoly_regular() with argument count 4",
+    "basis": "https://www.sqlite.org/geopoly.html",
+    "compileOption": "ENABLE_GEOPOLY",
+    "access": "newQuery",
+    "name": "geopoly_regular",
+    "narg": 4,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.geopoly_svg/-1",
+    "title": "geopoly_svg() with argument count -1",
+    "basis": "https://www.sqlite.org/geopoly.html",
+    "compileOption": "ENABLE_GEOPOLY",
+    "access": "newQuery",
+    "name": "geopoly_svg",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.geopoly_within/2",
+    "title": "geopoly_within() with argument count 2",
+    "basis": "https://www.sqlite.org/geopoly.html",
+    "compileOption": "ENABLE_GEOPOLY",
+    "access": "newQuery",
+    "name": "geopoly_within",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.geopoly_xform/7",
+    "title": "geopoly_xform() with argument count 7",
+    "basis": "https://www.sqlite.org/geopoly.html",
+    "compileOption": "ENABLE_GEOPOLY",
+    "access": "newQuery",
+    "name": "geopoly_xform",
+    "narg": 7,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.glob/2",
+    "title": "glob() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#glob",
+    "access": "newQuery",
+    "name": "glob",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.group_concat/1",
+    "title": "group_concat() with argument count 1 (aggregate)",
+    "basis": "https://www.sqlite.org/lang_aggfunc.html#group_concat",
+    "access": "newQuery",
+    "name": "group_concat",
+    "narg": 1,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.group_concat/1.window",
+    "title": "group_concat() used as a window function",
+    "basis": "https://www.sqlite.org/windowfunctions.html#aggwinfunc",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "group_concat",
+    "narg": 1,
+    "variant": "window",
+    "kind": "window"
+  },
+  {
+    "id": "fn.group_concat/2",
+    "title": "group_concat() with argument count 2 (aggregate)",
+    "basis": "https://www.sqlite.org/lang_aggfunc.html#group_concat",
+    "access": "newQuery",
+    "name": "group_concat",
+    "narg": 2,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.group_concat/2.window",
+    "title": "group_concat() used as a window function",
+    "basis": "https://www.sqlite.org/windowfunctions.html#aggwinfunc",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "group_concat",
+    "narg": 2,
+    "variant": "window",
+    "kind": "window"
+  },
+  {
+    "id": "fn.hex/1",
+    "title": "hex() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#hex",
+    "access": "newQuery",
+    "name": "hex",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.highlight/-1",
+    "title": "highlight() with argument count -1",
+    "basis": "https://www.sqlite.org/fts5.html",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "name": "highlight",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.if/-4",
+    "title": "if() with argument count -4",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#iif",
+    "since": "3.48.0",
+    "access": "newQuery",
+    "name": "if",
+    "narg": -4,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.ifnull/2",
+    "title": "ifnull() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#ifnull",
+    "access": "newQuery",
+    "name": "ifnull",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.iif/-4",
+    "title": "iif() with argument count -4",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#iif",
+    "since": "3.32.0",
+    "access": "newQuery",
+    "name": "iif",
+    "narg": -4,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.instr/2",
+    "title": "instr() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#instr",
+    "access": "newQuery",
+    "name": "instr",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json/1",
+    "title": "json() with argument count 1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_array/-1",
+    "title": "json_array() with argument count -1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_array",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_array_insert/-1",
+    "title": "json_array_insert() with argument count -1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_array_insert",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_array_length/1",
+    "title": "json_array_length() with argument count 1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_array_length",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_array_length/2",
+    "title": "json_array_length() with argument count 2",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_array_length",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_each/1",
+    "title": "json_each() with argument count 1 (table)",
+    "basis": "https://www.sqlite.org/json1.html#jeach",
+    "access": "newQuery",
+    "name": "json_each",
+    "narg": 1,
+    "kind": "table"
+  },
+  {
+    "id": "fn.json_each/2",
+    "title": "json_each() with argument count 2 (table)",
+    "basis": "https://www.sqlite.org/json1.html#jeach",
+    "access": "newQuery",
+    "name": "json_each",
+    "narg": 2,
+    "kind": "table"
+  },
+  {
+    "id": "fn.json_error_position/1",
+    "title": "json_error_position() with argument count 1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "since": "3.42.0",
+    "access": "newQuery",
+    "name": "json_error_position",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_extract/-1",
+    "title": "json_extract() with argument count -1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_extract",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_group_array/1",
+    "title": "json_group_array() with argument count 1 (aggregate)",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_group_array",
+    "narg": 1,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.json_group_array/1.window",
+    "title": "json_group_array() used as a window function",
+    "basis": "https://www.sqlite.org/windowfunctions.html#aggwinfunc",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "json_group_array",
+    "narg": 1,
+    "variant": "window",
+    "kind": "window"
+  },
+  {
+    "id": "fn.json_group_object/2",
+    "title": "json_group_object() with argument count 2 (aggregate)",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_group_object",
+    "narg": 2,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.json_group_object/2.window",
+    "title": "json_group_object() used as a window function",
+    "basis": "https://www.sqlite.org/windowfunctions.html#aggwinfunc",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "json_group_object",
+    "narg": 2,
+    "variant": "window",
+    "kind": "window"
+  },
+  {
+    "id": "fn.json_insert/-1",
+    "title": "json_insert() with argument count -1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_insert",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_object/-1",
+    "title": "json_object() with argument count -1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_object",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_patch/2",
+    "title": "json_patch() with argument count 2",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_patch",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_pretty/1",
+    "title": "json_pretty() with argument count 1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "name": "json_pretty",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_pretty/2",
+    "title": "json_pretty() with argument count 2",
+    "basis": "https://www.sqlite.org/json1.html",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "name": "json_pretty",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_quote/1",
+    "title": "json_quote() with argument count 1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_quote",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_remove/-1",
+    "title": "json_remove() with argument count -1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_remove",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_replace/-1",
+    "title": "json_replace() with argument count -1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_replace",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_set/-1",
+    "title": "json_set() with argument count -1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_set",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_tree/1",
+    "title": "json_tree() with argument count 1 (table)",
+    "basis": "https://www.sqlite.org/json1.html#jtree",
+    "access": "newQuery",
+    "name": "json_tree",
+    "narg": 1,
+    "kind": "table"
+  },
+  {
+    "id": "fn.json_tree/2",
+    "title": "json_tree() with argument count 2 (table)",
+    "basis": "https://www.sqlite.org/json1.html#jtree",
+    "access": "newQuery",
+    "name": "json_tree",
+    "narg": 2,
+    "kind": "table"
+  },
+  {
+    "id": "fn.json_type/1",
+    "title": "json_type() with argument count 1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_type",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_type/2",
+    "title": "json_type() with argument count 2",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_type",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_valid/1",
+    "title": "json_valid() with argument count 1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_valid",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_valid/2",
+    "title": "json_valid() with argument count 2",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_valid",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.jsonb/1",
+    "title": "jsonb() with argument count 1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.jsonb_array/-1",
+    "title": "jsonb_array() with argument count -1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb_array",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.jsonb_array_insert/-1",
+    "title": "jsonb_array_insert() with argument count -1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "jsonb_array_insert",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.jsonb_each/1",
+    "title": "jsonb_each() with argument count 1 (table)",
+    "basis": "https://www.sqlite.org/json1.html#jeach",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb_each",
+    "narg": 1,
+    "kind": "table"
+  },
+  {
+    "id": "fn.jsonb_each/2",
+    "title": "jsonb_each() with argument count 2 (table)",
+    "basis": "https://www.sqlite.org/json1.html#jeach",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb_each",
+    "narg": 2,
+    "kind": "table"
+  },
+  {
+    "id": "fn.jsonb_extract/-1",
+    "title": "jsonb_extract() with argument count -1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb_extract",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.jsonb_group_array/1",
+    "title": "jsonb_group_array() with argument count 1 (aggregate)",
+    "basis": "https://www.sqlite.org/json1.html",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb_group_array",
+    "narg": 1,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.jsonb_group_array/1.window",
+    "title": "jsonb_group_array() used as a window function",
+    "basis": "https://www.sqlite.org/windowfunctions.html#aggwinfunc",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "jsonb_group_array",
+    "narg": 1,
+    "variant": "window",
+    "kind": "window"
+  },
+  {
+    "id": "fn.jsonb_group_object/2",
+    "title": "jsonb_group_object() with argument count 2 (aggregate)",
+    "basis": "https://www.sqlite.org/json1.html",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb_group_object",
+    "narg": 2,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.jsonb_group_object/2.window",
+    "title": "jsonb_group_object() used as a window function",
+    "basis": "https://www.sqlite.org/windowfunctions.html#aggwinfunc",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "jsonb_group_object",
+    "narg": 2,
+    "variant": "window",
+    "kind": "window"
+  },
+  {
+    "id": "fn.jsonb_insert/-1",
+    "title": "jsonb_insert() with argument count -1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb_insert",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.jsonb_object/-1",
+    "title": "jsonb_object() with argument count -1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb_object",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.jsonb_patch/2",
+    "title": "jsonb_patch() with argument count 2",
+    "basis": "https://www.sqlite.org/json1.html",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb_patch",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.jsonb_remove/-1",
+    "title": "jsonb_remove() with argument count -1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb_remove",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.jsonb_replace/-1",
+    "title": "jsonb_replace() with argument count -1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb_replace",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.jsonb_set/-1",
+    "title": "jsonb_set() with argument count -1",
+    "basis": "https://www.sqlite.org/json1.html",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb_set",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.jsonb_tree/1",
+    "title": "jsonb_tree() with argument count 1 (table)",
+    "basis": "https://www.sqlite.org/json1.html#jtree",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb_tree",
+    "narg": 1,
+    "kind": "table"
+  },
+  {
+    "id": "fn.jsonb_tree/2",
+    "title": "jsonb_tree() with argument count 2 (table)",
+    "basis": "https://www.sqlite.org/json1.html#jtree",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb_tree",
+    "narg": 2,
+    "kind": "table"
+  },
+  {
+    "id": "fn.julianday/-1",
+    "title": "julianday() with argument count -1",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "julianday",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.lag/1",
+    "title": "lag() with argument count 1 (window)",
+    "basis": "https://www.sqlite.org/windowfunctions.html#builtins",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "lag",
+    "narg": 1,
+    "kind": "window"
+  },
+  {
+    "id": "fn.lag/2",
+    "title": "lag() with argument count 2 (window)",
+    "basis": "https://www.sqlite.org/windowfunctions.html#builtins",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "lag",
+    "narg": 2,
+    "kind": "window"
+  },
+  {
+    "id": "fn.lag/3",
+    "title": "lag() with argument count 3 (window)",
+    "basis": "https://www.sqlite.org/windowfunctions.html#builtins",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "lag",
+    "narg": 3,
+    "kind": "window"
+  },
+  {
+    "id": "fn.last_insert_rowid/0",
+    "title": "last_insert_rowid() with argument count 0",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#last_insert_rowid",
+    "access": "newQuery",
+    "name": "last_insert_rowid",
+    "narg": 0,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.last_value/1",
+    "title": "last_value() with argument count 1 (window)",
+    "basis": "https://www.sqlite.org/windowfunctions.html#builtins",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "last_value",
+    "narg": 1,
+    "kind": "window"
+  },
+  {
+    "id": "fn.lead/1",
+    "title": "lead() with argument count 1 (window)",
+    "basis": "https://www.sqlite.org/windowfunctions.html#builtins",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "lead",
+    "narg": 1,
+    "kind": "window"
+  },
+  {
+    "id": "fn.lead/2",
+    "title": "lead() with argument count 2 (window)",
+    "basis": "https://www.sqlite.org/windowfunctions.html#builtins",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "lead",
+    "narg": 2,
+    "kind": "window"
+  },
+  {
+    "id": "fn.lead/3",
+    "title": "lead() with argument count 3 (window)",
+    "basis": "https://www.sqlite.org/windowfunctions.html#builtins",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "lead",
+    "narg": 3,
+    "kind": "window"
+  },
+  {
+    "id": "fn.length/1",
+    "title": "length() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#length",
+    "access": "newQuery",
+    "name": "length",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.like/2",
+    "title": "like() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#like",
+    "access": "newQuery",
+    "name": "like",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.like/3",
+    "title": "like() with argument count 3",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#like",
+    "access": "newQuery",
+    "name": "like",
+    "narg": 3,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.likelihood/2",
+    "title": "likelihood() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#likelihood",
+    "access": "newQuery",
+    "name": "likelihood",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.likely/1",
+    "title": "likely() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#likely",
+    "access": "newQuery",
+    "name": "likely",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.ln/1",
+    "title": "ln() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#ln",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "ln",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.load_extension/1",
+    "title": "load_extension() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#load_extension",
+    "access": "newQuery",
+    "name": "load_extension",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.load_extension/2",
+    "title": "load_extension() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#load_extension",
+    "access": "newQuery",
+    "name": "load_extension",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.log/1",
+    "title": "log() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#log",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "log",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.log/2",
+    "title": "log() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#log",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "log",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.log10/1",
+    "title": "log10() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#log",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "log10",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.log2/1",
+    "title": "log2() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#log2",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "log2",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.lower/1",
+    "title": "lower() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#lower",
+    "access": "newQuery",
+    "name": "lower",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.ltrim/1",
+    "title": "ltrim() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#ltrim",
+    "access": "newQuery",
+    "name": "ltrim",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.ltrim/2",
+    "title": "ltrim() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#ltrim",
+    "access": "newQuery",
+    "name": "ltrim",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.match/2",
+    "title": "match() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_expr.html#match",
+    "access": "newQuery",
+    "name": "match",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.max/-3",
+    "title": "max() with argument count -3",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#max_scalar",
+    "access": "newQuery",
+    "name": "max",
+    "narg": -3,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.max/1",
+    "title": "max() with argument count 1 (aggregate)",
+    "basis": "https://www.sqlite.org/lang_aggfunc.html#max_agg",
+    "access": "newQuery",
+    "name": "max",
+    "narg": 1,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.max/1.window",
+    "title": "max() used as a window function",
+    "basis": "https://www.sqlite.org/windowfunctions.html#aggwinfunc",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "max",
+    "narg": 1,
+    "variant": "window",
+    "kind": "window"
+  },
+  {
+    "id": "fn.median/1",
+    "title": "median() with argument count 1 (aggregate)",
+    "basis": "https://www.sqlite.org/lang_aggfunc.html#median",
+    "since": "3.51.0",
+    "compileOption": "ENABLE_PERCENTILE",
+    "access": "newQuery",
+    "name": "median",
+    "narg": 1,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.min/-3",
+    "title": "min() with argument count -3",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#min_scalar",
+    "access": "newQuery",
+    "name": "min",
+    "narg": -3,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.min/1",
+    "title": "min() with argument count 1 (aggregate)",
+    "basis": "https://www.sqlite.org/lang_aggfunc.html#min_agg",
+    "access": "newQuery",
+    "name": "min",
+    "narg": 1,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.min/1.window",
+    "title": "min() used as a window function",
+    "basis": "https://www.sqlite.org/windowfunctions.html#aggwinfunc",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "min",
+    "narg": 1,
+    "variant": "window",
+    "kind": "window"
+  },
+  {
+    "id": "fn.mod/2",
+    "title": "mod() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#mod",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "mod",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.nth_value/2",
+    "title": "nth_value() with argument count 2 (window)",
+    "basis": "https://www.sqlite.org/windowfunctions.html#builtins",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "nth_value",
+    "narg": 2,
+    "kind": "window"
+  },
+  {
+    "id": "fn.ntile/1",
+    "title": "ntile() with argument count 1 (window)",
+    "basis": "https://www.sqlite.org/windowfunctions.html#builtins",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "ntile",
+    "narg": 1,
+    "kind": "window"
+  },
+  {
+    "id": "fn.nullif/2",
+    "title": "nullif() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#nullif",
+    "access": "newQuery",
+    "name": "nullif",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.octet_length/1",
+    "title": "octet_length() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#octet_length",
+    "since": "3.43.0",
+    "access": "newQuery",
+    "name": "octet_length",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.percent_rank/0",
+    "title": "percent_rank() with argument count 0 (window)",
+    "basis": "https://www.sqlite.org/windowfunctions.html#builtins",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "percent_rank",
+    "narg": 0,
+    "kind": "window"
+  },
+  {
+    "id": "fn.percentile/2",
+    "title": "percentile() with argument count 2 (aggregate)",
+    "basis": "https://www.sqlite.org/lang_aggfunc.html#percentile",
+    "since": "3.51.0",
+    "compileOption": "ENABLE_PERCENTILE",
+    "access": "newQuery",
+    "name": "percentile",
+    "narg": 2,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.percentile_cont/2",
+    "title": "percentile_cont() with argument count 2 (aggregate)",
+    "basis": "https://www.sqlite.org/lang_aggfunc.html#percentile_cont",
+    "since": "3.51.0",
+    "compileOption": "ENABLE_PERCENTILE",
+    "access": "newQuery",
+    "name": "percentile_cont",
+    "narg": 2,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.percentile_disc/2",
+    "title": "percentile_disc() with argument count 2 (aggregate)",
+    "basis": "https://www.sqlite.org/lang_aggfunc.html#percentile_disc",
+    "since": "3.51.0",
+    "compileOption": "ENABLE_PERCENTILE",
+    "access": "newQuery",
+    "name": "percentile_disc",
+    "narg": 2,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.pi/0",
+    "title": "pi() with argument count 0",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#pi",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "pi",
+    "narg": 0,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.pow/2",
+    "title": "pow() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#pow",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "pow",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.power/2",
+    "title": "power() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#pow",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "power",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.printf/-1",
+    "title": "printf() with argument count -1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#printf",
+    "access": "newQuery",
+    "name": "printf",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.quote/1",
+    "title": "quote() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#quote",
+    "access": "newQuery",
+    "name": "quote",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.radians/1",
+    "title": "radians() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#radians",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "radians",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.random/0",
+    "title": "random() with argument count 0",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#random",
+    "access": "newQuery",
+    "name": "random",
+    "narg": 0,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.randomblob/1",
+    "title": "randomblob() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#randomblob",
+    "access": "newQuery",
+    "name": "randomblob",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.rank/0",
+    "title": "rank() with argument count 0 (window)",
+    "basis": "https://www.sqlite.org/windowfunctions.html#builtins",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "rank",
+    "narg": 0,
+    "kind": "window"
+  },
+  {
+    "id": "fn.regexp/2",
+    "title": "regexp() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_expr.html#regexp",
+    "access": "newQuery",
+    "name": "regexp",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.replace/3",
+    "title": "replace() with argument count 3",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#replace",
+    "access": "newQuery",
+    "name": "replace",
+    "narg": 3,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.round/1",
+    "title": "round() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#round",
+    "access": "newQuery",
+    "name": "round",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.round/2",
+    "title": "round() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#round",
+    "access": "newQuery",
+    "name": "round",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.row_number/0",
+    "title": "row_number() with argument count 0 (window)",
+    "basis": "https://www.sqlite.org/windowfunctions.html#builtins",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "row_number",
+    "narg": 0,
+    "kind": "window"
+  },
+  {
+    "id": "fn.rtreecheck/-1",
+    "title": "rtreecheck() with argument count -1",
+    "basis": "https://www.sqlite.org/rtree.html",
+    "compileOption": "ENABLE_RTREE",
+    "access": "newQuery",
+    "name": "rtreecheck",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.rtreedepth/1",
+    "title": "rtreedepth() with argument count 1",
+    "basis": "https://www.sqlite.org/rtree.html",
+    "compileOption": "ENABLE_RTREE",
+    "access": "newQuery",
+    "name": "rtreedepth",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.rtreenode/2",
+    "title": "rtreenode() with argument count 2",
+    "basis": "https://www.sqlite.org/rtree.html",
+    "compileOption": "ENABLE_RTREE",
+    "access": "newQuery",
+    "name": "rtreenode",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.rtrim/1",
+    "title": "rtrim() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#rtrim",
+    "access": "newQuery",
+    "name": "rtrim",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.rtrim/2",
+    "title": "rtrim() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#rtrim",
+    "access": "newQuery",
+    "name": "rtrim",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.sign/1",
+    "title": "sign() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#sign",
+    "since": "3.35.0",
+    "access": "newQuery",
+    "name": "sign",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.sin/1",
+    "title": "sin() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#sin",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "sin",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.sinh/1",
+    "title": "sinh() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#sinh",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "sinh",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.snippet/-1",
+    "title": "snippet() with argument count -1",
+    "basis": "https://www.sqlite.org/fts5.html",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "name": "snippet",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.soundex/1",
+    "title": "soundex() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#soundex",
+    "compileOption": "SOUNDEX",
+    "access": "newQuery",
+    "name": "soundex",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.sqlite_compileoption_get/1",
+    "title": "sqlite_compileoption_get() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#sqlite_compileoption_get",
+    "access": "newQuery",
+    "name": "sqlite_compileoption_get",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.sqlite_compileoption_used/1",
+    "title": "sqlite_compileoption_used() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#sqlite_compileoption_used",
+    "access": "newQuery",
+    "name": "sqlite_compileoption_used",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.sqlite_log/2",
+    "title": "sqlite_log() with argument count 2",
+    "basis": "https://www.sqlite.org/c3ref/log.html",
+    "access": "newQuery",
+    "name": "sqlite_log",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.sqlite_offset/1",
+    "title": "sqlite_offset() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#sqlite_offset",
+    "compileOption": "ENABLE_OFFSET_SQL_FUNC",
+    "access": "newQuery",
+    "name": "sqlite_offset",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.sqlite_source_id/0",
+    "title": "sqlite_source_id() with argument count 0",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#sqlite_source_id",
+    "access": "newQuery",
+    "name": "sqlite_source_id",
+    "narg": 0,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.sqlite_version/0",
+    "title": "sqlite_version() with argument count 0",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#sqlite_version",
+    "access": "newQuery",
+    "name": "sqlite_version",
+    "narg": 0,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.sqrt/1",
+    "title": "sqrt() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#sqrt",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "sqrt",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1",
+    "title": "strftime() with argument count -1",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.string_agg/2",
+    "title": "string_agg() with argument count 2 (aggregate)",
+    "basis": "https://www.sqlite.org/lang_aggfunc.html#group_concat",
+    "since": "3.44.0",
+    "access": "newQuery",
+    "name": "string_agg",
+    "narg": 2,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.string_agg/2.window",
+    "title": "string_agg() used as a window function",
+    "basis": "https://www.sqlite.org/windowfunctions.html#aggwinfunc",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "string_agg",
+    "narg": 2,
+    "variant": "window",
+    "kind": "window"
+  },
+  {
+    "id": "fn.substr/2",
+    "title": "substr() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#substr",
+    "access": "newQuery",
+    "name": "substr",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.substr/3",
+    "title": "substr() with argument count 3",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#substr",
+    "access": "newQuery",
+    "name": "substr",
+    "narg": 3,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.substring/2",
+    "title": "substring() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#substr",
+    "access": "newQuery",
+    "name": "substring",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.substring/3",
+    "title": "substring() with argument count 3",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#substr",
+    "access": "newQuery",
+    "name": "substring",
+    "narg": 3,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.subtype/1",
+    "title": "subtype() with argument count 1",
+    "basis": "https://www.sqlite.org/c3ref/result_subtype.html",
+    "access": "newQuery",
+    "name": "subtype",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.sum/1",
+    "title": "sum() with argument count 1 (aggregate)",
+    "basis": "https://www.sqlite.org/lang_aggfunc.html#sumunc",
+    "access": "newQuery",
+    "name": "sum",
+    "narg": 1,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.sum/1.window",
+    "title": "sum() used as a window function",
+    "basis": "https://www.sqlite.org/windowfunctions.html#aggwinfunc",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "sum",
+    "narg": 1,
+    "variant": "window",
+    "kind": "window"
+  },
+  {
+    "id": "fn.tan/1",
+    "title": "tan() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#tan",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "tan",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.tanh/1",
+    "title": "tanh() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#tanh",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "tanh",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.time/-1",
+    "title": "time() with argument count -1",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "time",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.timediff/2",
+    "title": "timediff() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "since": "3.43.0",
+    "access": "newQuery",
+    "name": "timediff",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.total/1",
+    "title": "total() with argument count 1 (aggregate)",
+    "basis": "https://www.sqlite.org/lang_aggfunc.html#sumunc",
+    "access": "newQuery",
+    "name": "total",
+    "narg": 1,
+    "kind": "aggregate"
+  },
+  {
+    "id": "fn.total/1.window",
+    "title": "total() used as a window function",
+    "basis": "https://www.sqlite.org/windowfunctions.html#aggwinfunc",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "name": "total",
+    "narg": 1,
+    "variant": "window",
+    "kind": "window"
+  },
+  {
+    "id": "fn.total_changes/0",
+    "title": "total_changes() with argument count 0",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#total_changes",
+    "access": "newQuery",
+    "name": "total_changes",
+    "narg": 0,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.trim/1",
+    "title": "trim() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#trim",
+    "access": "newQuery",
+    "name": "trim",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.trim/2",
+    "title": "trim() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#trim",
+    "access": "newQuery",
+    "name": "trim",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.trunc/1",
+    "title": "trunc() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_mathfunc.html#trunc",
+    "compileOption": "ENABLE_MATH_FUNCTIONS",
+    "access": "newQuery",
+    "name": "trunc",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.typeof/1",
+    "title": "typeof() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#typeof",
+    "access": "newQuery",
+    "name": "typeof",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.unhex/1",
+    "title": "unhex() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#unhex",
+    "since": "3.41.0",
+    "access": "newQuery",
+    "name": "unhex",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.unhex/2",
+    "title": "unhex() with argument count 2",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#unhex",
+    "since": "3.41.0",
+    "access": "newQuery",
+    "name": "unhex",
+    "narg": 2,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.unicode/1",
+    "title": "unicode() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#unicode",
+    "access": "newQuery",
+    "name": "unicode",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.unistr/1",
+    "title": "unistr() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#unistr",
+    "since": "3.50.0",
+    "access": "newQuery",
+    "name": "unistr",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.unistr_quote/1",
+    "title": "unistr_quote() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#unistr_quote",
+    "since": "3.50.0",
+    "access": "newQuery",
+    "name": "unistr_quote",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.unixepoch/-1",
+    "title": "unixepoch() with argument count -1",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "unixepoch",
+    "narg": -1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.unlikely/1",
+    "title": "unlikely() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#unlikely",
+    "access": "newQuery",
+    "name": "unlikely",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.upper/1",
+    "title": "upper() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#upper",
+    "access": "newQuery",
+    "name": "upper",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.zeroblob/1",
+    "title": "zeroblob() with argument count 1",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#zeroblob",
+    "access": "newQuery",
+    "name": "zeroblob",
+    "narg": 1,
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.iif/-4.two-arg",
+    "title": "iif(B, V) two-argument form",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#iif",
+    "since": "3.48.0",
+    "access": "newQuery",
+    "name": "iif",
+    "narg": -4,
+    "variant": "two-arg",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.iif/-4.multi-arg",
+    "title": "iif(B1, V1, B2, V2, ..., E) with more than three arguments",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#iif",
+    "since": "3.49.0",
+    "access": "newQuery",
+    "name": "iif",
+    "narg": -4,
+    "variant": "multi-arg",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.if/-4.two-arg",
+    "title": "if(B, V) two-argument form",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#iif",
+    "since": "3.48.0",
+    "access": "newQuery",
+    "name": "if",
+    "narg": -4,
+    "variant": "two-arg",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.if/-4.multi-arg",
+    "title": "if(B1, V1, B2, V2, ..., E) with more than three arguments",
+    "basis": "https://www.sqlite.org/lang_corefunc.html#iif",
+    "since": "3.49.0",
+    "access": "newQuery",
+    "name": "if",
+    "narg": -4,
+    "variant": "multi-arg",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_extract/-1.multi-path",
+    "title": "json_extract(X, P1, P2, ...) with several paths",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_extract",
+    "narg": -1,
+    "variant": "multi-path",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.jsonb_extract/-1.multi-path",
+    "title": "jsonb_extract(X, P1, P2, ...) with several paths",
+    "basis": "https://www.sqlite.org/json1.html",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb_extract",
+    "narg": -1,
+    "variant": "multi-path",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.->/2.label",
+    "title": "-> with an object label right operand",
+    "basis": "https://www.sqlite.org/json1.html#jptr",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "->",
+    "narg": 2,
+    "variant": "label",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.->/2.index",
+    "title": "-> with an array index right operand",
+    "basis": "https://www.sqlite.org/json1.html#jptr",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "->",
+    "narg": 2,
+    "variant": "index",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.->>/2.label",
+    "title": "->> with an object label right operand",
+    "basis": "https://www.sqlite.org/json1.html#jptr",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "->>",
+    "narg": 2,
+    "variant": "label",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.->>/2.index",
+    "title": "->> with an array index right operand",
+    "basis": "https://www.sqlite.org/json1.html#jptr",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "->>",
+    "narg": 2,
+    "variant": "index",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_valid/2.flags-1",
+    "title": "json_valid(X, 1)",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_valid",
+    "narg": 2,
+    "variant": "flags-1",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_valid/2.flags-2",
+    "title": "json_valid(X, 2)",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_valid",
+    "narg": 2,
+    "variant": "flags-2",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_valid/2.flags-4",
+    "title": "json_valid(X, 4)",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_valid",
+    "narg": 2,
+    "variant": "flags-4",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_valid/2.flags-8",
+    "title": "json_valid(X, 8)",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_valid",
+    "narg": 2,
+    "variant": "flags-8",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_remove/-1.no-path",
+    "title": "json_remove(X) without paths",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_remove",
+    "narg": -1,
+    "variant": "no-path",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.jsonb_remove/-1.no-path",
+    "title": "jsonb_remove(X) without paths",
+    "basis": "https://www.sqlite.org/json1.html",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "jsonb_remove",
+    "narg": -1,
+    "variant": "no-path",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_object/-1.empty",
+    "title": "json_object() without arguments",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_object",
+    "narg": -1,
+    "variant": "empty",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.json_array/-1.empty",
+    "title": "json_array() without arguments",
+    "basis": "https://www.sqlite.org/json1.html",
+    "access": "newQuery",
+    "name": "json_array",
+    "narg": -1,
+    "variant": "empty",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.date/-1.no-args",
+    "title": "date() without a time-value ('now')",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "date",
+    "narg": -1,
+    "variant": "no-args",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.time/-1.no-args",
+    "title": "time() without a time-value ('now')",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "time",
+    "narg": -1,
+    "variant": "no-args",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.no-args",
+    "title": "datetime() without a time-value ('now')",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "no-args",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.julianday/-1.no-args",
+    "title": "julianday() without a time-value ('now')",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "julianday",
+    "narg": -1,
+    "variant": "no-args",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.unixepoch/-1.no-args",
+    "title": "unixepoch() without a time-value ('now')",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "unixepoch",
+    "narg": -1,
+    "variant": "no-args",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.tv-date",
+    "title": "time-value format YYYY-MM-DD",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#tmval",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "tv-date",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.tv-date-hm",
+    "title": "time-value format YYYY-MM-DD HH:MM",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#tmval",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "tv-date-hm",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.tv-date-hms",
+    "title": "time-value format YYYY-MM-DD HH:MM:SS",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#tmval",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "tv-date-hms",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.tv-date-hms-frac",
+    "title": "time-value format YYYY-MM-DD HH:MM:SS.SSS",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#tmval",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "tv-date-hms-frac",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.tv-t-hm",
+    "title": "time-value format YYYY-MM-DDTHH:MM",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#tmval",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "tv-t-hm",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.tv-t-hms",
+    "title": "time-value format YYYY-MM-DDTHH:MM:SS",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#tmval",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "tv-t-hms",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.tv-t-hms-frac",
+    "title": "time-value format YYYY-MM-DDTHH:MM:SS.SSS",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#tmval",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "tv-t-hms-frac",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.tv-hm",
+    "title": "time-value format HH:MM",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#tmval",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "tv-hm",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.tv-hms",
+    "title": "time-value format HH:MM:SS",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#tmval",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "tv-hms",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.tv-hms-frac",
+    "title": "time-value format HH:MM:SS.SSS",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#tmval",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "tv-hms-frac",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.tv-now",
+    "title": "time-value format now",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#tmval",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "tv-now",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.tv-number",
+    "title": "time-value format DDDDDDDDDD (Julian day number)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#tmval",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "tv-number",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.tv-timezone",
+    "title": "time-value format time-value with [+-]HH:MM or Z suffix",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#tmval",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "tv-timezone",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-days",
+    "title": "date-time modifier 'NNN days'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-days",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-hours",
+    "title": "date-time modifier 'NNN hours'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-hours",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-minutes",
+    "title": "date-time modifier 'NNN minutes'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-minutes",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-seconds",
+    "title": "date-time modifier 'NNN seconds'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-seconds",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-months",
+    "title": "date-time modifier 'NNN months'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-months",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-years",
+    "title": "date-time modifier 'NNN years'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-years",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-shift-hm",
+    "title": "date-time modifier '±HH:MM'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-shift-hm",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-shift-hms",
+    "title": "date-time modifier '±HH:MM:SS'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-shift-hms",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-shift-hms-frac",
+    "title": "date-time modifier '±HH:MM:SS.SSS'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-shift-hms-frac",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-shift-date",
+    "title": "date-time modifier '±YYYY-MM-DD'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-shift-date",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-shift-date-hm",
+    "title": "date-time modifier '±YYYY-MM-DD HH:MM'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-shift-date-hm",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-shift-date-hms",
+    "title": "date-time modifier '±YYYY-MM-DD HH:MM:SS'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-shift-date-hms",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-shift-date-hms-frac",
+    "title": "date-time modifier '±YYYY-MM-DD HH:MM:SS.SSS'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-shift-date-hms-frac",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-ceiling",
+    "title": "date-time modifier 'ceiling'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-ceiling",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-floor",
+    "title": "date-time modifier 'floor'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-floor",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-start-of-month",
+    "title": "date-time modifier 'start of month'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-start-of-month",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-start-of-year",
+    "title": "date-time modifier 'start of year'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-start-of-year",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-start-of-day",
+    "title": "date-time modifier 'start of day'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-start-of-day",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-end-of-month",
+    "title": "date-time modifier 'end of month'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "since": "3.54.0",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-end-of-month",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-end-of-year",
+    "title": "date-time modifier 'end of year'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "since": "3.54.0",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-end-of-year",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-end-of-day",
+    "title": "date-time modifier 'end of day'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "since": "3.54.0",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-end-of-day",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-weekday",
+    "title": "date-time modifier 'weekday N'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-weekday",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-weekday-negative",
+    "title": "date-time modifier 'weekday -N'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "since": "3.54.0",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-weekday-negative",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-unixepoch",
+    "title": "date-time modifier 'unixepoch'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-unixepoch",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-julianday",
+    "title": "date-time modifier 'julianday'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-julianday",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-auto",
+    "title": "date-time modifier 'auto'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "since": "3.45.0",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-auto",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-localtime",
+    "title": "date-time modifier 'localtime'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-localtime",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-utc",
+    "title": "date-time modifier 'utc'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-utc",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-subsec",
+    "title": "date-time modifier 'subsec'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "since": "3.42.0",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-subsec",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.datetime/-1.mod-subsecond",
+    "title": "date-time modifier 'subsecond'",
+    "basis": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+    "since": "3.42.0",
+    "access": "newQuery",
+    "name": "datetime",
+    "narg": -1,
+    "variant": "mod-subsecond",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-d",
+    "title": "strftime substitution %d (day of month 01-31)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-d",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-e",
+    "title": "strftime substitution %e (day of month without leading zero)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-e",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-f",
+    "title": "strftime substitution %f (fractional seconds SS.SSS)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-f",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-upper-f",
+    "title": "strftime substitution %F (ISO 8601 date YYYY-MM-DD)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-upper-f",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-upper-g",
+    "title": "strftime substitution %G (ISO 8601 year)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-upper-g",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-g",
+    "title": "strftime substitution %g (2-digit ISO 8601 year)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-g",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-upper-h",
+    "title": "strftime substitution %H (hour 00-24)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-upper-h",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-upper-i",
+    "title": "strftime substitution %I (hour for 12-hour clock)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-upper-i",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-j",
+    "title": "strftime substitution %j (day of year 001-366)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-j",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-upper-j",
+    "title": "strftime substitution %J (Julian day number)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-upper-j",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-k",
+    "title": "strftime substitution %k (hour without leading zero)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-k",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-l",
+    "title": "strftime substitution %l (%I without leading zero)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-l",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-m",
+    "title": "strftime substitution %m (month 01-12)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-m",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-upper-m",
+    "title": "strftime substitution %M (minute 00-59)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-upper-m",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-p",
+    "title": "strftime substitution %p (AM or PM)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-p",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-upper-p",
+    "title": "strftime substitution %P (am or pm)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-upper-p",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-upper-r",
+    "title": "strftime substitution %R (ISO 8601 time HH:MM)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-upper-r",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-s",
+    "title": "strftime substitution %s (seconds since 1970-01-01)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-s",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-upper-s",
+    "title": "strftime substitution %S (seconds 00-59)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-upper-s",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-upper-t",
+    "title": "strftime substitution %T (ISO 8601 time HH:MM:SS)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-upper-t",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-upper-u",
+    "title": "strftime substitution %U (week of year, Sunday start)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-upper-u",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-u",
+    "title": "strftime substitution %u (day of week 1-7)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-u",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-upper-v",
+    "title": "strftime substitution %V (ISO 8601 week of year)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-upper-v",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-w",
+    "title": "strftime substitution %w (day of week 0-6)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-w",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-upper-w",
+    "title": "strftime substitution %W (week of year, Monday start)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-upper-w",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-upper-y",
+    "title": "strftime substitution %Y (year 0000-9999)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-upper-y",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.strftime/-1.fmt-percent",
+    "title": "strftime substitution %% (literal %)",
+    "basis": "https://www.sqlite.org/lang_datefunc.html",
+    "access": "newQuery",
+    "name": "strftime",
+    "narg": -1,
+    "variant": "fmt-percent",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-d",
+    "title": "format() substitution %d",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-d",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-i",
+    "title": "format() substitution %i",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-i",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-u",
+    "title": "format() substitution %u",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-u",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-f",
+    "title": "format() substitution %f",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-f",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-e",
+    "title": "format() substitution %e",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-e",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-upper-e",
+    "title": "format() substitution %E",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-upper-e",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-g",
+    "title": "format() substitution %g",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-g",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-upper-g",
+    "title": "format() substitution %G",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-upper-g",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-x",
+    "title": "format() substitution %x",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-x",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-upper-x",
+    "title": "format() substitution %X",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-upper-x",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-o",
+    "title": "format() substitution %o",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-o",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-s",
+    "title": "format() substitution %s",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-s",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-z",
+    "title": "format() substitution %z",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-z",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-c",
+    "title": "format() substitution %c",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-c",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-p",
+    "title": "format() substitution %p",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-p",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-n",
+    "title": "format() substitution %n",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-n",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-q",
+    "title": "format() substitution %q",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-q",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-upper-q",
+    "title": "format() substitution %Q",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-upper-q",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-w",
+    "title": "format() substitution %w",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-w",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-j",
+    "title": "format() substitution %j",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.54.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-j",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-upper-j",
+    "title": "format() substitution %J",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.54.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-upper-j",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.conv-percent",
+    "title": "format() substitution %%",
+    "basis": "https://www.sqlite.org/printf.html#substitution_types",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "conv-percent",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.flag-minus",
+    "title": "format() flag '-'",
+    "basis": "https://www.sqlite.org/printf.html#the_options_flags_field",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "flag-minus",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.flag-plus",
+    "title": "format() flag '+'",
+    "basis": "https://www.sqlite.org/printf.html#the_options_flags_field",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "flag-plus",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.flag-space",
+    "title": "format() flag ' '",
+    "basis": "https://www.sqlite.org/printf.html#the_options_flags_field",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "flag-space",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.flag-zero",
+    "title": "format() flag '0'",
+    "basis": "https://www.sqlite.org/printf.html#the_options_flags_field",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "flag-zero",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.flag-hash",
+    "title": "format() flag '#'",
+    "basis": "https://www.sqlite.org/printf.html#the_options_flags_field",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "flag-hash",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.flag-comma",
+    "title": "format() flag ','",
+    "basis": "https://www.sqlite.org/printf.html#the_options_flags_field",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "flag-comma",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.flag-bang",
+    "title": "format() flag '!'",
+    "basis": "https://www.sqlite.org/printf.html#the_options_flags_field",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "flag-bang",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.width",
+    "title": "format() width field",
+    "basis": "https://www.sqlite.org/printf.html#the_optional_width_field",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "width",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.width-star",
+    "title": "format() width given by * argument",
+    "basis": "https://www.sqlite.org/printf.html#the_optional_width_field",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "width-star",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.precision",
+    "title": "format() precision field",
+    "basis": "https://www.sqlite.org/printf.html#the_optional_precision_field",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "precision",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.precision-star",
+    "title": "format() precision given by * argument",
+    "basis": "https://www.sqlite.org/printf.html#the_optional_precision_field",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "precision-star",
+    "kind": "scalar"
+  },
+  {
+    "id": "fn.format/-1.length",
+    "title": "format() length field (l, ll)",
+    "basis": "https://www.sqlite.org/printf.html#the_optional_length_field",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "name": "format",
+    "narg": -1,
+    "variant": "length",
+    "kind": "scalar"
+  }
+]

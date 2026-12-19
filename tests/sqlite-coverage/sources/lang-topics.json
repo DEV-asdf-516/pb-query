@@ -1,0 +1,174 @@
+{
+  "source": "https://www.sqlite.org/lang.html",
+  "retrieved": "2026-12-17",
+  "topics": [
+    {
+      "title": "aggregate functions",
+      "url": "https://www.sqlite.org/lang_aggfunc.html"
+    },
+    {
+      "title": "ALTER TABLE",
+      "url": "https://www.sqlite.org/lang_altertable.html"
+    },
+    {
+      "title": "ANALYZE",
+      "url": "https://www.sqlite.org/lang_analyze.html"
+    },
+    {
+      "title": "ATTACH DATABASE",
+      "url": "https://www.sqlite.org/lang_attach.html"
+    },
+    {
+      "title": "BEGIN TRANSACTION",
+      "url": "https://www.sqlite.org/lang_transaction.html"
+    },
+    {
+      "title": "comment",
+      "url": "https://www.sqlite.org/lang_comment.html"
+    },
+    {
+      "title": "COMMIT TRANSACTION",
+      "url": "https://www.sqlite.org/lang_transaction.html"
+    },
+    {
+      "title": "core functions",
+      "url": "https://www.sqlite.org/lang_corefunc.html"
+    },
+    {
+      "title": "CREATE INDEX",
+      "url": "https://www.sqlite.org/lang_createindex.html"
+    },
+    {
+      "title": "CREATE TABLE",
+      "url": "https://www.sqlite.org/lang_createtable.html"
+    },
+    {
+      "title": "CREATE TRIGGER",
+      "url": "https://www.sqlite.org/lang_createtrigger.html"
+    },
+    {
+      "title": "CREATE VIEW",
+      "url": "https://www.sqlite.org/lang_createview.html"
+    },
+    {
+      "title": "CREATE VIRTUAL TABLE",
+      "url": "https://www.sqlite.org/lang_createvtab.html"
+    },
+    {
+      "title": "date and time functions",
+      "url": "https://www.sqlite.org/lang_datefunc.html"
+    },
+    {
+      "title": "DELETE",
+      "url": "https://www.sqlite.org/lang_delete.html"
+    },
+    {
+      "title": "DETACH DATABASE",
+      "url": "https://www.sqlite.org/lang_detach.html"
+    },
+    {
+      "title": "DROP INDEX",
+      "url": "https://www.sqlite.org/lang_dropindex.html"
+    },
+    {
+      "title": "DROP TABLE",
+      "url": "https://www.sqlite.org/lang_droptable.html"
+    },
+    {
+      "title": "DROP TRIGGER",
+      "url": "https://www.sqlite.org/lang_droptrigger.html"
+    },
+    {
+      "title": "DROP VIEW",
+      "url": "https://www.sqlite.org/lang_dropview.html"
+    },
+    {
+      "title": "END TRANSACTION",
+      "url": "https://www.sqlite.org/lang_transaction.html"
+    },
+    {
+      "title": "EXPLAIN",
+      "url": "https://www.sqlite.org/lang_explain.html"
+    },
+    {
+      "title": "expression",
+      "url": "https://www.sqlite.org/lang_expr.html"
+    },
+    {
+      "title": "INDEXED BY",
+      "url": "https://www.sqlite.org/lang_indexedby.html"
+    },
+    {
+      "title": "INSERT",
+      "url": "https://www.sqlite.org/lang_insert.html"
+    },
+    {
+      "title": "JSON functions",
+      "url": "https://www.sqlite.org/json1.html"
+    },
+    {
+      "title": "keywords",
+      "url": "https://www.sqlite.org/lang_keywords.html"
+    },
+    {
+      "title": "math functions",
+      "url": "https://www.sqlite.org/lang_mathfunc.html"
+    },
+    {
+      "title": "ON CONFLICT clause",
+      "url": "https://www.sqlite.org/lang_conflict.html"
+    },
+    {
+      "title": "PRAGMA",
+      "url": "https://www.sqlite.org/pragma.html#syntax"
+    },
+    {
+      "title": "REINDEX",
+      "url": "https://www.sqlite.org/lang_reindex.html"
+    },
+    {
+      "title": "RELEASE SAVEPOINT",
+      "url": "https://www.sqlite.org/lang_savepoint.html"
+    },
+    {
+      "title": "REPLACE",
+      "url": "https://www.sqlite.org/lang_replace.html"
+    },
+    {
+      "title": "RETURNING clause",
+      "url": "https://www.sqlite.org/lang_returning.html"
+    },
+    {
+      "title": "ROLLBACK TRANSACTION",
+      "url": "https://www.sqlite.org/lang_transaction.html"
+    },
+    {
+      "title": "SAVEPOINT",
+      "url": "https://www.sqlite.org/lang_savepoint.html"
+    },
+    {
+      "title": "SELECT",
+      "url": "https://www.sqlite.org/lang_select.html"
+    },
+    {
+      "title": "UPDATE",
+      "url": "https://www.sqlite.org/lang_update.html"
+    },
+    {
+      "title": "UPSERT",
+      "url": "https://www.sqlite.org/lang_upsert.html"
+    },
+    {
+      "title": "VACUUM",
+      "url": "https://www.sqlite.org/lang_vacuum.html"
+    },
+    {
+      "title": "window functions",
+      "url": "https://www.sqlite.org/windowfunctions.html"
+    },
+    {
+      "title": "WITH clause",
+      "url": "https://www.sqlite.org/lang_with.html"
+    }
+  ]
+}

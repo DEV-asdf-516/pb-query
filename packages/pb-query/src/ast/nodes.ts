@@ -1,6 +1,6 @@
 import type { FieldSpec } from "../schema/fields.js";
 
-export type Scalar = string | number | boolean;
+export type Scalar = string | number | boolean | Uint8Array;
 
 export interface FieldNode {
   readonly kind: "field";
@@ -123,6 +123,8 @@ export interface SortNode {
   readonly kind: "sort";
   readonly expr: FieldNode;
   readonly direction: "asc" | "desc";
+  /** nullsFirst()/nullsLast(): NULLS FIRST or NULLS LAST; absent for SQLite's default placement. */
+  readonly nulls?: "first" | "last";
 }
 
 export const EMPTY_NODE: EmptyConditionNode = Object.freeze({ kind: "empty" });

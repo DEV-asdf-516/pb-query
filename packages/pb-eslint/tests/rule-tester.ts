@@ -20,6 +20,15 @@ export const jsvmTester = new RuleTester({
   },
 });
 
+/** Untyped linting of a CommonJS script, as PocketBase loads hook files, with the JSVM globals. */
+export const scriptTester = new RuleTester({
+  languageOptions: {
+    ecmaVersion: "latest",
+    sourceType: "script",
+    globals: Object.fromEntries(JSVM_GLOBALS.map((name) => [name, "readonly" as const])),
+  },
+});
+
 /** Untyped linting with no globals configured (globals are implicit). */
 export const plainTester = new RuleTester({ languageOptions: { ecmaVersion: "latest", sourceType: "module" } });
 
@@ -50,6 +59,17 @@ export const pbQuerySourceTester = new RuleTester({
   languageOptions: {
     parser: tsParser,
     parserOptions: { project: "./tsconfig.json", tsconfigRootDir: pbQuerySourceFixturesDir },
+  },
+});
+
+export const provenanceFixturesDir = fileURLToPath(new URL("./fixtures/provenance/", import.meta.url));
+export const provenanceFile = `${provenanceFixturesDir}file.ts`;
+
+/** Type-aware linting where local bundles under lib/ re-export pb-query factories (or same-named functions of their own). */
+export const provenanceTester = new RuleTester({
+  languageOptions: {
+    parser: tsParser,
+    parserOptions: { project: "./tsconfig.json", tsconfigRootDir: provenanceFixturesDir },
   },
 });
 

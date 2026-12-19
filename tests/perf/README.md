@@ -349,6 +349,52 @@ the vanilla text 81 (one shared timestamp, a literal `kind`). `json-rows-insert`
 `bulk-insert-bind` (same statement text and 140 bindings on both sides) and `json-rows-insert-7` (the same 20 rows x 7 columns in one
 binding); the spec compares the rows both leave in the table.
 
+## feature_006 comparisons
+
+`COMPARISONS` in `src/fixtures.ts` lists five comparisons with their run name, variants and fixtures. The units of the feature
+deliver the fixtures, the variant selection and the report. They do not measure anything, and `npm test` runs no timing. After
+the feature is done, run the commands on a copy of the worktree with the protocol 2 defaults (5 paired trials, 200 batches and
+200 individual executions per trial):
+
+```sh
+npm run perf -- --name f006-context --variants worktree,vanilla-native,vanilla-plain --fixtures adapter-dbx,adapter-records,context-single-adapter,context-single-context,context-repos-per-call,context-repos-reused,context-tx-per-call,context-tx-reused --cold-fixtures pk
+npm run perf -- --name f006-package --variants 42683cc,worktree,vanilla-native,vanilla-plain --fixtures <the record-find-1/-1-wide/-100/-100-wide reads and every record-{create,update,save,tx} write of each schema and returning mode> --cold-fixtures pk
+npm run perf -- --name f006-porting --variants worktree,vanilla-native,vanilla-plain --fixtures port-detail-before,port-detail,port-rename-tx-before,port-rename-tx --cold-fixtures pk
+npm run perf -- --name f006-fts --variants 42683cc,worktree,vanilla-native,vanilla-plain --fixtures sx-search-fts-records,fts-records-2,fts-records-prepared-2,fts-records-prepare-each,fts-records-prepared-2~prepare,fts-records-prepared-2~bind --cold-fixtures pk,fts-records-prepared-2
+npm run perf -- --name f006-record-sql --variants 42683cc,worktree,vanilla-native,vanilla-plain --fixtures record-sql-1,record-sql-1-global --cold-fixtures pk
+npm run report -w tests/perf -- feature-006
+```
+
+`npm run report -w tests/perf -- feature-006` regenerates all five comparison tables from their separate raw JSON files between the
+`feature-006-report` markers of `RESULTS.md`. An optional run name renders just that run for inspection. The report lists paired trials,
+batch p50/p95, individual p95, and the difference and ratio against each cell's reference.
+It also lists statement counts and the call counters of the check pass. Unsupported, non-equivalent and within-noise cells are
+listed apart from the timed ones.
+
+- **context-cost**: `context-single-adapter` against `context-single-context` covers a request with one adapter.
+  `context-repos-per-call` against `context-repos-reused` covers two repository calls in one request. `context-tx-per-call`
+  against `context-tx-reused` covers the same calls in `runInTransaction`, where both paths use `txApp`. `adapter-dbx` and
+  `adapter-records` hold the adapter creation alone.
+- **package-change**: the preset `42683cc` (`git:42683cc`, the 0.5.0 release) against the candidate (`worktree`) and the native
+  path (`vanilla-native`). The fixtures are single and 100-row reads and the create, id update, loaded-Record save and
+  transaction writes, on the narrow and wide schemas, per returning mode.
+- **consumer-porting**: synthetic fixtures, marked `synthetic: true` in `src/fixtures.ts` and therefore in the results file and
+  the report. No bwr_portal or dazbee source is readable from the worktree. `port-*-before` is the call shape before porting
+  (an adapter created inside each call, the `detail` and `record-tx` fixtures). `port-*` is the same work through the Context
+  the service passes. Real porting cost and its reproduction stay unverified.
+- **fts-path**: `dbxExp` per call (`fts-records-2`), the reused plan (`fts-records-prepared-2`) and a plan prepared per call
+  (`fts-records-prepare-each`), with the prepare and bind stages. The `review-r2-fts` thresholds and `npm run fts-budget` keep
+  their own denominators and apply only to that recorded comparison.
+- **record-sql-signature**: `record-sql-1` passes `$dbx`, and `record-sql-1-global` calls `createRecordSql(app)`, which reads
+  `$dbx` itself. The harness defines `RECORD_SQL_OPTIONAL_DBX` from the source text. 42683cc lacks that overload, so it reports
+  `record-sql-1-global` as unsupported.
+
+Sources that export `createContext` and `prepareDbxExp` (42683cc and the working tree) bundle `hooks/pb-query-feature.ts`. It
+extends `hooks/pb-query-prepared.ts` with these fixtures, so every earlier fixture runs unchanged. Each new id runs the statements
+of an existing fixture, so both vanilla variants now bundle `hooks/vanilla-feature.ts`. It reuses those vanilla fixtures under the
+new ids (`VANILLA_PLAIN` picks the native or plain form), and the equivalence spec compares them like every other fixture. Older records (`records-final`, `records-cache-3`, `review-r2-fts`) are not measurements of these
+comparisons.
+
 ## Results
 
 `results/` holds `baseline-0.1.0.json` (0.1.0, working tree and vanilla before the D1 fix), then `post-d1.json`, the PERF

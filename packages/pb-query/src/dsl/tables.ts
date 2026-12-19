@@ -1,5 +1,7 @@
 import { declareTable, META, type AnyTable, type CollectionKind, type FieldDefs, type TableKind, type TableMeta } from "../schema/tables.js";
 import type { DefInfo, FieldDef } from "../schema/fields.js";
+import { PbQueryError } from "../ast/errors.js";
+import { assertIdentifier } from "../schema/identifiers.js";
 import { bindField, type BoundField, type Field } from "./field.js";
 import type { FullRecord } from "./record.js";
 
@@ -49,6 +51,24 @@ export function collection<const N extends string, const K extends CollectionKin
 
 export function table<const N extends string, const F extends FieldDefs>(name: N, fields: F): SqlTable<N, F> {
   return declareTable(name, name, "table", fields, bindField) as SqlTable<N, F>;
+}
+
+/** The schema an inSchema() table is qualified with. */
+export const SCHEMA: unique symbol = Symbol("pb-query.schema");
+
+/** The schema of an inSchema() table; undefined for any other table. */
+export function schemaOf(table: AnyTable): string | undefined {
+  return (table as { readonly [SCHEMA]?: string })[SCHEMA];
+}
+
+/**
+ * The same table qualified by schema: as a FROM/JOIN source or a write target it renders schema.name, and its columns,
+ * where the table is named by its name, schema.name.column. schema is a plain identifier, written into the SQL, never bound.
+ */
+export function inSchema<T extends AnyTable>(schema: string, table: T): T {
+  if (typeof table !== "object" || table === null || !(META in table)) throw new PbQueryError("inSchema() takes a table() or collection() declaration");
+  assertIdentifier(schema, "schema name");
+  return Object.freeze({ ...table, [SCHEMA]: schema });
 }
 
 export function alias<T extends AnyTable, const A extends string>(source: T, name: A): Aliased<T, A> {

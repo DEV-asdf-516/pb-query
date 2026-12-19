@@ -57,7 +57,7 @@ describe("R1/R2/R4: SQL expressions in update().set() and comparisons on PocketB
     if (bundleDir) await rm(bundleDir, { recursive: true, force: true });
   });
 
-  it("swaps a unique sort column in two statements of one transaction (negate, then per-key values) like hand-written SQL, with values bound", async () => {
+  it("swaps a unique sort column in two statements of one transaction (negate, then per-key values) like hand-written SQL, with values bound [cov:syntax.update-stmt.expression]", async () => {
     type Compiled = { sql: string; params: Record<string, unknown> };
     const result = await route<{ pbq: unknown; hand: unknown; compiled: Compiled[]; rows: string; ids: string[]; after: unknown }>("swap");
     expect(result.pbq).toEqual(result.hand);
@@ -87,7 +87,7 @@ describe("R1/R2/R4: SQL expressions in update().set() and comparisons on PocketB
     expect(result.pbq.find((row) => row.label === "s-a")?.status).toBe("draft");
   });
 
-  it("selects arithmetic, negation, division and CASE items like hand-written SQL", async () => {
+  it("selects arithmetic, negation, division and CASE items like hand-written SQL [cov:syntax.expr.add] [cov:syntax.expr.divide] [cov:syntax.expr.unary-minus] [cov:syntax.expr.case-searched] [cov:syntax.expr.case-else]", async () => {
     const result = await route<{ pbq: Record<string, unknown>[]; hand: unknown }>("arith");
     expect(result.pbq).toEqual(result.hand);
     expect(result.pbq[0]).toEqual({ label: "s-a", w1: 4, s2: 2, nw: -3, half: 1, cls: "light" });

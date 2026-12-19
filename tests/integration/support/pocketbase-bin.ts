@@ -8,19 +8,27 @@ import pinned from "../pocketbase.json" with { type: "json" };
 
 const execFileAsync = promisify(execFile);
 
-type Platform = keyof typeof pinned.platforms;
+export type Platform = keyof typeof pinned.platforms;
+
+/** The pinned platform name of a host (`darwin_arm64`, `linux_amd64`, ...), whether or not a binary is pinned for it. */
+export function hostPlatformName(host: { platform: string; arch: string }): string {
+  const arch = host.arch === "arm64" ? "arm64" : host.arch === "x64" ? "amd64" : host.arch;
+  return `${host.platform}_${arch}`;
+}
+
+export function isPinnedPlatform(name: string): name is Platform {
+  return name in pinned.platforms;
+}
 
 function currentPlatform(): Platform {
-  const os = process.platform === "darwin" || process.platform === "linux" ? process.platform : undefined;
-  const arch = process.arch === "arm64" ? "arm64" : process.arch === "x64" ? "amd64" : undefined;
-  const name = `${os}_${arch}`;
-  if (os === undefined || arch === undefined || !(name in pinned.platforms)) {
+  const name = hostPlatformName(process);
+  if (!isPinnedPlatform(name)) {
     throw new Error(
       `PocketBase ${pinned.version} has no pinned binary for ${process.platform}/${process.arch}; ` +
         `supported: ${Object.keys(pinned.platforms).join(", ")}. Set POCKETBASE_BIN to a ${pinned.version} binary.`,
     );
   }
-  return name as Platform;
+  return name;
 }
 
 async function exists(path: string): Promise<boolean> {
@@ -32,12 +40,22 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-export async function ensurePocketBase(options?: { cacheDir?: string }): Promise<string> {
-  const override = process.env.POCKETBASE_BIN;
-  if (override) return override;
+export async function sha256File(path: string): Promise<string> {
+  return createHash("sha256").update(await readFile(path)).digest("hex");
+}
 
-  const { zip, sha256 } = pinned.platforms[currentPlatform()];
-  const cacheDir = options?.cacheDir ?? join(homedir(), ".cache", "pb-query", "pocketbase", pinned.version);
+/**
+ * Resolves a verified PocketBase binary. Without `platform` it is the host binary (or POCKETBASE_BIN) at
+ * <cacheDir>/pocketbase; an explicit non-host platform is kept apart under <cacheDir>/<platform>/.
+ */
+export async function ensurePocketBase(options?: { cacheDir?: string; platform?: Platform }): Promise<string> {
+  const override = process.env.POCKETBASE_BIN;
+  if (override && options?.platform === undefined) return override;
+
+  const platform = options?.platform ?? currentPlatform();
+  const { zip, sha256 } = pinned.platforms[platform];
+  const versionDir = options?.cacheDir ?? join(homedir(), ".cache", "pb-query", "pocketbase", pinned.version);
+  const cacheDir = platform === hostPlatformName(process) ? versionDir : join(versionDir, platform);
   const zipPath = join(cacheDir, zip);
   const binPath = join(cacheDir, "pocketbase");
   await mkdir(cacheDir, { recursive: true });
@@ -51,7 +69,7 @@ export async function ensurePocketBase(options?: { cacheDir?: string }): Promise
     await rename(partPath, zipPath);
   }
 
-  const actual = createHash("sha256").update(await readFile(zipPath)).digest("hex");
+  const actual = await sha256File(zipPath);
   if (actual !== sha256) {
     throw new Error(
       `sha256 mismatch for ${zipPath}: expected ${sha256}, got ${actual}. Remove the file to download it again.`,

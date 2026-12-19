@@ -1,0 +1,158 @@
+{
+  "recommended": {
+    "5.2 hook, local bundle": [],
+    "5.2 hook, require destructuring": [],
+    "5.1 require object alias and require(...).member": [],
+    "5.1 ESM named, renamed and namespace imports": [],
+    "5.1 SDK createRecords in a transaction": [],
+    "5.1 shadowed require, same-named function and let alias": [],
+    "6.1 outer context to repository and outer adapters": [
+      "3:52 pb/no-global-app-in-transaction/outerAdapter",
+      "3:66 pb/no-global-app-in-transaction/outerAdapter",
+      "3:116 pb/no-global-app-in-transaction/outerAdapter"
+    ],
+    "6.1 txApp alias context": [],
+    "6.1 context from an outer app alias": [],
+    "6.1 outer builder runs through builders and aliases": [
+      "3:36 pb/no-global-app-in-transaction/outerQuery",
+      "3:98 pb/no-global-app-in-transaction/outerQuery",
+      "3:117 pb/no-global-app-in-transaction/outerQuery",
+      "3:134 pb/no-global-app-in-transaction/outerQuery",
+      "3:151 pb/no-global-app-in-transaction/outerQuery",
+      "3:174 pb/no-global-app-in-transaction/outerQuery"
+    ],
+    "6.1 detached write execute": [],
+    "6.1 .query, compile() and pure DSL": [],
+    "6.1 union direction": [
+      "3:148 pb/no-global-app-in-transaction/outerQuery",
+      "3:188 pb/no-global-app-in-transaction/outerQuery"
+    ],
+    "6.1 prepared plan on txApp and on the outer app": [],
+    "6.1 e.app = txApp then e.next()": [
+      "2:170 pb/no-global-app-in-transaction/outerAdapter"
+    ],
+    "6.2 helper return and argument": [],
+    "6.2 conditional reassignment, loop and shadowing": [
+      "8:3 pb/no-global-app-in-transaction/outerAdapter"
+    ],
+    "6.2 transaction wrapper": [
+      "3:88 pb/no-global-app-in-transaction/outerAdapter",
+      "3:121 pb/no-global-app-in-transaction/outerAdapter"
+    ],
+    "6.2 nested functions": [
+      "3:54 pb/no-global-app-in-transaction/outerAdapter",
+      "3:116 pb/no-global-app-in-transaction/outerQuery"
+    ],
+    "6.2 unrelated object with same-named methods": [],
+    "7 service starts a transaction and only builds": [],
+    "7 service runs queries": [],
+    "7 repository runs queries and starts a transaction": [],
+    "9.1 limit on the first union member": [],
+    "9.1 limit on the compound": [],
+    "9.1 discarded limit and filter only": [],
+    "9.1 limit 0 and a negative limit": [],
+    "9.1 fetchFirst and fetchOne": [],
+    "9.1 Record adapters without a limit": []
+  },
+  "strict": {
+    "5.2 hook, local bundle": [],
+    "5.2 hook, require destructuring": [],
+    "5.1 require object alias and require(...).member": [],
+    "5.1 ESM named, renamed and namespace imports": [
+      "3:3 pb/no-query-in-loop/queryInLoop",
+      "4:3 pb/no-query-in-loop/queryInLoop"
+    ],
+    "5.1 SDK createRecords in a transaction": [],
+    "5.1 shadowed require, same-named function and let alias": [],
+    "6.1 outer context to repository and outer adapters": [
+      "3:52 pb/no-global-app-in-transaction/outerAdapter",
+      "3:66 pb/no-global-app-in-transaction/outerAdapter",
+      "3:116 pb/no-global-app-in-transaction/outerAdapter"
+    ],
+    "6.1 txApp alias context": [],
+    "6.1 context from an outer app alias": [],
+    "6.1 outer builder runs through builders and aliases": [
+      "3:36 pb/no-global-app-in-transaction/outerQuery",
+      "3:98 pb/no-global-app-in-transaction/outerQuery",
+      "3:117 pb/no-global-app-in-transaction/outerQuery",
+      "3:134 pb/no-global-app-in-transaction/outerQuery",
+      "3:151 pb/no-global-app-in-transaction/outerQuery",
+      "3:174 pb/no-global-app-in-transaction/outerQuery"
+    ],
+    "6.1 detached write execute": [],
+    "6.1 .query, compile() and pure DSL": [],
+    "6.1 union direction": [
+      "3:148 pb/no-global-app-in-transaction/outerQuery",
+      "3:188 pb/no-global-app-in-transaction/outerQuery"
+    ],
+    "6.1 prepared plan on txApp and on the outer app": [],
+    "6.1 e.app = txApp then e.next()": [
+      "2:170 pb/no-global-app-in-transaction/outerAdapter"
+    ],
+    "6.2 helper return and argument": [],
+    "6.2 conditional reassignment, loop and shadowing": [
+      "8:3 pb/no-global-app-in-transaction/outerAdapter"
+    ],
+    "6.2 transaction wrapper": [
+      "3:88 pb/no-global-app-in-transaction/outerAdapter",
+      "3:121 pb/no-global-app-in-transaction/outerAdapter"
+    ],
+    "6.2 nested functions": [
+      "3:54 pb/no-global-app-in-transaction/outerAdapter",
+      "3:116 pb/no-global-app-in-transaction/outerQuery"
+    ],
+    "6.2 unrelated object with same-named methods": [],
+    "7 service starts a transaction and only builds": [],
+    "7 service runs queries": [],
+    "7 repository runs queries and starts a transaction": [],
+    "9.1 limit on the first union member": [],
+    "9.1 limit on the compound": [],
+    "9.1 discarded limit and filter only": [
+      "4:1 pb/no-unbounded-query/pbQuerySelectWithoutLimit",
+      "5:1 pb/no-unbounded-query/pbQuerySelectWithoutLimit"
+    ],
+    "9.1 limit 0 and a negative limit": [
+      "4:1 pb/no-unbounded-query/pbQuerySelectWithoutLimit"
+    ],
+    "9.1 fetchFirst and fetchOne": [],
+    "9.1 Record adapters without a limit": []
+  },
+  "layers": {
+    "5.2 hook, local bundle": [],
+    "5.2 hook, require destructuring": [],
+    "5.1 require object alias and require(...).member": [],
+    "5.1 ESM named, renamed and namespace imports": [],
+    "5.1 SDK createRecords in a transaction": [],
+    "5.1 shadowed require, same-named function and let alias": [],
+    "6.1 outer context to repository and outer adapters": [],
+    "6.1 txApp alias context": [],
+    "6.1 context from an outer app alias": [],
+    "6.1 outer builder runs through builders and aliases": [],
+    "6.1 detached write execute": [],
+    "6.1 .query, compile() and pure DSL": [],
+    "6.1 union direction": [],
+    "6.1 prepared plan on txApp and on the outer app": [],
+    "6.1 e.app = txApp then e.next()": [],
+    "6.2 helper return and argument": [],
+    "6.2 conditional reassignment, loop and shadowing": [],
+    "6.2 transaction wrapper": [],
+    "6.2 nested functions": [],
+    "6.2 unrelated object with same-named methods": [],
+    "7 service starts a transaction and only builds": [
+      "2:38 pb/layer-boundaries/dbAccess"
+    ],
+    "7 service runs queries": [
+      "2:38 pb/layer-boundaries/dbAccess",
+      "2:108 pb/layer-boundaries/dbAccess",
+      "2:162 pb/layer-boundaries/dbAccess",
+      "2:195 pb/layer-boundaries/dbAccess"
+    ],
+    "7 repository runs queries and starts a transaction": [],
+    "9.1 limit on the first union member": [],
+    "9.1 limit on the compound": [],
+    "9.1 discarded limit and filter only": [],
+    "9.1 limit 0 and a negative limit": [],
+    "9.1 fetchFirst and fetchOne": [],
+    "9.1 Record adapters without a limit": []
+  }
+}

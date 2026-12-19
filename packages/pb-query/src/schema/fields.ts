@@ -28,6 +28,8 @@ export interface FieldSpec {
   readonly hidden: boolean;
   readonly autogenerate: boolean;
   readonly values?: readonly string[];
+  /** A derived-table column over a BLOB result: scanned through hex() and returned as Uint8Array. */
+  readonly blob?: true;
   /** unique: a single-column UNIQUE index on the relation, so its back-relation expands to one record. */
   readonly relation?: { readonly target: string; readonly cardinality: "single" | "multiple"; readonly unique?: true };
 }

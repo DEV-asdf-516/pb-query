@@ -7,7 +7,7 @@ import { MEMBERS, POSTS } from "./schema-fixture.js";
 const db = createDbx({} as JsvmApp);
 
 describe("jsonRows bulk writes", () => {
-  it("inserts from a jsonRows select as one statement with one JSON binding", () => {
+  it("inserts from a jsonRows select as one statement with one JSON binding [cov:syntax.insert-stmt.select] [cov:fn.json_each/1] [cov:syntax.table-or-subquery.table-function]", () => {
     const rows = [
       { title: "a", score: 1, published: true },
       { title: "it's", score: 2.5, published: false },

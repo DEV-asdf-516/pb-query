@@ -1,0 +1,1504 @@
+[
+  {
+    "id": "pragma.analysis_limit.read",
+    "title": "PRAGMA analysis_limit read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_analysis_limit",
+    "access": "newQuery",
+    "pragma": "analysis_limit",
+    "form": "read"
+  },
+  {
+    "id": "pragma.analysis_limit.table",
+    "title": "pragma_analysis_limit table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "analysis_limit",
+    "form": "table"
+  },
+  {
+    "id": "pragma.analysis_limit.set",
+    "title": "PRAGMA analysis_limit = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_analysis_limit",
+    "access": "newQuery",
+    "pragma": "analysis_limit",
+    "form": "set"
+  },
+  {
+    "id": "pragma.application_id.read",
+    "title": "PRAGMA application_id read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_application_id",
+    "access": "newQuery",
+    "pragma": "application_id",
+    "form": "read"
+  },
+  {
+    "id": "pragma.application_id.table",
+    "title": "pragma_application_id table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "application_id",
+    "form": "table"
+  },
+  {
+    "id": "pragma.application_id.set",
+    "title": "PRAGMA application_id = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_application_id",
+    "access": "newQuery",
+    "pragma": "application_id",
+    "form": "set"
+  },
+  {
+    "id": "pragma.auto_vacuum.read",
+    "title": "PRAGMA auto_vacuum read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_auto_vacuum",
+    "access": "newQuery",
+    "pragma": "auto_vacuum",
+    "form": "read"
+  },
+  {
+    "id": "pragma.auto_vacuum.table",
+    "title": "pragma_auto_vacuum table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "auto_vacuum",
+    "form": "table"
+  },
+  {
+    "id": "pragma.auto_vacuum.set",
+    "title": "PRAGMA auto_vacuum = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_auto_vacuum",
+    "access": "newQuery",
+    "pragma": "auto_vacuum",
+    "form": "set"
+  },
+  {
+    "id": "pragma.automatic_index.read",
+    "title": "PRAGMA automatic_index read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_automatic_index",
+    "access": "newQuery",
+    "pragma": "automatic_index",
+    "form": "read"
+  },
+  {
+    "id": "pragma.automatic_index.table",
+    "title": "pragma_automatic_index table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "automatic_index",
+    "form": "table"
+  },
+  {
+    "id": "pragma.automatic_index.set",
+    "title": "PRAGMA automatic_index = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_automatic_index",
+    "access": "newQuery",
+    "pragma": "automatic_index",
+    "form": "set"
+  },
+  {
+    "id": "pragma.busy_timeout.read",
+    "title": "PRAGMA busy_timeout read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_busy_timeout",
+    "access": "newQuery",
+    "pragma": "busy_timeout",
+    "form": "read"
+  },
+  {
+    "id": "pragma.busy_timeout.table",
+    "title": "pragma_busy_timeout table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "busy_timeout",
+    "form": "table"
+  },
+  {
+    "id": "pragma.busy_timeout.set",
+    "title": "PRAGMA busy_timeout = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_busy_timeout",
+    "access": "newQuery",
+    "pragma": "busy_timeout",
+    "form": "set"
+  },
+  {
+    "id": "pragma.cache_size.read",
+    "title": "PRAGMA cache_size read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_cache_size",
+    "access": "newQuery",
+    "pragma": "cache_size",
+    "form": "read"
+  },
+  {
+    "id": "pragma.cache_size.table",
+    "title": "pragma_cache_size table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "cache_size",
+    "form": "table"
+  },
+  {
+    "id": "pragma.cache_size.set",
+    "title": "PRAGMA cache_size = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_cache_size",
+    "access": "newQuery",
+    "pragma": "cache_size",
+    "form": "set"
+  },
+  {
+    "id": "pragma.cache_spill.read",
+    "title": "PRAGMA cache_spill read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_cache_spill",
+    "access": "newQuery",
+    "pragma": "cache_spill",
+    "form": "read"
+  },
+  {
+    "id": "pragma.cache_spill.table",
+    "title": "pragma_cache_spill table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "cache_spill",
+    "form": "table"
+  },
+  {
+    "id": "pragma.cache_spill.set",
+    "title": "PRAGMA cache_spill = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_cache_spill",
+    "access": "newQuery",
+    "pragma": "cache_spill",
+    "form": "set"
+  },
+  {
+    "id": "pragma.case_sensitive_like.set",
+    "title": "PRAGMA case_sensitive_like = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_case_sensitive_like",
+    "access": "newQuery",
+    "pragma": "case_sensitive_like",
+    "form": "set"
+  },
+  {
+    "id": "pragma.cell_size_check.read",
+    "title": "PRAGMA cell_size_check read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_cell_size_check",
+    "access": "newQuery",
+    "pragma": "cell_size_check",
+    "form": "read"
+  },
+  {
+    "id": "pragma.cell_size_check.table",
+    "title": "pragma_cell_size_check table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "cell_size_check",
+    "form": "table"
+  },
+  {
+    "id": "pragma.cell_size_check.set",
+    "title": "PRAGMA cell_size_check = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_cell_size_check",
+    "access": "newQuery",
+    "pragma": "cell_size_check",
+    "form": "set"
+  },
+  {
+    "id": "pragma.checkpoint_fullfsync.read",
+    "title": "PRAGMA checkpoint_fullfsync read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_checkpoint_fullfsync",
+    "access": "newQuery",
+    "pragma": "checkpoint_fullfsync",
+    "form": "read"
+  },
+  {
+    "id": "pragma.checkpoint_fullfsync.table",
+    "title": "pragma_checkpoint_fullfsync table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "checkpoint_fullfsync",
+    "form": "table"
+  },
+  {
+    "id": "pragma.checkpoint_fullfsync.set",
+    "title": "PRAGMA checkpoint_fullfsync = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_checkpoint_fullfsync",
+    "access": "newQuery",
+    "pragma": "checkpoint_fullfsync",
+    "form": "set"
+  },
+  {
+    "id": "pragma.collation_list.read",
+    "title": "PRAGMA collation_list read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_collation_list",
+    "access": "newQuery",
+    "pragma": "collation_list",
+    "form": "read"
+  },
+  {
+    "id": "pragma.collation_list.table",
+    "title": "pragma_collation_list table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "collation_list",
+    "form": "table"
+  },
+  {
+    "id": "pragma.compile_options.read",
+    "title": "PRAGMA compile_options read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_compile_options",
+    "access": "newQuery",
+    "pragma": "compile_options",
+    "form": "read"
+  },
+  {
+    "id": "pragma.compile_options.table",
+    "title": "pragma_compile_options table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "compile_options",
+    "form": "table"
+  },
+  {
+    "id": "pragma.count_changes.read",
+    "title": "PRAGMA count_changes read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_count_changes",
+    "access": "newQuery",
+    "pragma": "count_changes",
+    "form": "read",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.count_changes.table",
+    "title": "pragma_count_changes table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "count_changes",
+    "form": "table",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.count_changes.set",
+    "title": "PRAGMA count_changes = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_count_changes",
+    "access": "newQuery",
+    "pragma": "count_changes",
+    "form": "set",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.data_store_directory.read",
+    "title": "PRAGMA data_store_directory read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_data_store_directory",
+    "access": "newQuery",
+    "pragma": "data_store_directory",
+    "form": "read",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.data_store_directory.set",
+    "title": "PRAGMA data_store_directory = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_data_store_directory",
+    "access": "newQuery",
+    "pragma": "data_store_directory",
+    "form": "set",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.data_version.read",
+    "title": "PRAGMA data_version read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_data_version",
+    "access": "newQuery",
+    "pragma": "data_version",
+    "form": "read"
+  },
+  {
+    "id": "pragma.data_version.table",
+    "title": "pragma_data_version table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "data_version",
+    "form": "table"
+  },
+  {
+    "id": "pragma.database_list.read",
+    "title": "PRAGMA database_list read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_database_list",
+    "access": "newQuery",
+    "pragma": "database_list",
+    "form": "read"
+  },
+  {
+    "id": "pragma.database_list.table",
+    "title": "pragma_database_list table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "database_list",
+    "form": "table"
+  },
+  {
+    "id": "pragma.default_cache_size.read",
+    "title": "PRAGMA default_cache_size read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_default_cache_size",
+    "access": "newQuery",
+    "pragma": "default_cache_size",
+    "form": "read",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.default_cache_size.table",
+    "title": "pragma_default_cache_size table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "default_cache_size",
+    "form": "table",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.default_cache_size.set",
+    "title": "PRAGMA default_cache_size = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_default_cache_size",
+    "access": "newQuery",
+    "pragma": "default_cache_size",
+    "form": "set",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.defer_foreign_keys.read",
+    "title": "PRAGMA defer_foreign_keys read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_defer_foreign_keys",
+    "access": "newQuery",
+    "pragma": "defer_foreign_keys",
+    "form": "read"
+  },
+  {
+    "id": "pragma.defer_foreign_keys.table",
+    "title": "pragma_defer_foreign_keys table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "defer_foreign_keys",
+    "form": "table"
+  },
+  {
+    "id": "pragma.defer_foreign_keys.set",
+    "title": "PRAGMA defer_foreign_keys = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_defer_foreign_keys",
+    "access": "newQuery",
+    "pragma": "defer_foreign_keys",
+    "form": "set"
+  },
+  {
+    "id": "pragma.empty_result_callbacks.read",
+    "title": "PRAGMA empty_result_callbacks read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_empty_result_callbacks",
+    "access": "newQuery",
+    "pragma": "empty_result_callbacks",
+    "form": "read",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.empty_result_callbacks.table",
+    "title": "pragma_empty_result_callbacks table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "empty_result_callbacks",
+    "form": "table",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.empty_result_callbacks.set",
+    "title": "PRAGMA empty_result_callbacks = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_empty_result_callbacks",
+    "access": "newQuery",
+    "pragma": "empty_result_callbacks",
+    "form": "set",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.encoding.read",
+    "title": "PRAGMA encoding read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_encoding",
+    "access": "newQuery",
+    "pragma": "encoding",
+    "form": "read"
+  },
+  {
+    "id": "pragma.encoding.table",
+    "title": "pragma_encoding table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "encoding",
+    "form": "table"
+  },
+  {
+    "id": "pragma.encoding.set",
+    "title": "PRAGMA encoding = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_encoding",
+    "access": "newQuery",
+    "pragma": "encoding",
+    "form": "set"
+  },
+  {
+    "id": "pragma.foreign_key_check.read",
+    "title": "PRAGMA foreign_key_check read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_foreign_key_check",
+    "access": "newQuery",
+    "pragma": "foreign_key_check",
+    "form": "read"
+  },
+  {
+    "id": "pragma.foreign_key_check.table",
+    "title": "pragma_foreign_key_check table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "foreign_key_check",
+    "form": "table"
+  },
+  {
+    "id": "pragma.foreign_key_list.read",
+    "title": "PRAGMA foreign_key_list read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_foreign_key_list",
+    "access": "newQuery",
+    "pragma": "foreign_key_list",
+    "form": "read"
+  },
+  {
+    "id": "pragma.foreign_key_list.table",
+    "title": "pragma_foreign_key_list table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "foreign_key_list",
+    "form": "table"
+  },
+  {
+    "id": "pragma.foreign_keys.read",
+    "title": "PRAGMA foreign_keys read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_foreign_keys",
+    "access": "newQuery",
+    "pragma": "foreign_keys",
+    "form": "read"
+  },
+  {
+    "id": "pragma.foreign_keys.table",
+    "title": "pragma_foreign_keys table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "foreign_keys",
+    "form": "table"
+  },
+  {
+    "id": "pragma.foreign_keys.set",
+    "title": "PRAGMA foreign_keys = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_foreign_keys",
+    "access": "newQuery",
+    "pragma": "foreign_keys",
+    "form": "set"
+  },
+  {
+    "id": "pragma.freelist_count.read",
+    "title": "PRAGMA freelist_count read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_freelist_count",
+    "access": "newQuery",
+    "pragma": "freelist_count",
+    "form": "read"
+  },
+  {
+    "id": "pragma.freelist_count.table",
+    "title": "pragma_freelist_count table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "freelist_count",
+    "form": "table"
+  },
+  {
+    "id": "pragma.full_column_names.read",
+    "title": "PRAGMA full_column_names read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_full_column_names",
+    "access": "newQuery",
+    "pragma": "full_column_names",
+    "form": "read",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.full_column_names.table",
+    "title": "pragma_full_column_names table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "full_column_names",
+    "form": "table",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.full_column_names.set",
+    "title": "PRAGMA full_column_names = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_full_column_names",
+    "access": "newQuery",
+    "pragma": "full_column_names",
+    "form": "set",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.fullfsync.read",
+    "title": "PRAGMA fullfsync read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_fullfsync",
+    "access": "newQuery",
+    "pragma": "fullfsync",
+    "form": "read"
+  },
+  {
+    "id": "pragma.fullfsync.table",
+    "title": "pragma_fullfsync table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "fullfsync",
+    "form": "table"
+  },
+  {
+    "id": "pragma.fullfsync.set",
+    "title": "PRAGMA fullfsync = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_fullfsync",
+    "access": "newQuery",
+    "pragma": "fullfsync",
+    "form": "set"
+  },
+  {
+    "id": "pragma.function_list.read",
+    "title": "PRAGMA function_list read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_function_list",
+    "access": "newQuery",
+    "pragma": "function_list",
+    "form": "read"
+  },
+  {
+    "id": "pragma.function_list.table",
+    "title": "pragma_function_list table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "function_list",
+    "form": "table"
+  },
+  {
+    "id": "pragma.hard_heap_limit.read",
+    "title": "PRAGMA hard_heap_limit read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_hard_heap_limit",
+    "access": "newQuery",
+    "pragma": "hard_heap_limit",
+    "form": "read"
+  },
+  {
+    "id": "pragma.hard_heap_limit.table",
+    "title": "pragma_hard_heap_limit table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "hard_heap_limit",
+    "form": "table"
+  },
+  {
+    "id": "pragma.hard_heap_limit.set",
+    "title": "PRAGMA hard_heap_limit = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_hard_heap_limit",
+    "access": "newQuery",
+    "pragma": "hard_heap_limit",
+    "form": "set"
+  },
+  {
+    "id": "pragma.ignore_check_constraints.set",
+    "title": "PRAGMA ignore_check_constraints = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_ignore_check_constraints",
+    "access": "newQuery",
+    "pragma": "ignore_check_constraints",
+    "form": "set"
+  },
+  {
+    "id": "pragma.ignore_check_constraints.table",
+    "title": "pragma_ignore_check_constraints table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "ignore_check_constraints",
+    "form": "table"
+  },
+  {
+    "id": "pragma.incremental_vacuum.read",
+    "title": "PRAGMA incremental_vacuum read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_incremental_vacuum",
+    "access": "newQuery",
+    "pragma": "incremental_vacuum",
+    "form": "read"
+  },
+  {
+    "id": "pragma.index_info.read",
+    "title": "PRAGMA index_info read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_index_info",
+    "access": "newQuery",
+    "pragma": "index_info",
+    "form": "read"
+  },
+  {
+    "id": "pragma.index_info.table",
+    "title": "pragma_index_info table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "index_info",
+    "form": "table"
+  },
+  {
+    "id": "pragma.index_list.read",
+    "title": "PRAGMA index_list read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_index_list",
+    "access": "newQuery",
+    "pragma": "index_list",
+    "form": "read"
+  },
+  {
+    "id": "pragma.index_list.table",
+    "title": "pragma_index_list table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "index_list",
+    "form": "table"
+  },
+  {
+    "id": "pragma.index_xinfo.read",
+    "title": "PRAGMA index_xinfo read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_index_xinfo",
+    "access": "newQuery",
+    "pragma": "index_xinfo",
+    "form": "read"
+  },
+  {
+    "id": "pragma.index_xinfo.table",
+    "title": "pragma_index_xinfo table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "index_xinfo",
+    "form": "table"
+  },
+  {
+    "id": "pragma.integrity_check.read",
+    "title": "PRAGMA integrity_check read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_integrity_check",
+    "access": "newQuery",
+    "pragma": "integrity_check",
+    "form": "read"
+  },
+  {
+    "id": "pragma.integrity_check.table",
+    "title": "pragma_integrity_check table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "integrity_check",
+    "form": "table"
+  },
+  {
+    "id": "pragma.journal_mode.read",
+    "title": "PRAGMA journal_mode read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_journal_mode",
+    "access": "newQuery",
+    "pragma": "journal_mode",
+    "form": "read"
+  },
+  {
+    "id": "pragma.journal_mode.table",
+    "title": "pragma_journal_mode table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "journal_mode",
+    "form": "table"
+  },
+  {
+    "id": "pragma.journal_mode.set",
+    "title": "PRAGMA journal_mode = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_journal_mode",
+    "access": "newQuery",
+    "pragma": "journal_mode",
+    "form": "set"
+  },
+  {
+    "id": "pragma.journal_size_limit.read",
+    "title": "PRAGMA journal_size_limit read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_journal_size_limit",
+    "access": "newQuery",
+    "pragma": "journal_size_limit",
+    "form": "read"
+  },
+  {
+    "id": "pragma.journal_size_limit.table",
+    "title": "pragma_journal_size_limit table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "journal_size_limit",
+    "form": "table"
+  },
+  {
+    "id": "pragma.journal_size_limit.set",
+    "title": "PRAGMA journal_size_limit = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_journal_size_limit",
+    "access": "newQuery",
+    "pragma": "journal_size_limit",
+    "form": "set"
+  },
+  {
+    "id": "pragma.legacy_alter_table.read",
+    "title": "PRAGMA legacy_alter_table read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_legacy_alter_table",
+    "access": "newQuery",
+    "pragma": "legacy_alter_table",
+    "form": "read"
+  },
+  {
+    "id": "pragma.legacy_alter_table.table",
+    "title": "pragma_legacy_alter_table table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "legacy_alter_table",
+    "form": "table"
+  },
+  {
+    "id": "pragma.legacy_alter_table.set",
+    "title": "PRAGMA legacy_alter_table = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_legacy_alter_table",
+    "access": "newQuery",
+    "pragma": "legacy_alter_table",
+    "form": "set"
+  },
+  {
+    "id": "pragma.legacy_file_format.read",
+    "title": "PRAGMA legacy_file_format read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_legacy_file_format",
+    "access": "newQuery",
+    "pragma": "legacy_file_format",
+    "form": "read",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.legacy_file_format.set",
+    "title": "PRAGMA legacy_file_format = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_legacy_file_format",
+    "access": "newQuery",
+    "pragma": "legacy_file_format",
+    "form": "set",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.lock_proxy_file.read",
+    "title": "PRAGMA lock_proxy_file read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_lock_proxy_file",
+    "access": "newQuery",
+    "pragma": "lock_proxy_file",
+    "form": "read"
+  },
+  {
+    "id": "pragma.locking_mode.read",
+    "title": "PRAGMA locking_mode read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_locking_mode",
+    "access": "newQuery",
+    "pragma": "locking_mode",
+    "form": "read"
+  },
+  {
+    "id": "pragma.locking_mode.table",
+    "title": "pragma_locking_mode table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "locking_mode",
+    "form": "table"
+  },
+  {
+    "id": "pragma.locking_mode.set",
+    "title": "PRAGMA locking_mode = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_locking_mode",
+    "access": "newQuery",
+    "pragma": "locking_mode",
+    "form": "set"
+  },
+  {
+    "id": "pragma.max_page_count.read",
+    "title": "PRAGMA max_page_count read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_max_page_count",
+    "access": "newQuery",
+    "pragma": "max_page_count",
+    "form": "read"
+  },
+  {
+    "id": "pragma.max_page_count.table",
+    "title": "pragma_max_page_count table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "max_page_count",
+    "form": "table"
+  },
+  {
+    "id": "pragma.max_page_count.set",
+    "title": "PRAGMA max_page_count = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_max_page_count",
+    "access": "newQuery",
+    "pragma": "max_page_count",
+    "form": "set"
+  },
+  {
+    "id": "pragma.mmap_size.read",
+    "title": "PRAGMA mmap_size read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_mmap_size",
+    "access": "newQuery",
+    "pragma": "mmap_size",
+    "form": "read"
+  },
+  {
+    "id": "pragma.mmap_size.set",
+    "title": "PRAGMA mmap_size = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_mmap_size",
+    "access": "newQuery",
+    "pragma": "mmap_size",
+    "form": "set"
+  },
+  {
+    "id": "pragma.module_list.read",
+    "title": "PRAGMA module_list read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_module_list",
+    "access": "newQuery",
+    "pragma": "module_list",
+    "form": "read"
+  },
+  {
+    "id": "pragma.module_list.table",
+    "title": "pragma_module_list table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "module_list",
+    "form": "table"
+  },
+  {
+    "id": "pragma.optimize.read",
+    "title": "PRAGMA optimize read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_optimize",
+    "access": "newQuery",
+    "pragma": "optimize",
+    "form": "read"
+  },
+  {
+    "id": "pragma.optimize.table",
+    "title": "pragma_optimize table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "optimize",
+    "form": "table"
+  },
+  {
+    "id": "pragma.optimize.set",
+    "title": "PRAGMA optimize = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_optimize",
+    "access": "newQuery",
+    "pragma": "optimize",
+    "form": "set"
+  },
+  {
+    "id": "pragma.page_count.read",
+    "title": "PRAGMA page_count read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_page_count",
+    "access": "newQuery",
+    "pragma": "page_count",
+    "form": "read"
+  },
+  {
+    "id": "pragma.page_count.table",
+    "title": "pragma_page_count table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "page_count",
+    "form": "table"
+  },
+  {
+    "id": "pragma.page_size.read",
+    "title": "PRAGMA page_size read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_page_size",
+    "access": "newQuery",
+    "pragma": "page_size",
+    "form": "read"
+  },
+  {
+    "id": "pragma.page_size.table",
+    "title": "pragma_page_size table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "page_size",
+    "form": "table"
+  },
+  {
+    "id": "pragma.page_size.set",
+    "title": "PRAGMA page_size = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_page_size",
+    "access": "newQuery",
+    "pragma": "page_size",
+    "form": "set"
+  },
+  {
+    "id": "pragma.parser_trace.set",
+    "title": "PRAGMA parser_trace = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_parser_trace",
+    "access": "newQuery",
+    "pragma": "parser_trace",
+    "form": "set",
+    "debugOnly": true
+  },
+  {
+    "id": "pragma.pragma_list.read",
+    "title": "PRAGMA pragma_list read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_pragma_list",
+    "access": "newQuery",
+    "pragma": "pragma_list",
+    "form": "read"
+  },
+  {
+    "id": "pragma.pragma_list.table",
+    "title": "pragma_pragma_list table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "pragma_list",
+    "form": "table"
+  },
+  {
+    "id": "pragma.query_only.read",
+    "title": "PRAGMA query_only read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_query_only",
+    "access": "newQuery",
+    "pragma": "query_only",
+    "form": "read"
+  },
+  {
+    "id": "pragma.query_only.table",
+    "title": "pragma_query_only table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "query_only",
+    "form": "table"
+  },
+  {
+    "id": "pragma.query_only.set",
+    "title": "PRAGMA query_only = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_query_only",
+    "access": "newQuery",
+    "pragma": "query_only",
+    "form": "set"
+  },
+  {
+    "id": "pragma.quick_check.read",
+    "title": "PRAGMA quick_check read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_quick_check",
+    "access": "newQuery",
+    "pragma": "quick_check",
+    "form": "read"
+  },
+  {
+    "id": "pragma.quick_check.table",
+    "title": "pragma_quick_check table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "quick_check",
+    "form": "table"
+  },
+  {
+    "id": "pragma.read_uncommitted.read",
+    "title": "PRAGMA read_uncommitted read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_read_uncommitted",
+    "access": "newQuery",
+    "pragma": "read_uncommitted",
+    "form": "read"
+  },
+  {
+    "id": "pragma.read_uncommitted.table",
+    "title": "pragma_read_uncommitted table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "read_uncommitted",
+    "form": "table"
+  },
+  {
+    "id": "pragma.read_uncommitted.set",
+    "title": "PRAGMA read_uncommitted = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_read_uncommitted",
+    "access": "newQuery",
+    "pragma": "read_uncommitted",
+    "form": "set"
+  },
+  {
+    "id": "pragma.recursive_triggers.read",
+    "title": "PRAGMA recursive_triggers read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_recursive_triggers",
+    "access": "newQuery",
+    "pragma": "recursive_triggers",
+    "form": "read"
+  },
+  {
+    "id": "pragma.recursive_triggers.table",
+    "title": "pragma_recursive_triggers table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "recursive_triggers",
+    "form": "table"
+  },
+  {
+    "id": "pragma.recursive_triggers.set",
+    "title": "PRAGMA recursive_triggers = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_recursive_triggers",
+    "access": "newQuery",
+    "pragma": "recursive_triggers",
+    "form": "set"
+  },
+  {
+    "id": "pragma.reverse_unordered_selects.read",
+    "title": "PRAGMA reverse_unordered_selects read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_reverse_unordered_selects",
+    "access": "newQuery",
+    "pragma": "reverse_unordered_selects",
+    "form": "read"
+  },
+  {
+    "id": "pragma.reverse_unordered_selects.table",
+    "title": "pragma_reverse_unordered_selects table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "reverse_unordered_selects",
+    "form": "table"
+  },
+  {
+    "id": "pragma.reverse_unordered_selects.set",
+    "title": "PRAGMA reverse_unordered_selects = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_reverse_unordered_selects",
+    "access": "newQuery",
+    "pragma": "reverse_unordered_selects",
+    "form": "set"
+  },
+  {
+    "id": "pragma.schema_version.read",
+    "title": "PRAGMA schema_version read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_schema_version",
+    "access": "newQuery",
+    "pragma": "schema_version",
+    "form": "read"
+  },
+  {
+    "id": "pragma.schema_version.table",
+    "title": "pragma_schema_version table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "schema_version",
+    "form": "table"
+  },
+  {
+    "id": "pragma.schema_version.set",
+    "title": "PRAGMA schema_version = value (not probed: PRAGMA schema_version = N corrupts the schema cache of every open connection)",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_schema_version",
+    "access": "none",
+    "pragma": "schema_version",
+    "form": "set"
+  },
+  {
+    "id": "pragma.secure_delete.read",
+    "title": "PRAGMA secure_delete read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_secure_delete",
+    "access": "newQuery",
+    "pragma": "secure_delete",
+    "form": "read"
+  },
+  {
+    "id": "pragma.secure_delete.table",
+    "title": "pragma_secure_delete table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "secure_delete",
+    "form": "table"
+  },
+  {
+    "id": "pragma.secure_delete.set",
+    "title": "PRAGMA secure_delete = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_secure_delete",
+    "access": "newQuery",
+    "pragma": "secure_delete",
+    "form": "set"
+  },
+  {
+    "id": "pragma.short_column_names.read",
+    "title": "PRAGMA short_column_names read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_short_column_names",
+    "access": "newQuery",
+    "pragma": "short_column_names",
+    "form": "read",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.short_column_names.table",
+    "title": "pragma_short_column_names table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "short_column_names",
+    "form": "table",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.short_column_names.set",
+    "title": "PRAGMA short_column_names = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_short_column_names",
+    "access": "newQuery",
+    "pragma": "short_column_names",
+    "form": "set",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.shrink_memory.read",
+    "title": "PRAGMA shrink_memory read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_shrink_memory",
+    "access": "newQuery",
+    "pragma": "shrink_memory",
+    "form": "read"
+  },
+  {
+    "id": "pragma.soft_heap_limit.read",
+    "title": "PRAGMA soft_heap_limit read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_soft_heap_limit",
+    "access": "newQuery",
+    "pragma": "soft_heap_limit",
+    "form": "read"
+  },
+  {
+    "id": "pragma.soft_heap_limit.table",
+    "title": "pragma_soft_heap_limit table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "soft_heap_limit",
+    "form": "table"
+  },
+  {
+    "id": "pragma.soft_heap_limit.set",
+    "title": "PRAGMA soft_heap_limit = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_soft_heap_limit",
+    "access": "newQuery",
+    "pragma": "soft_heap_limit",
+    "form": "set"
+  },
+  {
+    "id": "pragma.stats.read",
+    "title": "PRAGMA stats read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_stats",
+    "access": "newQuery",
+    "pragma": "stats",
+    "form": "read",
+    "debugOnly": true
+  },
+  {
+    "id": "pragma.synchronous.read",
+    "title": "PRAGMA synchronous read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_synchronous",
+    "access": "newQuery",
+    "pragma": "synchronous",
+    "form": "read"
+  },
+  {
+    "id": "pragma.synchronous.table",
+    "title": "pragma_synchronous table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "synchronous",
+    "form": "table"
+  },
+  {
+    "id": "pragma.synchronous.set",
+    "title": "PRAGMA synchronous = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_synchronous",
+    "access": "newQuery",
+    "pragma": "synchronous",
+    "form": "set"
+  },
+  {
+    "id": "pragma.table_info.read",
+    "title": "PRAGMA table_info read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_table_info",
+    "access": "newQuery",
+    "pragma": "table_info",
+    "form": "read"
+  },
+  {
+    "id": "pragma.table_info.table",
+    "title": "pragma_table_info table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "table_info",
+    "form": "table"
+  },
+  {
+    "id": "pragma.table_list.read",
+    "title": "PRAGMA table_list read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_table_list",
+    "access": "newQuery",
+    "pragma": "table_list",
+    "form": "read"
+  },
+  {
+    "id": "pragma.table_list.table",
+    "title": "pragma_table_list table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "table_list",
+    "form": "table"
+  },
+  {
+    "id": "pragma.table_xinfo.read",
+    "title": "PRAGMA table_xinfo read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_table_xinfo",
+    "access": "newQuery",
+    "pragma": "table_xinfo",
+    "form": "read"
+  },
+  {
+    "id": "pragma.table_xinfo.table",
+    "title": "pragma_table_xinfo table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "table_xinfo",
+    "form": "table"
+  },
+  {
+    "id": "pragma.temp_store.read",
+    "title": "PRAGMA temp_store read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_temp_store",
+    "access": "newQuery",
+    "pragma": "temp_store",
+    "form": "read"
+  },
+  {
+    "id": "pragma.temp_store.table",
+    "title": "pragma_temp_store table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "temp_store",
+    "form": "table"
+  },
+  {
+    "id": "pragma.temp_store.set",
+    "title": "PRAGMA temp_store = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_temp_store",
+    "access": "newQuery",
+    "pragma": "temp_store",
+    "form": "set"
+  },
+  {
+    "id": "pragma.temp_store_directory.read",
+    "title": "PRAGMA temp_store_directory read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_temp_store_directory",
+    "access": "newQuery",
+    "pragma": "temp_store_directory",
+    "form": "read",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.temp_store_directory.set",
+    "title": "PRAGMA temp_store_directory = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_temp_store_directory",
+    "access": "newQuery",
+    "pragma": "temp_store_directory",
+    "form": "set",
+    "deprecated": true
+  },
+  {
+    "id": "pragma.threads.read",
+    "title": "PRAGMA threads read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_threads",
+    "access": "newQuery",
+    "pragma": "threads",
+    "form": "read"
+  },
+  {
+    "id": "pragma.threads.table",
+    "title": "pragma_threads table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "threads",
+    "form": "table"
+  },
+  {
+    "id": "pragma.threads.set",
+    "title": "PRAGMA threads = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_threads",
+    "access": "newQuery",
+    "pragma": "threads",
+    "form": "set"
+  },
+  {
+    "id": "pragma.trusted_schema.read",
+    "title": "PRAGMA trusted_schema read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_trusted_schema",
+    "access": "newQuery",
+    "pragma": "trusted_schema",
+    "form": "read"
+  },
+  {
+    "id": "pragma.trusted_schema.table",
+    "title": "pragma_trusted_schema table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "trusted_schema",
+    "form": "table"
+  },
+  {
+    "id": "pragma.trusted_schema.set",
+    "title": "PRAGMA trusted_schema = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_trusted_schema",
+    "access": "newQuery",
+    "pragma": "trusted_schema",
+    "form": "set"
+  },
+  {
+    "id": "pragma.user_version.read",
+    "title": "PRAGMA user_version read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_user_version",
+    "access": "newQuery",
+    "pragma": "user_version",
+    "form": "read"
+  },
+  {
+    "id": "pragma.user_version.table",
+    "title": "pragma_user_version table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "user_version",
+    "form": "table"
+  },
+  {
+    "id": "pragma.user_version.set",
+    "title": "PRAGMA user_version = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_user_version",
+    "access": "newQuery",
+    "pragma": "user_version",
+    "form": "set"
+  },
+  {
+    "id": "pragma.vdbe_addoptrace.set",
+    "title": "PRAGMA vdbe_addoptrace = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_vdbe_addoptrace",
+    "access": "newQuery",
+    "pragma": "vdbe_addoptrace",
+    "form": "set",
+    "debugOnly": true
+  },
+  {
+    "id": "pragma.vdbe_debug.set",
+    "title": "PRAGMA vdbe_debug = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_vdbe_debug",
+    "access": "newQuery",
+    "pragma": "vdbe_debug",
+    "form": "set",
+    "debugOnly": true
+  },
+  {
+    "id": "pragma.vdbe_listing.set",
+    "title": "PRAGMA vdbe_listing = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_vdbe_listing",
+    "access": "newQuery",
+    "pragma": "vdbe_listing",
+    "form": "set",
+    "debugOnly": true
+  },
+  {
+    "id": "pragma.vdbe_trace.set",
+    "title": "PRAGMA vdbe_trace = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_vdbe_trace",
+    "access": "newQuery",
+    "pragma": "vdbe_trace",
+    "form": "set",
+    "debugOnly": true
+  },
+  {
+    "id": "pragma.wal_autocheckpoint.read",
+    "title": "PRAGMA wal_autocheckpoint read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_wal_autocheckpoint",
+    "access": "newQuery",
+    "pragma": "wal_autocheckpoint",
+    "form": "read"
+  },
+  {
+    "id": "pragma.wal_autocheckpoint.set",
+    "title": "PRAGMA wal_autocheckpoint = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_wal_autocheckpoint",
+    "access": "newQuery",
+    "pragma": "wal_autocheckpoint",
+    "form": "set"
+  },
+  {
+    "id": "pragma.wal_checkpoint.read",
+    "title": "PRAGMA wal_checkpoint read form",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_wal_checkpoint",
+    "access": "newQuery",
+    "pragma": "wal_checkpoint",
+    "form": "read"
+  },
+  {
+    "id": "pragma.writable_schema.set",
+    "title": "PRAGMA writable_schema = value",
+    "basis": "https://www.sqlite.org/pragma.html#pragma_writable_schema",
+    "access": "newQuery",
+    "pragma": "writable_schema",
+    "form": "set"
+  },
+  {
+    "id": "pragma.writable_schema.table",
+    "title": "pragma_writable_schema table-valued function",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "since": "3.16.0",
+    "access": "newQuery",
+    "pragma": "writable_schema",
+    "form": "table"
+  }
+]

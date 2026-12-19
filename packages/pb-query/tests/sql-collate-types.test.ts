@@ -9,7 +9,7 @@ declare const app: JsvmApp;
 const M2 = alias(MEMBERS, "m2");
 
 describe("collate() and unaryPlus() types", () => {
-  it("keep the operand's value, NULL-ability and LEFT JOIN NULL-ability in select rows", () => {
+  it("keep the operand's value, NULL-ability and LEFT JOIN NULL-ability in select rows [cov:syntax.expr.collate] [cov:syntax.expr.unary-plus]", () => {
     // Type-only: never executed.
     const check = () => {
       const db = createDbx(app);
@@ -42,7 +42,7 @@ describe("collate() and unaryPlus() types", () => {
     void check;
   });
 
-  it("accepts only the built-in collation literals and operands of the expression's type", () => {
+  it("accepts only the built-in collation literals and operands of the expression's type [cov:collation.nocase] [cov:collation.binary] [cov:collation.rtrim]", () => {
     const check = () => {
       expectTypeOf<Collation>().toEqualTypeOf<"BINARY" | "NOCASE" | "RTRIM">();
       // @ts-expect-error: not a built-in collation

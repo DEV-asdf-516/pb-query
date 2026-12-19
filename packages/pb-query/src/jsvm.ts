@@ -7,6 +7,8 @@ export type {
   DbxOptions,
   DbxSelect,
   DbxSelectStep,
+  DbxValues,
+  DbxWithStart,
   JsvmDb,
   JsvmDbApp,
   JsvmDbx,
@@ -15,6 +17,8 @@ export type {
   JsvmSelectQuery,
 } from "./adapters/jsvm/dbx.js";
 export { createRecords } from "./adapters/jsvm/records.js";
+export { createSchemaSql } from "./adapters/jsvm/schema.js";
+export type { JsvmSchemaApp, SchemaSql } from "./adapters/jsvm/schema.js";
 export { createRecordSql, dbxExp, prepareDbxExp } from "./adapters/jsvm/record-sql.js";
 export type { JsvmRecordQuery, JsvmRecordSqlApp, PreparedDbxExp, RecordSql, RecordSqlOptions, RecordSqlQuery, ValidPrefix } from "./adapters/jsvm/record-sql.js";
 export type {
@@ -36,5 +40,18 @@ export type {
   SyncRecords,
 } from "./adapters/jsvm/records.js";
 export type { CreateOf, ReadOf, UpdateOf, WritableCollection } from "./dsl/record-write.js";
-export type { SqlDelete, SqlInsert, SqlInsertStep, SqlUpdate, SqlUpdateStep, SqlWrite, WriteRow } from "./dsl/sql-write.js";
+export type {
+  ReturningCheck,
+  SqlConflictStep,
+  SqlDelete,
+  SqlInsert,
+  SqlInsertStep,
+  SqlReturning,
+  SqlUpdate,
+  SqlUpdateStep,
+  SqlUpsertUpdate,
+  SqlWrite,
+  SqlWriteStart,
+  WriteRow,
+} from "./dsl/sql-write.js";
 export type { SqlWriteNode } from "./ast/sql.js";

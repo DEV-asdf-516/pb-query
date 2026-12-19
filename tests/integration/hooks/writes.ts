@@ -25,6 +25,59 @@ function errorName(run: () => void): string {
   }
 }
 
+const isTransactional = (app: JsvmApp) => (app as unknown as { isTransactional(): boolean }).isTransactional();
+
+/** A repository that writes through the Context it is given: one SQL insert and one Record create (which fires the save hooks). */
+const repository = {
+  save(ctx: JsvmContext, prefix: string) {
+    ctx.db.insertInto(TEAMS).values({ title: `${prefix}-sql` }).execute();
+    return ctx.records.create(TEAMS, { title: `${prefix}-record` });
+  },
+  saveInvalid(ctx: JsvmContext) {
+    return ctx.records.create(TEAMS, { title: "" });
+  },
+};
+
+/**
+ * A service that starts the transaction and hands the txApp Context to the repository, re-reads its writes in the same
+ * transaction, then ends normally, throws, or fails validation. The request's prefix names its rows and its error.
+ */
+function service(app: JsvmApp, prefix: string, ending: "commit" | "throw" | "invalid") {
+  let seen: string[] = [];
+  try {
+    app.runInTransaction((txApp) => {
+      const tx = createContext(txApp);
+      repository.save(tx, prefix);
+      seen = titlesOf(tx, `${prefix}-`);
+      if (ending === "invalid") repository.saveInvalid(tx);
+      if (ending === "throw") throw new Error(`roll back ${prefix}`);
+    });
+    return { request: prefix, seen, error: "none" };
+  } catch (error) {
+    return { request: prefix, seen, error: String((error as Error).message) };
+  }
+}
+
+/** The outer callback's txApp starts a second transaction; both callbacks write, and the outer one throws. */
+function nested(app: JsvmApp, prefix: string) {
+  let observed: Record<string, unknown> = {};
+  let error = "";
+  try {
+    app.runInTransaction((txApp) => {
+      createDbx(txApp).insertInto(TEAMS).values({ title: `${prefix}-outer` }).execute();
+      txApp.runInTransaction((innerApp) => {
+        createRecords(innerApp).create(TEAMS, { title: `${prefix}-inner` });
+        observed = { outer: isTransactional(txApp), inner: isTransactional(innerApp), innerSees: titlesOf(createContext(innerApp), `${prefix}-`) };
+      });
+      observed = { ...observed, outerSees: titlesOf(createContext(txApp), `${prefix}-`) };
+      throw new Error("roll back");
+    });
+  } catch (thrown) {
+    error = String((thrown as Error).message);
+  }
+  return { app: isTransactional(app), ...observed, rolledBack: error.includes("roll back") };
+}
+
 export function run(app: JsvmApp, name: string, arg: string): unknown {
   const db = createDbx(app);
   const records = createRecords(app);
@@ -111,6 +164,16 @@ export function run(app: JsvmApp, name: string, arg: string): unknown {
         }
         return { ...seen, after: titlesOf(outer, `${arg}-`), rolledBack: error.includes("roll back") };
       }
+      case "paired-commit":
+        return service(app, arg, "commit");
+      case "paired-throw":
+        return service(app, arg, "throw");
+      case "paired-invalid":
+        return service(app, arg, "invalid");
+      case "nested":
+        return nested(app, arg);
+      case "titles":
+        return titlesOf(createContext(app), `${arg}-`);
       default:
         return { error: `unknown case ${name}` };
     }

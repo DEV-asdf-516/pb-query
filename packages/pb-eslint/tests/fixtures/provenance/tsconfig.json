@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": [],
+    "paths": {
+      "pb-query/jsvm": ["../../../../pb-query/src/jsvm.ts"],
+      "pb-query/sdk": ["../../../../pb-query/src/sdk.ts"]
+    }
+  },
+  "include": ["file.ts", "hooks.d.ts"]
+}

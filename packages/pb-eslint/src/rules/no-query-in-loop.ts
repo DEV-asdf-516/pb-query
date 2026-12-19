@@ -1,5 +1,5 @@
 import { AST_NODE_TYPES, type TSESTree } from "@typescript-eslint/utils";
-import { identifyApiCall, unwrap, type ApiCall } from "../api/index.js";
+import { identifyApiCall, isPbQueryWrite, PB_QUERY_READS, unwrap, type ApiCall } from "../api/index.js";
 import { createRule } from "./create-rule.js";
 
 type Options = [{ includeWrites?: boolean }];
@@ -8,9 +8,6 @@ const SDK_READS = new Set(["getList", "getFullList", "getOne", "getFirstListItem
 const SDK_WRITES = new Set(["create", "update", "delete"]);
 const DB_READS = new Set(["all", "one", "row", "rows", "column", "model"]);
 const DB_WRITES = new Set(["execute"]);
-/** pb-query adapter terminals; createDbx's update/deleteFrom/insertInto only start a builder that execute() runs. */
-const PB_QUERY_READS = new Set(["fetch", "fetchFirst", "fetchOne", "fetchAll", "fetchPage", "getOne"]);
-const PB_QUERY_RECORD_WRITES = new Set(["create", "update", "delete"]);
 const ITERATION_METHODS = new Set([
   "forEach",
   "map",
@@ -36,7 +33,7 @@ function isRead(call: ApiCall): boolean {
 function isWrite(call: ApiCall): boolean {
   if (call.kind === "sdk") return SDK_WRITES.has(call.method);
   if (call.kind === "app") return call.method.startsWith("save") || call.method.startsWith("delete");
-  if (call.kind === "pbQuery") return call.adapter === "dbx" ? call.method === "execute" : PB_QUERY_RECORD_WRITES.has(call.method);
+  if (call.kind === "pbQuery") return isPbQueryWrite(call);
   return call.kind === "db" && DB_WRITES.has(call.method);
 }
 

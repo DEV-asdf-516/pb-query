@@ -1,5 +1,150 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- SQLite coverage report (repository only, not published): `tests/sqlite-coverage` gives every grammar branch, function
+  signature, module feature, pragma and collation of the PocketBase 0.40.6 binaries its own ID. Each ID's status is
+  backed by `[cov:<ID>]`-tagged compile, type and PocketBase tests and by a probe record. `REPORT.md` publishes the
+  per-runtime counts without claiming full support. The linux runtimes have no execution evidence.
+
+- `pb-query/sql` `literal(value)` and `cast(x, "TEXT" | "INTEGER" | "REAL" | "NUMERIC" | "BLOB")`: literals are
+  checked when built and written into the SQL text, `cast(x, "TEXT")` reads integers beyond 2^53 exactly, `Uint8Array`
+  values bind as BLOB and selected BLOB columns, derived-table ones included, return as `Uint8Array` through
+  `createDbx` (NULL as `null`). An `ArrayBuffer`, an array or a zero-length `Uint8Array` as a plain value now throws
+  `PbQueryError`, as does a `literal()` string holding a dbx token (`{:name}`, `{{...}}`, `[[...]]`). The types `SqlLiteral`, `LiteralNode`,
+  `CastNode`, `CastType` and `StatementKind` are exported.
+- `pb-query/sql` selects run without `from()`; `star()` and `starOf(source)` render `*` and `alias.*` typed from the
+  declared columns; `values(...rows)` builds a VALUES query usable as a derived table (`db.values()` runs it);
+  `from(a, b, ...)` takes several sources; `joinGroup(source)` builds a parenthesized join; `indexedBy(table, index)`
+  and `notIndexed(table)` add index hints. `compileQuery` reports `values` for VALUES queries. The AST type
+  `SqlSelectNode.from` is optional and `JoinNode.table` is a `TableSource` (`TableRef`, `JsonRowsRef` or `JoinGroupRef`).
+- `pb-query/sql` and `createDbx` selects add `rightJoin`, `fullJoin`, `naturalJoin`, `naturalLeftJoin`,
+  `naturalRightJoin` and `naturalFullJoin`; every join step takes `using(...columns)` and `withoutOn()` next to `on()`.
+  RIGHT and FULL joins type the null-extended sides nullable, and `star()` reads a USING/NATURAL column once, typed by
+  the join kind (a RIGHT or FULL merge of differently scanned columns is a type error and throws `PbQueryError`).
+  `JoinNode.kind` adds `right` and `full`, `JoinNode` has optional `natural`, `using` and `withoutOn`, `StarNode.columns`
+  holds `ColumnItemNode`s, and the types `JoinConstraint`, `JoinSides` and `UsingColumn` are exported.
+- `pb-query/sql` and `createDbx` selects and compounds add `intersect()` and `except()`; compounds take a final
+  `orderBy(...)` over output keys with direction and NULL placement; sorts gain `nullsFirst()`/`nullsLast()` (SQL-only);
+  `limit()`/`offset()` also take a numeric expression; a `values(...)` query can be a select's compound member, typed
+  by column position. Branch limits stay per branch, and union SQL is unchanged. The AST
+  adds `CompoundMember.op`, `SqlCompoundNode.orderBy`, `limitExpr`/`offsetExpr` and `nulls` on sort nodes, and the types
+  `CompoundSortNode`, `CompoundOrderTerm` and `PagingCount` are exported; `CompoundMember.query` may be a
+  `SqlValuesNode`, `SelectOf`/`SqlValues` carry positional column types (`SelectColumns`, `ValuesColumnTypes`,
+  `ValuesMember`), and `SqlCompound`/`DbxCompound` gain a third type parameter with the first member's column types.
+- `pb-query/sql` adds `cte(name, query, { columns?, materialized? })`, `recursiveCte(name, anchor, (self) => member,
+  options?)` (UNION ALL, or UNION with `distinct: true`) and `withCtes(...ctes)`, whose `select`/`selectDistinct`/`values` statements start with `WITH [RECURSIVE]`;
+  `createDbx` adds `db.withCtes(...)`. CTE sources are typed from their query (or column list), a recursive member must
+  fit the anchor's column types, and a CTE read outside its `WITH` clause throws `PbQueryError`. The AST adds
+  `WithClause`, `CteNode`, `CteRef` and an optional `with` on select and VALUES nodes, and `SqlCompound` exposes its
+  positional column types as `columns`.
+- `pb-query/sql` adds window functions: `windowSpec()` with `partitionBy`, `orderBy`, `rows`/`range`/`groups` frames
+  (`unboundedPreceding()`, `preceding(n)`, `currentRow()`, `following(n)`, `unboundedFollowing()`) and `exclude(...)`;
+  aggregates gain `over(spec | name)` and `filter(condition)`, and `count`, `sum`, `avg`, `min` and `max` take a last
+  `{ distinct?, orderBy? }` argument; `fn.rowNumber`, `fn.rank`, `fn.denseRank`, `fn.percentRank`, `fn.cumeDist`,
+  `fn.ntile`, `fn.lag`, `fn.lead`, `fn.firstValue`, `fn.lastValue` and `fn.nthValue` work only through `over()`; selects
+  gain `window(name, spec)`. A window expression in WHERE, GROUP BY or HAVING is a type error and throws `PbQueryError`,
+  as does `over()` with a window name the select does not define. The aggregates return `AggregateExpr`, and the AST
+  adds `WindowFnNode`, `OverNode`, `WindowNode`, frame types, `SqlSelectNode.windows` and the `distinct`, `orderBy` and
+  `filter` members of `AggNode`.
+- `pb-query/sql` adds the operators `mod`, `bitAnd`, `bitOr`, `bitNot`, `shiftLeft`, `shiftRight` and `concat`; the
+  conditions `is`, `isNot`, `isDistinctFrom`, `isNotDistinctFrom`, `like` and `notLike` (with `{ escape }`); `jsonPart`
+  (`->`) and `jsonValue` (`->>`); `row(...)` values with comparisons and `in`/`notIn` over rows or a subquery; simple
+  `caseOf(operand).when().else()`; `value(x)`; and `currentDate()`, `currentTime()` and `currentTimestamp()`. Row
+  arity mismatches are type errors and throw `PbQueryError`. `ArithOp` adds `%`, `&`, `|`, `<<` and `>>`, `ExprNode`
+  includes `ValueNode` and the new expression nodes, and the condition nodes `ExprIsNode`, `ExprLikeNode`,
+  `RowCompareNode`, `RowInNode` and `RowInQueryNode` are exported with `RowValue`, `CaseOfStart`, `CaseOfExpr` and
+  `LikeOptions`.
+- `fn` adds the scalar, math and miscellaneous functions of the SQLite in PocketBase 0.40.6, named in camelCase after
+  the SQL name with one overload per argument count: `trim`/`ltrim`/`rtrim` with characters, `substring`, `instr`,
+  `char`, `concat`, `concatWs`, `format`, `printf`, `glob` and `like` (pattern first), `hex`, `unhex`, `quote`,
+  `typeof`, `octetLength`, `unicode`, `unistr`, `unistrQuote`, `soundex`, `if`/`iif` (conditions and values, optional
+  else), `ifnull`, the multi-argument `max`/`min`, `likely`, `unlikely`, `likelihood`, the math functions (`acos` ...
+  `trunc`, `log` with an optional base, `mod`, `pi`, `pow`, `power`, `sign`), `random`, `randomblob`, `zeroblob`,
+  `changes`, `totalChanges`, `lastInsertRowid`, `subtype` and the `sqlite*` library functions. Each result carries its
+  type and NULL rule; BLOB results return as `Uint8Array`. The existing members keep their output; `FnNode.args` may
+  hold the conditions of `if`/`iif`, and the types `SqliteType`, `TrimFunction`, `LogFunction`, `LikeFunction` and
+  `UnhexFunction` are exported.
+- `fn` adds the date-time functions `time`, `julianday`, `unixepoch`, `timediff`, `currentDate`, `currentTime` and
+  `currentTimestamp`, and `date`/`datetime` without arguments and with numeric time values; the JSON functions `json`,
+  `jsonArray`, `jsonObject`, `jsonArrayInsert`, `jsonInsert`, `jsonReplace`, `jsonSet`, `jsonRemove`, `jsonPatch`,
+  `jsonExtract`, `jsonArrayLength`, `jsonErrorPosition`, `jsonPretty`, `jsonQuote`, `jsonType`, `jsonValid` and the
+  `jsonb*` forms, which return `Uint8Array`; and the aggregates `groupConcat`, `stringAgg`, `total`, `jsonGroupArray`,
+  `jsonGroupObject`, `jsonbGroupArray` and `jsonbGroupObject` with the aggregate options, `filter()` and `over()`.
+  `AggFn` gains their names and `AggNode` an optional `extra` argument list; the types `DateTimeFunction`,
+  `DayNumberFunction`, `GroupConcatFunction`, `JsonArg`, `JsonType`, `JsonValidFlags` and `TimeValue` are exported.
+- `createDbx` writes add `insertInto(T).defaultValues()`, expression cells in `values()`, `insertOr(mode, T)`,
+  `replaceInto(T)`, repeatable `onConflict(...columns)` clauses with a target `where()`, `doNothing()` and
+  `doUpdate(values).where()` reading `excluded(T)` (exported from `pb-query/sql`), `update(T).from(...sources)` and
+  `setRow(columns, row | subquery)`, `indexedBy()`/`notIndexed()` on UPDATE and DELETE targets, `insertInto`/`update`/
+  `deleteFrom` on `db.withCtes(...)`, and `returning(...items)` with `compile()`, `fetch()`, `fetchFirst()` and
+  `fetchOne()`; `execute()` still returns nothing. An UPDATE or DELETE whose WHERE folds to always true now throws
+  `UnsafeWriteError` without `.allRows()`. `compileWrite` takes an optional `positional` flag, `WriteNode` gains
+  optional `with`, `mode`, `replaceInto`, `defaultValues`, `upserts`, `from`, `setRows` and `returning`,
+  `WriteTableRef` an optional `indexedBy`, and `InsertValuesNode.cells` may hold expression nodes; the types
+  `SqlReturning`, `SqlConflictStep`, `SqlUpsertUpdate`, `SqlWriteStart`, `ReturningCheck`, `InsertMode`, `UpsertNode`
+  and `SetRowValue` are exported, and `SqlInsert`/`SqlUpdate`/`SqlUpdateStep` gain defaulted type parameters.
+  Aggregates now type as `SqlExpr<E & Aggregated>` (the `Aggregated` mark is exported), so RETURNING refuses them at
+  the type level.
+- `pb-query/sql` `jsonEach(json, path?)`, `jsonTree(json, path?)` and `pragmaTable.<pragma>(...)` are table-valued
+  function sources (`.as(alias)`) for `from()` and joins, `createDbx` included, typed with SQLite's columns; their
+  arguments may read only sources to their left (a type error and `PbQueryError` otherwise), setting pragmas are
+  read-only and `pragma_optimize` has no builder. `TableSource` adds `TableFunctionRef`, and the types
+  `TableFunctionName`, `TableFunctionRef`, `TableFunctionSource`, `TableFunctionCall`, `AnyTableFunction`,
+  `JsonTreeRow`, `JsonTreeHidden` and `PragmaTables` are exported. `jsonRows()` is unchanged.
+- `pb-query/sql` DDL builders `createTable`, `alterTable`, `createIndex`, `createView`, `createTrigger`,
+  `createVirtualTable`, `dropTable`, `dropIndex`, `dropView`, `dropTrigger` and the trigger-body statement `raise()`
+  build compile-only schema statements (`compileSchema` reports the `ddl` kind). `pb-query/jsvm` `createSchemaSql(app)`
+  runs one after `.allowSchemaChange()` and refuses `_` names and PocketBase collections (their indexes and triggers
+  included) with `UnsafeWriteError` before the statement runs. Values in stored SQL (CHECK, partial index WHERE,
+  views, trigger bodies, generated columns, DEFAULT (expr) and expression indexes) must be `literal()`.
+  `createDbx`, `createRecords` and `createRecordSql` are unchanged.
+- `pb-query/sql` administrative and transaction-control builders `attach`, `detach`, `vacuum`, `analyze`, `reindex`,
+  `explain`, `explainQueryPlan`, `pragmaRead`, `pragmaSet`, `begin`, `commit`, `end`, `rollback`, `savepoint`,
+  `release` and `rollbackTo`, and `alterTable(name)` `addCheck`, `dropConstraint`, `setNotNull` and `dropNotNull`.
+  `createSchemaSql(app)` runs them after `.allowAdmin()` and adds `fetch(statement)`, which returns the typed rows of
+  EXPLAIN, EXPLAIN QUERY PLAN and pragma reads. It always refuses BEGIN, COMMIT, END and ROLLBACK, and refuses
+  savepoints, ATTACH/DETACH and pragma assignments on a non-transactional app, with `UnsafeWriteError` before running.
+  `compileSchema` reports the `admin` and `transactionControl` kinds; the AST adds `AdminNode`,
+  `TransactionControlNode`, `PragmaValueNode`, `ResultColumnNode` and `ExplainedNode`.
+- `pb-query/sql` module specs `fts5`, `fts5vocab`, `rtree` and `geopoly` for `createVirtualTable(name).using(spec)`
+  (`ModuleArgNode` gains the `[+]name [type]` column declaration), the FTS5 auxiliary functions `bm25`, `highlight`
+  and `snippet`, the sources `rtreeShadow(name)`, `dbstat` and `sqliteDbpage`, and the `fn` members `fts5`,
+  `fts5SourceId`, `fts5Locale`, `fts5Insttoken`, `fts5GetLocale`, `geopoly*` (`geopolyGroupBbox` an aggregate),
+  `rtreecheck`, `rtreedepth` and `rtreenode`. Existing `fn` members and `match()` are unchanged.
+- `recursiveCte(name, anchor, (self) => member, options?)`: the callback may return a non-empty array of recursive
+  members, joined to the anchor in order with `UNION ALL` (or `UNION` with `distinct: true`), each checked against the
+  anchor like a single member. The options add `orderBy` (anchor output keys, with direction and NULL placement),
+  `limit` and `offset` for the recursive query, rendered after the last member. Existing calls compile as before;
+  `RecursiveCteOptions` gains a second type parameter, the anchor's row.
+- `windowSpec(base)`: a window built on a base window the select defines with `window()`, rendered
+  `(base ORDER BY ... frame)` as a named window or inline in `over()`; it has no `partitionBy()`, and an unknown base
+  throws `PbQueryError` when compiled. `WindowNode` gains an optional `base`, and `WindowSpec` a second type parameter
+  (`Based`). Existing `windowSpec()` calls compile as before.
+- `updateOr(mode, table)` on `createDbx`, `db.withCtes(...)` and trigger bodies renders `UPDATE OR <MODE>` with the
+  steps of `update()` and its guards. Upserts add `onConflict(...).doUpdateRow(columns, value)` and `setRow(columns,
+  value)` after `doUpdate()`, rendering `DO UPDATE SET (a, b) = (...)` over the target and `excluded`; `UpsertNode`
+  gains optional `setRows`. `raise(action, message)` also takes a text expression over the trigger's rows, rendered
+  unbound; `RaiseNode.message` may be an `ExprNode`. Existing DML and `raise()` calls compile as before.
+- SQL expressions add `inTable(table)`/`notInTable(table)` (`x [NOT] IN table`) and
+  `inTableFunction(source)`/`notInTableFunction(source)` (`x [NOT] IN name(args)`). `pb-query` exports
+  `inSchema(schema, table)`, a schema-qualified table for FROM, JOIN and write targets whose columns render
+  `schema.name.column`; the write guards judge the base table name. The AST adds `ExprInTableNode` and an optional
+  `schema` on `TableRef` and `WriteTableRef`. Existing calls compile as before.
+
+- `createRecordSql(app, options?)`: `$dbx` may be omitted. The adapter then reads the `$dbx` global when a query runs
+  and throws `PbQueryError` naming `$dbx` when there is none; an injected dbx still wins.
+  `createRecordSql(app, dbx, options?)` is unchanged, and so are `dbxExp` and `PreparedDbxExp.bind`.
+
+### Changed
+
+- `createRecordSql(app, dbx)` `limit()` throws `PbQueryError` ("limit() must be a non-negative count, got -1") for a
+  negative count. Compatibility: `limit(-1)` used to reach `recordQuery().limit(-1)`, which dbx runs without a LIMIT, so
+  `limit(-1).fetchFirst()` loaded every Record of the collection into JSVM before returning the first. `offset()` and
+  every other `limit()` value behave as in 0.5.0.
+
 ## 0.5.0
 
 ### Added

@@ -7,7 +7,7 @@ import { MEMBERS, POSTS } from "./schema-fixture.js";
 const P2 = alias(POSTS, "p2");
 
 describe("glob()/notGlob() types", () => {
-  it("are SQL conditions over the tables of the value and the pattern", () => {
+  it("are SQL conditions over the tables of the value and the pattern [cov:syntax.expr.glob] [cov:syntax.expr.not-glob]", () => {
     // Type-only: never executed.
     const check = () => {
       expectTypeOf(glob(POSTS.title, "a*")).toEqualTypeOf<SqlCondition<"posts">>();

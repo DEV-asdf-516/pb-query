@@ -42,7 +42,7 @@ describe("derived tables", () => {
     });
   });
 
-  it("exposes derived columns as fields of the alias and binds inner and outer values in one namespace", () => {
+  it("exposes derived columns as fields of the alias and binds inner and outer values in one namespace [cov:syntax.table-or-subquery.subquery-alias]", () => {
     const totals = select(POSTS.author, sum(POSTS.score).as("total"))
       .from(POSTS)
       .where(POSTS.published.eq(true))
@@ -103,7 +103,7 @@ describe("derived tables", () => {
 });
 
 describe("crossJoin", () => {
-  it("renders CROSS JOIN with an ON condition", () => {
+  it("renders CROSS JOIN with an ON condition [cov:syntax.join-operator.cross]", () => {
     const compiled = select(POSTS.title, MEMBERS.nickname)
       .from(POSTS)
       .crossJoin(MEMBERS)

@@ -11,6 +11,7 @@ part of `configs.strict` because it needs options.
   layers: { name: string; files: string[] }[];
   allow: { from: string; to: string[] }[];
   dbAccess?: string[];
+  transactionControl?: string[];
 }
 ```
 
@@ -25,6 +26,14 @@ part of `configs.strict` because it needs options.
   query without a terminal is not access. Apps include function parameters recognised through the `pb-eslint`
   settings or pb-query types (see the README). When omitted, database access is not restricted. Calls on a plain
   `pocketbase` JS SDK client are not counted.
+- `transactionControl`: layers that may start a transaction with `app.runInTransaction(...)`. When set,
+  `runInTransaction` is no longer database access: it is allowed in these layers and reported elsewhere
+  (`transactionControl`), whatever `dbAccess` says. Starting a transaction grants nothing else: inside and outside the
+  callback, running pb-query queries (`ctx.db` reads and writes, `ctx.records` reads, saves and deletes) and native
+  app calls (`db()`, `recordQuery()`, `find*`, `save*`, ...) on `txApp`, its aliases or a configured wrapper's app are
+  still database access checked against `dbAccess`. Creating a Context from `txApp`, calling a repository with it and
+  building queries without running them are allowed. When omitted, `runInTransaction` counts as database access as
+  before. A repository's `dbAccess` does not exempt it from `no-global-app-in-transaction`.
 
 ```js
 {
@@ -36,6 +45,30 @@ part of `configs.strict` because it needs options.
     }],
   },
 }
+```
+
+With a service layer that coordinates transactions and a repository layer that runs queries:
+
+```js
+{
+  rules: {
+    "pb/layer-boundaries": ["error", {
+      layers: [{ name: "service", files: ["pb_hooks/service/**"] }, { name: "repository", files: ["pb_hooks/repository/**"] }],
+      allow: [{ from: "service", to: ["repository"] }],
+      dbAccess: ["repository"],
+      transactionControl: ["service"],
+    }],
+  },
+}
+```
+
+```js
+// pb_hooks/service/posts.js
+e.app.runInTransaction((txApp) => {
+  const ctx = createContext(txApp); // allowed: starting a transaction and building a Context
+  repository.save(ctx, data); // allowed: the repository runs the query
+  ctx.records.create(POSTS, data); // reported: dbAccess
+});
 ```
 
 ## Examples

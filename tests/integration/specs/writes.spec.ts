@@ -70,7 +70,7 @@ describe("Record writes, guarded SQL writes and transactions on PocketBase 0.40.
   });
 
   describe.each(BUNDLERS)("%s bundle", (bundler) => {
-    it("JSVM Record writes save natively and fire hooks while SQL inserts do not", async () => {
+    it("JSVM Record writes save natively and fire hooks while SQL inserts do not [cov:syntax.insert-stmt.insert-values]", async () => {
       expect(await route(bundler, "record-create", `${bundler}-record`)).toMatchObject({
         collectionName: "teams",
         title: `${bundler}-record`,
@@ -102,7 +102,7 @@ describe("Record writes, guarded SQL writes and transactions on PocketBase 0.40.
       expect(await route(bundler, "transaction", `${bundler}-tx`)).toEqual({ inside: 3, after: 0, rolledBack: true });
     });
 
-    it("keeps the contexts of parallel requests apart and rolls back only what was written through the txApp context", async () => {
+    it("keeps the contexts of parallel requests apart and rolls back only what was written through the txApp context [cov:syntax.update-stmt.where] [cov:syntax.delete-stmt.where]", async () => {
       const ids = Array.from({ length: 8 }, (_, i) => `${bundler}-ctx${i}`);
       const results = await Promise.all(ids.map(async (id) => ({ kept: await route(bundler, "context", `${id}-kept`), undone: await route(bundler, "context-transaction", `${id}-undone`) })));
       expect(results).toEqual(
@@ -111,6 +111,39 @@ describe("Record writes, guarded SQL writes and transactions on PocketBase 0.40.
           undone: { inside: [`${id}-undone-record`, `${id}-undone-sql`], outside: [], after: [], rolledBack: true },
         })),
       );
+    });
+
+    it("keeps a service's SQL and Record writes together or drops both, per parallel request, as a new request reads them", async () => {
+      const ids = Array.from({ length: 8 }, (_, i) => `${bundler}-pair${i}`);
+      const results = await Promise.all(
+        ids.map(async (id) => ({
+          commit: await route(bundler, "paired-commit", `${id}-c`),
+          thrown: await route(bundler, "paired-throw", `${id}-t`),
+          invalid: await route(bundler, "paired-invalid", `${id}-v`),
+        })),
+      );
+      const written = (prefix: string) => [`${prefix}-record`, `${prefix}-sql`];
+      // The repository's writes are read back through the same transaction's Context; the error names the request.
+      expect(results).toEqual(
+        ids.map((id) => ({
+          commit: { request: `${id}-c`, seen: written(`${id}-c`), error: "none" },
+          thrown: { request: `${id}-t`, seen: written(`${id}-t`), error: `roll back ${id}-t` },
+          invalid: { request: `${id}-v`, seen: written(`${id}-v`), error: expect.stringContaining("title") },
+        })),
+      );
+      const after = await Promise.all(ids.flatMap((id) => ["c", "t", "v"].map((ending) => route(bundler, "titles", `${id}-${ending}`))));
+      expect(after).toEqual(ids.flatMap((id) => [written(`${id}-c`), [], []]));
+      // The Record create ran its save hook in every flow; only the committed Record is kept.
+      for (const id of ids) {
+        expect({ id, marks: [await marked(`${id}-c-record`), await marked(`${id}-t-record`), await marked(`${id}-v-record`)] }).toEqual({ id, marks: [true, true, true] });
+      }
+    });
+
+    it("passes each nested runInTransaction callback a transactional app and keeps neither row after the outer callback throws", async () => {
+      const prefix = `${bundler}-nested`;
+      const both = [`${prefix}-inner`, `${prefix}-outer`];
+      expect(await route(bundler, "nested", prefix)).toEqual({ app: false, outer: true, inner: true, innerSees: both, outerSees: both, rolledBack: true });
+      expect(await route(bundler, "titles", prefix)).toEqual([]);
     });
 
     it("runs protected and all-row writes after the explicit opt-ins", async () => {

@@ -7,7 +7,7 @@ import { DAILY_TOTALS, MEMBERS, POSTS } from "./schema-fixture.js";
 declare const app: JsvmApp;
 
 describe("advanced SQL types", () => {
-  it("follows SQLite aggregate NULL rules", () => {
+  it("follows SQLite aggregate NULL rules [cov:syntax.select-core.group-by] [cov:syntax.select-core.having] [cov:fn.count/0] [cov:syntax.aggregate-function-invocation.star] [cov:fn.sum/1] [cov:syntax.aggregate-function-invocation.args] [cov:fn.min/1] [cov:fn.max/1] [cov:fn.avg/1]", () => {
     // Type-only: never executed.
     const check = () => {
       const row = createDbx(app)
@@ -37,7 +37,7 @@ describe("advanced SQL types", () => {
     void check;
   });
 
-  it("types functions, scalar subqueries, LEFT JOIN propagation and raw expressions", () => {
+  it("types functions, scalar subqueries, LEFT JOIN propagation and raw expressions [cov:fn.lower/1] [cov:fn.length/1] [cov:fn.coalesce/-4] [cov:fn.nullif/2] [cov:fn.date/-1]", () => {
     // Type-only: never executed.
     const check = () => {
       const rows = createDbx(app)

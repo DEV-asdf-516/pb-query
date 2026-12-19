@@ -1,5 +1,5 @@
 import { AST_NODE_TYPES, ASTUtils, type TSESTree } from "@typescript-eslint/utils";
-import { identifyApiCall, isGlobalReference, isPbQueryJsvmObject, isQueryBuiltOutside, transactionCall, unwrap, type RuleContext } from "../api/index.js";
+import { appOrigin, detachedExecute, identifyApiCall, isGlobalReference, PB_QUERY_RUNS, transactionCall, transactionCallback, unwrap } from "../api/index.js";
 import { createRule } from "./create-rule.js";
 
 const LOOPS = new Set<string>([
@@ -9,20 +9,6 @@ const LOOPS = new Set<string>([
   AST_NODE_TYPES.WhileStatement,
   AST_NODE_TYPES.DoWhileStatement,
 ]);
-
-/** The calls that run a pb-query query; building on it, compile() and .query do not use its app. */
-const PB_QUERY_RUNS = new Set(["fetch", "fetchFirst", "fetchOne", "fetchAll", "fetchPage", "execute"]);
-
-/** The callback of the innermost runInTransaction call around a node. */
-function transactionCallback(context: RuleContext, node: TSESTree.Node): TSESTree.FunctionLike | undefined {
-  // ESLint sets the parent of Program to null, which the types leave out.
-  for (let current = node.parent; current; current = current.parent) {
-    if (current.type !== AST_NODE_TYPES.ArrowFunctionExpression && current.type !== AST_NODE_TYPES.FunctionExpression) continue;
-    const call = current.parent;
-    if (call.type === AST_NODE_TYPES.CallExpression && call.arguments[0] === current && transactionCall(context, call) !== undefined) return current;
-  }
-  return undefined;
-}
 
 /** Is this member an assignment target: plain, compound (`||=`) or inside a destructuring pattern? */
 function isWritten(member: TSESTree.Node): boolean {
@@ -80,12 +66,14 @@ export default createRule({
     return {
       CallExpression(node) {
         const call = identifyApiCall(node, context);
-        if (call?.kind === "pbQuery" && call.adapter !== "sdkRecords" && PB_QUERY_RUNS.has(call.method)) {
+        const run = call?.kind === "pbQuery" && call.adapter !== "sdkRecords" && PB_QUERY_RUNS.has(call.method);
+        const detached = run ? undefined : detachedExecute(context, node);
+        if (run || detached !== undefined) {
           const around = transactionCallback(context, node);
-          const query = (unwrap(node.callee) as TSESTree.MemberExpression).object;
-          if (around !== undefined && isQueryBuiltOutside(context, query, around)) {
-            context.report({ node, messageId: "outerQuery", data: { method: call.method } });
-          }
+          const query = detached ?? (unwrap(node.callee) as TSESTree.MemberExpression).object;
+          // An outer app or adapter referenced on the way is reported where it is used; report the run only when nothing else is.
+          const origin = around === undefined ? undefined : appOrigin(context, query, around);
+          if (origin?.app === "outer" && !origin.reported) context.report({ node, messageId: "outerQuery", data: { method: call?.method ?? "execute" } });
           return;
         }
         const member = transactionCall(context, node);
@@ -148,11 +136,13 @@ export default createRule({
             context.report({ node: identifier, messageId: "globalApp" });
             continue;
           }
-          if (isPbQueryJsvmObject(context, identifier)) {
-            context.report({ node: identifier, messageId: "outerAdapter" });
+          if (rootVariable === null || rootVariable.defs.length === 0 || reference.resolved !== rootVariable) {
+            if (reference.isWrite()) continue;
+            const origin = appOrigin(context, identifier, callback);
+            if (origin.app !== "outer" || origin.kind === "other") continue;
+            context.report({ node: identifier, messageId: origin.kind === "adapter" ? "outerAdapter" : "outerApp" });
             continue;
           }
-          if (rootVariable === null || rootVariable.defs.length === 0 || reference.resolved !== rootVariable) continue;
           // For e.app receivers only `e.app` is the outer app; other uses of `e` (e.request, ...) are fine.
           const usesApp =
             receiver.type !== AST_NODE_TYPES.MemberExpression ||

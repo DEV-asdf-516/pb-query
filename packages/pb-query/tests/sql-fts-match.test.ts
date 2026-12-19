@@ -11,7 +11,7 @@ const P = alias(POSTS, "p");
 const dbx: JsvmDbx = { exp: (sql, params) => ({ sql, params }) };
 
 describe("match()", () => {
-  it("matches a table through its hidden column under the query alias, and a column by name", () => {
+  it("matches a table through its hidden column under the query alias, and a column by name [cov:syntax.expr.match] [cov:module.fts5.match-table] [cov:module.fts5.match-column]", () => {
     expect(select(FTS.ref).from(FTS).where(match(FTS, "a*")).compile()).toEqual({
       sql: "SELECT [[items_fts.ref]] AS [[ref]] FROM {{items_fts}} WHERE [[items_fts.items_fts]] MATCH {:p0}",
       params: { p0: "a*" },

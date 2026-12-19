@@ -7,7 +7,7 @@ export type { CollectionKind, FieldDefs, TableKind, TableMeta } from "./schema/t
 export { EMPTY_CONDITION, and, not, or } from "./dsl/conditions.js";
 export type { Condition, RecordCondition, SharedCondition, SqlCondition, Target } from "./dsl/conditions.js";
 export type { AliasedField, BoundField, ElementOps, Field, FieldBase, FieldInfo, FieldInfoOf, FieldOperand, Sort } from "./dsl/field.js";
-export { alias, collection, table } from "./dsl/tables.js";
+export { alias, collection, inSchema, table } from "./dsl/tables.js";
 export { nameOf } from "./dsl/names.js";
 export { dateToMs } from "./dates.js";
 export type { Aliased, AnyRecordCollection, AnyTable, RecordCollection, SqlTable, Table } from "./dsl/tables.js";

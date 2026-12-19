@@ -11,7 +11,7 @@ declare const pb: SdkClient;
 const P2 = alias(POSTS, "p2");
 
 describe("SQL expression types", () => {
-  it("types arithmetic and CASE select items with SQLite NULL rules and the union of branch values", () => {
+  it("types arithmetic and CASE select items with SQLite NULL rules and the union of branch values [cov:syntax.expr.add] [cov:syntax.expr.divide] [cov:syntax.expr.unary-minus] [cov:syntax.expr.case-searched] [cov:syntax.expr.case-else]", () => {
     // Type-only: never executed.
     const check = () => {
       const row = createDbx(app)
@@ -29,7 +29,7 @@ describe("SQL expression types", () => {
     void check;
   });
 
-  it("accepts update().set() expressions of the column type over the target", () => {
+  it("accepts update().set() expressions of the column type over the target [cov:syntax.update-stmt.where] [cov:syntax.update-stmt.expression]", () => {
     const check = () => {
       const db = createDbx(app);
       db.update(POSTS).set({ score: neg(POSTS.score) }).where(POSTS.id.eq("a"));

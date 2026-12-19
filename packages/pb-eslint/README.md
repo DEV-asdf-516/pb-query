@@ -43,7 +43,21 @@ export default [
   entries with its own parser settings: give the presets only the files PocketBase loads, so they force no parser
   setting on that code.
 - `configs.strict` adds the option-free opt-in rules to `recommended`; like it, it applies to every file.
-  `layer-boundaries` is in no preset because it needs your layer definitions.
+  `layer-boundaries` is in no preset because it needs your layer definitions. With `transactionControl`, a service
+  layer may start transactions while queries still run only in the `dbAccess` layers:
+
+  ```js
+  {
+    rules: {
+      "pb/layer-boundaries": ["error", {
+        layers: [{ name: "service", files: ["src/service/**"] }, { name: "repository", files: ["src/repository/**"] }],
+        allow: [{ from: "service", to: ["repository"] }],
+        dbAccess: ["repository"], // runs queries and Record writes
+        transactionControl: ["service"], // starts runInTransaction and passes txApp on
+      }],
+    },
+  }
+  ```
 - strict, jsvm and migrations together: inside a function passed to the global `migrate()` (up or down),
   `prefer-typed-fields` does not report string collection names, because `migration-isolation` forbids importing
   the schema objects that would replace them. Migration isolation still holds (an import or `require` in a migration
@@ -63,7 +77,7 @@ export default [
 | [prefer-typed-fields](docs/rules/prefer-typed-fields.md) | strict | String-literal collection and table names in SDK, JSVM and dbx calls |
 | [prefer-query-builder](docs/rules/prefer-query-builder.md) | strict | Raw `newQuery()` SQL the dbx builder could express (UNION, WITH, MATCH, PRAGMA, EXPLAIN allowed by default) |
 | [no-query-in-loop](docs/rules/no-query-in-loop.md) | strict | Reads inside loops and array iteration callbacks; writes only with `includeWrites` |
-| [no-unbounded-query](docs/rules/no-unbounded-query.md) | strict | `getFullList()` without a filter, `findRecordsByFilter` with limit `0` or less, dbx selects ending in `all()` without a positive `limit()` |
+| [no-unbounded-query](docs/rules/no-unbounded-query.md) | strict | `getFullList()` without a filter, `findRecordsByFilter` with limit `0` or less, dbx selects ending in `all()` without a positive `limit()`, pb-query selects without a final bound, negative pb-query `limit()`, record adapters' `fetchAll()`, `fetchPage(p, 0)` and `createRecordSql` `fetch()` without `limit()` |
 | [no-unsafe-bulk-write](docs/rules/no-unsafe-bulk-write.md) | strict | dbx/raw `UPDATE`/`DELETE` with an empty, missing or non-constant condition |
 | [layer-boundaries](docs/rules/layer-boundaries.md) | none | Imports between your configured layers and database access outside allowed layers |
 
@@ -86,11 +100,24 @@ objects are not reported. Every rule takes its receivers from the same shared an
     inside a pb-query package (`JsvmApp`, `JsvmDbApp`, `JsvmRecordsApp`, `JsvmRecordSqlApp` for apps, `JsvmDbx` for `$dbx`, `JsvmDb`
     for `app.db()`) or a type named in the settings below;
   - without type information, their name is listed in the settings, or their type annotation names a type listed there.
-- pb-query adapters are recognised from `pb-query/jsvm` (`createDbx`, `createRecords`, `createRecordSql`, and `db` and
-  `records` of a `createContext` result, through `const` aliases and destructuring) and `pb-query/sdk` (`createRecords`)
-  imports, and with type information from function parameters typed `JsvmContext` (`(ctx: JsvmContext)` and
-  `({ db }: JsvmContext)`), so their terminals (`fetch`, `fetchFirst`, `fetchOne`, `fetchAll`, `fetchPage`, `getOne`, `execute`, `create`, `update`, `delete`) count as reads and writes in `no-query-in-loop`,
-  `no-unbounded-query` and `layer-boundaries`.
+- pb-query adapters are recognised from `pb-query/jsvm` (`createDbx`, `createRecords`, `createRecordSql`,
+  `createSchemaSql`, and `db` and `records` of a `createContext` result, through `const` aliases and destructuring)
+  and `pb-query/sdk` (`createRecords`), and with type information from function parameters typed `JsvmContext`
+  (`(ctx: JsvmContext)` and `({ db }: JsvmContext)`), so their terminals (`fetch`, `fetchFirst`, `fetchOne`, `fetchAll`,
+  `fetchPage`, `getOne`, `execute`, `create`, `update`, `delete`; the `fetch*` of `values`, `withCtes` and
+  `returning(...)` queries and of `createSchemaSql` included) count as reads and writes in `no-query-in-loop`,
+  `no-unbounded-query`, `layer-boundaries` and `no-global-app-in-transaction`. `createRecords` of `pb-query/sdk` talks
+  to the Record API and never gets the JSVM transaction rule.
+- A factory is found the same way through every form of loading it: named, renamed and namespace imports
+  (`import * as pbq from "pb-query/jsvm"`), `const { createContext: make } = require("pb-query/jsvm")`, a `const` alias of
+  `require("pb-query/jsvm")` (`const q = require(...); const alias = q; alias.createDbx(app)`), `require("pb-query/jsvm").createContext(app)`
+  and `const` aliases of the function itself.
+- A local bundle loaded in a hook (`` require(`${__hooks}/lib/posts.js`) ``) is followed only when its exports are verified:
+  with type information, when the type of the called export is declared by pb-query's `jsvm` or `sdk` adapters; without
+  it, through a `modules` entry in the settings below. An entry matches a `require` whose path ends, in its static text
+  (a string, the last part of a template literal, or the right side of a `+`), with `require`, and maps each export
+  name of the bundle to the pb-query export it is, as `{ source: "pb-query/jsvm" | "pb-query/sdk", name }`. Exports
+  the entry does not list, and values of any other shape (a bare string included), stay unknown.
 
 Settings (all optional; nothing is configured by default):
 
@@ -103,6 +130,16 @@ Settings (all optional; nothing is configured by default):
       transactionWrappers: [{ name: "inTransaction", callbackArg: 1 }], // inTransaction(app, (txApp) => ...)
       dbxParams: ["dbx"], dbxTypes: ["DbxLike"],
       dbParams: ["db"], dbTypes: ["DbLike"],
+      // local bundles that re-export pb-query factories, by the static end of their require path
+      modules: [
+        {
+          require: "/lib/posts.js",
+          exports: {
+            createContext: { source: "pb-query/jsvm", name: "createContext" },
+            remoteRecords: { source: "pb-query/sdk", name: "createRecords" },
+          },
+        },
+      ],
     },
   },
 }
@@ -117,6 +154,10 @@ a receiver, and an unrelated object with the same name is not one either.
 
 - Tracking is syntactic and file-local. Values passed through other functions, mutable variables or other modules
   are not followed; the analysis is not complete data-flow analysis.
+- Provenance is lost, and nothing is reported, at a shadowed `require`, a local function or module that only shares a
+  pb-query name (`require("./pb-query/jsvm")`), a `require` path with no static end matching a `modules` entry, a bundle
+  whose exports are neither typed nor mapped, and a `let`/`var` alias or destructuring. A bundle that exports only its
+  own functions (say `run`) is not looked into: lint the bundle's sources for the pb-query calls inside it.
 - Without type information non-constant values in query text are reported, never assumed safe. With
   `@typescript-eslint/parser` and a TypeScript program, values typed as number literal unions pass
   `no-unsafe-query-interpolation`; string-typed values never do in filter and condition text. In the identifier
@@ -124,6 +165,10 @@ a receiver, and an unrelated object with the same name is not one either.
   column name, or a string literal type whose members are all validated column names (such as a `nameOf()` result),
   is accepted; nothing is exempt by its name alone.
 - Rules perform no I/O (no database, network, file writes, code generation or builds) and offer no autofixes.
+- Some missed calls are a limit of the analysis, not a disabled rule or an excluded file. These are the provenance cases
+  above and calls whose app cannot be established in `no-global-app-in-transaction`. `tests/config-comparison.test.ts`
+  lints the goal's section 5-9 cases with the 0.3.0-equivalent and the new settings, and compares the diagnostics with
+  those of the 42683cc rule sources.
 - Rules do not duplicate ESLint/TypeScript core rules, Prettier, or naming and style conventions.
 
 Verified with ESLint 10.16.0 and typescript-eslint 8.75.0; see the [repository README](../../README.md) for all

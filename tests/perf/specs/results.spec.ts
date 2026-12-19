@@ -74,9 +74,23 @@ const ADDED_FOR_PREPARED = [
   "fts-records-prepared-2~prepare",
   "fts-records-prepared-2~bind",
 ];
+/** Added after the prepared work, for the feature_006 comparisons (COMPARISONS in src/fixtures.ts); these are not expected in the earlier runs. */
+const ADDED_FOR_FEATURE_006 = [
+  "context-single-adapter",
+  "context-single-context",
+  "context-repos-per-call",
+  "context-repos-reused",
+  "context-tx-per-call",
+  "context-tx-reused",
+  "port-detail-before",
+  "port-detail",
+  "port-rename-tx-before",
+  "port-rename-tx",
+  "record-sql-1-global",
+];
 /** Not read from select-final.json: a fixture missing there must fail the checks below. */
 const SELECT_FIXTURES = FIXTURE_IDS.filter(
-  (fixture) => !ADDED_FOR_RECORDS.includes(fixture) && !ADDED_FOR_SQLITE_SYNTAX.includes(fixture) && !ADDED_FOR_PREPARED.includes(fixture),
+  (fixture) => !ADDED_FOR_RECORDS.includes(fixture) && !ADDED_FOR_SQLITE_SYNTAX.includes(fixture) && !ADDED_FOR_PREPARED.includes(fixture) && !ADDED_FOR_FEATURE_006.includes(fixture),
 );
 const FINAL_V2_FIXTURES = SELECT_FIXTURES.filter((fixture) => !ADDED_AFTER_FINAL_V2.includes(fixture) && !ADDED_FOR_SELECT.includes(fixture));
 const FINAL_FIXTURES = FINAL_V2_FIXTURES.filter((fixture) => !ADDED_FOR_PROTOCOL_2.includes(fixture));
@@ -295,7 +309,7 @@ describe("committed perf results", () => {
     const [first, second] = baseline.environment.variants;
     expect(first?.sourceSha256).toBe(second?.sourceSha256);
     expect(final.environment.variants[0]).toMatchObject({ name: "baseline", sourceSha256: first?.sourceSha256 });
-    const recorded = FIXTURE_IDS.filter((fixture) => fixture.startsWith("record-"));
+    const recorded = FIXTURE_IDS.filter((fixture) => fixture.startsWith("record-") && !ADDED_FOR_FEATURE_006.includes(fixture));
     for (const scale of ["small", "large"]) {
       expect(recorded.filter((fixture) => final.cells.find((c) => c.scale === scale && c.fixture === fixture && c.variant === "worktree")?.status !== "ok"), scale).toEqual([]);
     }

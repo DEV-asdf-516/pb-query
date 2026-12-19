@@ -96,7 +96,7 @@ describe("D2/D3/D4/R5: derived tables, CROSS JOIN, keyset bound and partial inde
       expect(literal.join("\n")).toContain(`USING INDEX ${index}`);
     });
 
-    it("D2: counts a correlated LIMITed derived table like hand-written SQL, never above the limit", () => {
+    it("D2: counts a correlated LIMITed derived table like hand-written SQL, never above the limit [cov:syntax.table-or-subquery.subquery-alias]", () => {
       const { compiled, rows, hand, capped } = phases[name].derived;
       expect(compiled.sql).toContain("(SELECT COUNT(*) AS [[n]] FROM (SELECT [[i2.id]] AS [[id]] FROM {{qs_items}} [[i2]] WHERE [[i2.grp]] = [[qs_items.grp]] AND [[i2.rank]] < [[qs_items.rank]] LIMIT 5) [[ahead]]) AS [[ahead]]");
       expect(rows.length).toBeGreaterThan(0);
@@ -122,7 +122,7 @@ describe("D2/D3/D4/R5: derived tables, CROSS JOIN, keyset bound and partial inde
     });
   });
 
-  it("D3: crossJoin and hand-written CROSS JOIN keep the written outer table where the INNER JOIN is reordered", () => {
+  it("D3: crossJoin and hand-written CROSS JOIN keep the written outer table where the INNER JOIN is reordered [cov:syntax.join-operator.cross]", () => {
     const { compiled, plans, rows } = phases.analyzed.crossJoin;
     expect(compiled.sql).toBe(
       "SELECT [[qs_items.id]] AS [[id]], [[qs_groups.code]] AS [[code]] FROM {{qs_items}} CROSS JOIN {{qs_groups}} ON [[qs_groups.code]] = [[qs_items.grp]] WHERE [[qs_groups.label]] = {:p0}",

@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test:integration": "npm run build -w pb-query && vitest run"
+    "test:integration": "npm run build -w pb-query && vitest run",
+    "probe:sqlite": "node --import ../perf/src/register-ts.mjs support/probe-sqlite-cli.ts"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

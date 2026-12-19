@@ -8,7 +8,7 @@ import { DAILY_TOTALS, MEMBERS, POSTS } from "./schema-fixture.js";
 declare const app: JsvmApp;
 
 describe("SQL select types", () => {
-  it("infers the goal example row with LEFT JOIN columns as T | null", () => {
+  it("infers the goal example row with LEFT JOIN columns as T | null [cov:syntax.join-operator.left] [cov:syntax.join-constraint.on] [cov:syntax.select-core.where] [cov:syntax.select-core.from-table] [cov:syntax.expr.greater-equal] [cov:syntax.expr.not-equal-ansi] [cov:syntax.expr.and] [cov:syntax.expr.equal] [cov:syntax.select-stmt.order-by] [cov:syntax.ordering-term.asc] [cov:syntax.result-column.alias] [cov:syntax.ordering-term.desc] [cov:syntax.select-stmt.limit]", () => {
     // Type-only: never executed.
     const check = () => {
       const rows = createDbx(app)
@@ -25,7 +25,7 @@ describe("SQL select types", () => {
     void check;
   });
 
-  it("types inner joins, stored values and fetch contracts", () => {
+  it("types inner joins, stored values and fetch contracts [cov:syntax.join-operator.inner]", () => {
     // Type-only: never executed.
     const check = () => {
       const author = alias(MEMBERS, "author");
@@ -94,7 +94,7 @@ describe("SQL select types", () => {
     void invalid;
   });
 
-  it("keeps in-scope and correlated references valid", () => {
+  it("keeps in-scope and correlated references valid [cov:syntax.expr.exists] [cov:syntax.expr.scalar-subquery] [cov:syntax.delete-stmt.where]", () => {
     // Type-only: never executed.
     const check = () => {
       select(MEMBERS.id).from(MEMBERS).where(MEMBERS.level.gt(1)).having(MEMBERS.level.lt(9)).compile();

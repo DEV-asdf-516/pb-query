@@ -71,9 +71,29 @@ function sortColumn(table: string, sort: Sort): string {
   return `[[${table}.${(field as FieldNode).name}]] ${sort.node.direction === "desc" ? "DESC" : "ASC"}`;
 }
 
-export function createRecordSql(app: JsvmRecordSqlApp, dbx: JsvmDbx, options?: RecordSqlOptions): RecordSql {
+const isDbx = (value: unknown): value is JsvmDbx =>
+  typeof value === "object" && value !== null && typeof (value as { exp?: unknown }).exp === "function";
+
+/** The injected dbx, else the $dbx global of the running hook, read when a query runs. */
+function dbxOf(injected: JsvmDbx | undefined): JsvmDbx {
+  if (injected !== undefined) return injected;
+  const global = (globalThis as { $dbx?: unknown }).$dbx;
+  if (!isDbx(global)) throw new PbQueryError("createRecordSql needs $dbx: pass it or run inside a PocketBase hook");
+  return global;
+}
+
+/**
+ * createRecordSql(app, options?) reads $dbx when a query runs; createRecordSql(app, dbx, options?) uses the dbx given.
+ * A second argument with an exp function is the dbx, anything else the options.
+ */
+export function createRecordSql(app: JsvmRecordSqlApp, options?: RecordSqlOptions): RecordSql;
+export function createRecordSql(app: JsvmRecordSqlApp, dbx: JsvmDbx, options?: RecordSqlOptions): RecordSql;
+export function createRecordSql(app: JsvmRecordSqlApp, second?: JsvmDbx | RecordSqlOptions, third?: RecordSqlOptions): RecordSql {
+  const injected = isDbx(second) ? second : undefined;
+  const options = injected === undefined ? (second as RecordSqlOptions | undefined) : third;
   /** One statement: the whole condition in one andWhere, then sorting and paging. */
   const run = (state: State, limit: number | undefined): JsvmWritableRecord[] => {
+    const dbx = dbxOf(injected);
     const NativeRecord = recordConstructor(options?.helpers?.Record);
     const records = arrayOfHelper(options?.helpers)(new NativeRecord(undefined));
     const { sql, params } = compileCondition(state.where, undefined, { alias: state.alias, name: state.name });
@@ -90,7 +110,11 @@ export function createRecordSql(app: JsvmRecordSqlApp, dbx: JsvmDbx, options?: R
     Object.freeze({
       where: (condition: Condition) => next(state, { where: and({ node: state.where } as Condition, condition).node }),
       orderBy: (...sorts: Sort[]) => next(state, { orderBy: Object.freeze([...state.orderBy, ...sorts.map((sort) => sortColumn(state.name, sort))]) }),
-      limit: (count: number) => next(state, { limit: count }),
+      limit: (count: number) => {
+        // dbx reads every row for a negative limit, so fetchFirst() would load the whole collection.
+        if (count < 0) throw new PbQueryError(`limit() must be a non-negative count, got ${count}`);
+        return next(state, { limit: count });
+      },
       offset: (count: number) => next(state, { offset: count }),
       fetch: () => run(state, state.limit),
       fetchFirst: () => run(state, Math.min(state.limit ?? 1, 1))[0] ?? null,

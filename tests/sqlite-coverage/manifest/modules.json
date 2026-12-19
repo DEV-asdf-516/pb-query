@@ -1,0 +1,717 @@
+[
+  {
+    "id": "module.fts5",
+    "title": "FTS5 virtual table",
+    "basis": "https://www.sqlite.org/fts5.html",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5"
+  },
+  {
+    "id": "module.fts5.unindexed",
+    "title": "FTS5 UNINDEXED column option",
+    "basis": "https://www.sqlite.org/fts5.html#the_unindexed_column_option",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "unindexed"
+  },
+  {
+    "id": "module.fts5.prefix",
+    "title": "FTS5 prefix= index option",
+    "basis": "https://www.sqlite.org/fts5.html#prefix_indexes",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "prefix"
+  },
+  {
+    "id": "module.fts5.tokenize-unicode61",
+    "title": "FTS5 unicode61 tokenizer",
+    "basis": "https://www.sqlite.org/fts5.html#unicode61_tokenizer",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "tokenize-unicode61"
+  },
+  {
+    "id": "module.fts5.tokenize-ascii",
+    "title": "FTS5 ascii tokenizer",
+    "basis": "https://www.sqlite.org/fts5.html#ascii_tokenizer",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "tokenize-ascii"
+  },
+  {
+    "id": "module.fts5.tokenize-porter",
+    "title": "FTS5 porter tokenizer",
+    "basis": "https://www.sqlite.org/fts5.html#porter_tokenizer",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "tokenize-porter"
+  },
+  {
+    "id": "module.fts5.tokenize-trigram",
+    "title": "FTS5 trigram tokenizer",
+    "basis": "https://www.sqlite.org/fts5.html#the_trigram_tokenizer",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "tokenize-trigram"
+  },
+  {
+    "id": "module.fts5.content-external",
+    "title": "FTS5 external content table (content=, content_rowid=)",
+    "basis": "https://www.sqlite.org/fts5.html#external_content_tables",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "content-external"
+  },
+  {
+    "id": "module.fts5.contentless",
+    "title": "FTS5 contentless table (content='')",
+    "basis": "https://www.sqlite.org/fts5.html#contentless_tables",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "contentless"
+  },
+  {
+    "id": "module.fts5.contentless-delete",
+    "title": "FTS5 contentless_delete=1",
+    "basis": "https://www.sqlite.org/fts5.html#contentless_delete_tables",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "contentless-delete"
+  },
+  {
+    "id": "module.fts5.contentless-unindexed",
+    "title": "FTS5 contentless_unindexed=1",
+    "basis": "https://www.sqlite.org/fts5.html#contentless_unindexed_tables",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "contentless-unindexed"
+  },
+  {
+    "id": "module.fts5.columnsize",
+    "title": "FTS5 columnsize=0",
+    "basis": "https://www.sqlite.org/fts5.html#the_columnsize_option",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "columnsize"
+  },
+  {
+    "id": "module.fts5.detail",
+    "title": "FTS5 detail=column/none",
+    "basis": "https://www.sqlite.org/fts5.html#the_detail_option",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "detail"
+  },
+  {
+    "id": "module.fts5.tokendata",
+    "title": "FTS5 tokendata=1",
+    "basis": "https://www.sqlite.org/fts5.html#the_tokendata_option",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "tokendata"
+  },
+  {
+    "id": "module.fts5.locale",
+    "title": "FTS5 locale=1",
+    "basis": "https://www.sqlite.org/fts5.html#the_locale_option",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "locale"
+  },
+  {
+    "id": "module.fts5.insert",
+    "title": "INSERT into an FTS5 table",
+    "basis": "https://www.sqlite.org/fts5.html",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "insert"
+  },
+  {
+    "id": "module.fts5.match-table",
+    "title": "table MATCH query",
+    "basis": "https://www.sqlite.org/fts5.html#full_text_query_syntax",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "match-table"
+  },
+  {
+    "id": "module.fts5.match-column",
+    "title": "column MATCH query",
+    "basis": "https://www.sqlite.org/fts5.html#full_text_query_syntax",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "match-column"
+  },
+  {
+    "id": "module.fts5.equals-query",
+    "title": "table = 'query' form",
+    "basis": "https://www.sqlite.org/fts5.html#full_text_query_syntax",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "equals-query"
+  },
+  {
+    "id": "module.fts5.table-function-query",
+    "title": "table('query') table-valued form",
+    "basis": "https://www.sqlite.org/fts5.html#full_text_query_syntax",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "table-function-query"
+  },
+  {
+    "id": "module.fts5.query-phrase",
+    "title": "FTS5 phrase query",
+    "basis": "https://www.sqlite.org/fts5.html#fts5_phrases",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "query-phrase"
+  },
+  {
+    "id": "module.fts5.query-prefix",
+    "title": "FTS5 prefix query (term*)",
+    "basis": "https://www.sqlite.org/fts5.html#fts5_prefix_queries",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "query-prefix"
+  },
+  {
+    "id": "module.fts5.query-initial-token",
+    "title": "FTS5 initial token query (^term)",
+    "basis": "https://www.sqlite.org/fts5.html#fts5_initial_token_queries",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "query-initial-token"
+  },
+  {
+    "id": "module.fts5.query-near",
+    "title": "FTS5 NEAR group",
+    "basis": "https://www.sqlite.org/fts5.html#fts5_near_queries",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "query-near"
+  },
+  {
+    "id": "module.fts5.query-column-filter",
+    "title": "FTS5 column filter",
+    "basis": "https://www.sqlite.org/fts5.html#fts5_column_filters",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "query-column-filter"
+  },
+  {
+    "id": "module.fts5.query-boolean",
+    "title": "FTS5 AND/OR/NOT operators",
+    "basis": "https://www.sqlite.org/fts5.html#fts5_boolean_operators",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "query-boolean"
+  },
+  {
+    "id": "module.fts5.rank-order",
+    "title": "ORDER BY rank",
+    "basis": "https://www.sqlite.org/fts5.html#sorting_by_auxiliary_function_results",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "rank-order"
+  },
+  {
+    "id": "module.fts5.aux-bm25",
+    "title": "bm25() auxiliary function",
+    "basis": "https://www.sqlite.org/fts5.html#the_bm25_function",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "aux-bm25"
+  },
+  {
+    "id": "module.fts5.aux-highlight",
+    "title": "highlight() auxiliary function",
+    "basis": "https://www.sqlite.org/fts5.html#the_highlight_function",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "aux-highlight"
+  },
+  {
+    "id": "module.fts5.aux-snippet",
+    "title": "snippet() auxiliary function",
+    "basis": "https://www.sqlite.org/fts5.html#the_snippet_function",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "aux-snippet"
+  },
+  {
+    "id": "module.fts5.cmd-optimize",
+    "title": "'optimize' command",
+    "basis": "https://www.sqlite.org/fts5.html#the_optimize_command",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "cmd-optimize"
+  },
+  {
+    "id": "module.fts5.cmd-merge",
+    "title": "'merge' command",
+    "basis": "https://www.sqlite.org/fts5.html#the_merge_command",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "cmd-merge"
+  },
+  {
+    "id": "module.fts5.cmd-rebuild",
+    "title": "'rebuild' command",
+    "basis": "https://www.sqlite.org/fts5.html#the_rebuild_command",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "cmd-rebuild"
+  },
+  {
+    "id": "module.fts5.cmd-delete-all",
+    "title": "'delete-all' command",
+    "basis": "https://www.sqlite.org/fts5.html#the_delete_all_command",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "cmd-delete-all"
+  },
+  {
+    "id": "module.fts5.cmd-delete",
+    "title": "'delete' command",
+    "basis": "https://www.sqlite.org/fts5.html#the_delete_command",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "cmd-delete"
+  },
+  {
+    "id": "module.fts5.cmd-integrity-check",
+    "title": "'integrity-check' command",
+    "basis": "https://www.sqlite.org/fts5.html#the_integrity_check_command",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "cmd-integrity-check"
+  },
+  {
+    "id": "module.fts5.cfg-automerge",
+    "title": "'automerge' configuration option",
+    "basis": "https://www.sqlite.org/fts5.html#the_automerge_configuration_option",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "cfg-automerge"
+  },
+  {
+    "id": "module.fts5.cfg-crisismerge",
+    "title": "'crisismerge' configuration option",
+    "basis": "https://www.sqlite.org/fts5.html#the_crisismerge_configuration_option",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "cfg-crisismerge"
+  },
+  {
+    "id": "module.fts5.cfg-usermerge",
+    "title": "'usermerge' configuration option",
+    "basis": "https://www.sqlite.org/fts5.html#the_usermerge_configuration_option",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "cfg-usermerge"
+  },
+  {
+    "id": "module.fts5.cfg-pgsz",
+    "title": "'pgsz' configuration option",
+    "basis": "https://www.sqlite.org/fts5.html#the_pgsz_configuration_option",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "cfg-pgsz"
+  },
+  {
+    "id": "module.fts5.cfg-rank",
+    "title": "'rank' configuration option",
+    "basis": "https://www.sqlite.org/fts5.html#the_rank_configuration_option",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "cfg-rank"
+  },
+  {
+    "id": "module.fts5.cfg-secure-delete",
+    "title": "'secure-delete' configuration option",
+    "basis": "https://www.sqlite.org/fts5.html#the_secure_delete_configuration_option",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "cfg-secure-delete"
+  },
+  {
+    "id": "module.fts5.cfg-deletemerge",
+    "title": "'deletemerge' configuration option",
+    "basis": "https://www.sqlite.org/fts5.html#the_deletemerge_configuration_option",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "cfg-deletemerge"
+  },
+  {
+    "id": "module.fts5.cfg-insttoken",
+    "title": "'insttoken' configuration option",
+    "basis": "https://www.sqlite.org/fts5.html#the_insttoken_configuration_option",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "cfg-insttoken"
+  },
+  {
+    "id": "module.fts5.shadow-tables",
+    "title": "FTS5 shadow tables (_data, _idx, _content, _docsize, _config)",
+    "basis": "https://www.sqlite.org/fts5.html#fts5_shadow_tables",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5",
+    "feature": "shadow-tables"
+  },
+  {
+    "id": "module.fts5vocab",
+    "title": "fts5vocab virtual table",
+    "basis": "https://www.sqlite.org/fts5.html#the_fts5vocab_virtual_table_module",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5vocab"
+  },
+  {
+    "id": "module.fts5vocab.row",
+    "title": "fts5vocab 'row' table",
+    "basis": "https://www.sqlite.org/fts5.html#the_fts5vocab_virtual_table_module",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5vocab",
+    "feature": "row"
+  },
+  {
+    "id": "module.fts5vocab.col",
+    "title": "fts5vocab 'col' table",
+    "basis": "https://www.sqlite.org/fts5.html#the_fts5vocab_virtual_table_module",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5vocab",
+    "feature": "col"
+  },
+  {
+    "id": "module.fts5vocab.instance",
+    "title": "fts5vocab 'instance' table",
+    "basis": "https://www.sqlite.org/fts5.html#the_fts5vocab_virtual_table_module",
+    "compileOption": "ENABLE_FTS5",
+    "access": "newQuery",
+    "module": "fts5vocab",
+    "feature": "instance"
+  },
+  {
+    "id": "module.rtree",
+    "title": "R*Tree virtual table",
+    "basis": "https://www.sqlite.org/rtree.html",
+    "compileOption": "ENABLE_RTREE",
+    "access": "newQuery",
+    "module": "rtree"
+  },
+  {
+    "id": "module.rtree.auxiliary-columns",
+    "title": "R*Tree auxiliary columns (+name)",
+    "basis": "https://www.sqlite.org/rtree.html#auxiliary_columns",
+    "compileOption": "ENABLE_RTREE",
+    "access": "newQuery",
+    "module": "rtree",
+    "feature": "auxiliary-columns"
+  },
+  {
+    "id": "module.rtree.range-query",
+    "title": "R*Tree range query",
+    "basis": "https://www.sqlite.org/rtree.html#querying_an_r_tree_index",
+    "compileOption": "ENABLE_RTREE",
+    "access": "newQuery",
+    "module": "rtree",
+    "feature": "range-query"
+  },
+  {
+    "id": "module.rtree.typed-columns",
+    "title": "R*Tree column type names",
+    "basis": "https://www.sqlite.org/rtree.html#creating_an_r_tree_index",
+    "compileOption": "ENABLE_RTREE",
+    "access": "newQuery",
+    "module": "rtree",
+    "feature": "typed-columns"
+  },
+  {
+    "id": "module.rtree.shadow-tables",
+    "title": "R*Tree shadow tables (_node, _rowid, _parent)",
+    "basis": "https://www.sqlite.org/rtree.html#shadow_tables",
+    "compileOption": "ENABLE_RTREE",
+    "access": "newQuery",
+    "module": "rtree",
+    "feature": "shadow-tables"
+  },
+  {
+    "id": "module.rtree_i32",
+    "title": "rtree_i32 integer R*Tree",
+    "basis": "https://www.sqlite.org/rtree.html#integer_valued_r_trees",
+    "compileOption": "ENABLE_RTREE",
+    "access": "newQuery",
+    "module": "rtree_i32"
+  },
+  {
+    "id": "module.geopoly",
+    "title": "Geopoly virtual table",
+    "basis": "https://www.sqlite.org/geopoly.html",
+    "compileOption": "ENABLE_GEOPOLY",
+    "access": "newQuery",
+    "module": "geopoly"
+  },
+  {
+    "id": "module.geopoly.overlap-query",
+    "title": "geopoly_overlap() indexed query",
+    "basis": "https://www.sqlite.org/geopoly.html#the_geopoly_overlap_p1_p2_function",
+    "compileOption": "ENABLE_GEOPOLY",
+    "access": "newQuery",
+    "module": "geopoly",
+    "feature": "overlap-query"
+  },
+  {
+    "id": "module.geopoly.within-query",
+    "title": "geopoly_within() indexed query",
+    "basis": "https://www.sqlite.org/geopoly.html#the_geopoly_within_p1_p2_function",
+    "compileOption": "ENABLE_GEOPOLY",
+    "access": "newQuery",
+    "module": "geopoly",
+    "feature": "within-query"
+  },
+  {
+    "id": "module.dbstat",
+    "title": "dbstat eponymous virtual table",
+    "basis": "https://www.sqlite.org/dbstat.html",
+    "compileOption": "ENABLE_DBSTAT_VTAB",
+    "access": "newQuery",
+    "module": "dbstat"
+  },
+  {
+    "id": "module.dbstat.aggregate",
+    "title": "dbstat aggregate=TRUE",
+    "basis": "https://www.sqlite.org/dbstat.html#using_the_dbstat_virtual_table",
+    "compileOption": "ENABLE_DBSTAT_VTAB",
+    "access": "newQuery",
+    "module": "dbstat",
+    "feature": "aggregate"
+  },
+  {
+    "id": "module.dbstat.schema",
+    "title": "dbstat('schema') argument",
+    "basis": "https://www.sqlite.org/dbstat.html#using_the_dbstat_virtual_table",
+    "compileOption": "ENABLE_DBSTAT_VTAB",
+    "access": "newQuery",
+    "module": "dbstat",
+    "feature": "schema"
+  },
+  {
+    "id": "module.sqlite_dbpage",
+    "title": "sqlite_dbpage read",
+    "basis": "https://www.sqlite.org/dbpage.html",
+    "compileOption": "ENABLE_DBPAGE_VTAB",
+    "access": "newQuery",
+    "module": "sqlite_dbpage"
+  },
+  {
+    "id": "module.sqlite_dbpage.write",
+    "title": "sqlite_dbpage write (raw page overwrite) (not probed: overwriting pages of the PocketBase database corrupts it)",
+    "basis": "https://www.sqlite.org/dbpage.html#usage",
+    "compileOption": "ENABLE_DBPAGE_VTAB",
+    "access": "none",
+    "module": "sqlite_dbpage",
+    "feature": "write"
+  },
+  {
+    "id": "module.pragma",
+    "title": "Table-valued PRAGMA functions",
+    "basis": "https://www.sqlite.org/pragma.html#pragfunc",
+    "access": "newQuery",
+    "module": "pragma"
+  },
+  {
+    "id": "module.fts3",
+    "title": "FTS3 virtual table",
+    "basis": "https://www.sqlite.org/fts3.html",
+    "compileOption": "ENABLE_FTS3",
+    "access": "newQuery",
+    "module": "fts3"
+  },
+  {
+    "id": "module.fts4",
+    "title": "FTS4 virtual table",
+    "basis": "https://www.sqlite.org/fts3.html",
+    "compileOption": "ENABLE_FTS4",
+    "access": "newQuery",
+    "module": "fts4"
+  },
+  {
+    "id": "module.fts4aux",
+    "title": "fts4aux virtual table",
+    "basis": "https://www.sqlite.org/fts3.html#fts4aux",
+    "compileOption": "ENABLE_FTS4",
+    "access": "newQuery",
+    "module": "fts4aux"
+  },
+  {
+    "id": "module.generate_series",
+    "title": "generate_series table-valued function",
+    "basis": "https://www.sqlite.org/series.html",
+    "compileOption": "ENABLE_SERIES",
+    "access": "newQuery",
+    "module": "generate_series"
+  },
+  {
+    "id": "module.carray",
+    "title": "carray table-valued function",
+    "basis": "https://www.sqlite.org/carray.html",
+    "compileOption": "ENABLE_CARRAY",
+    "access": "newQuery",
+    "module": "carray"
+  },
+  {
+    "id": "module.bytecode",
+    "title": "bytecode table-valued function",
+    "basis": "https://www.sqlite.org/bytecodevtab.html",
+    "compileOption": "ENABLE_BYTECODE_VTAB",
+    "access": "newQuery",
+    "module": "bytecode"
+  },
+  {
+    "id": "module.tables_used",
+    "title": "tables_used table-valued function",
+    "basis": "https://www.sqlite.org/bytecodevtab.html",
+    "compileOption": "ENABLE_BYTECODE_VTAB",
+    "access": "newQuery",
+    "module": "tables_used"
+  },
+  {
+    "id": "module.sqlite_stmt",
+    "title": "sqlite_stmt virtual table",
+    "basis": "https://www.sqlite.org/stmt.html",
+    "compileOption": "ENABLE_STMTVTAB",
+    "access": "newQuery",
+    "module": "sqlite_stmt"
+  },
+  {
+    "id": "module.sqlite_memstat",
+    "title": "sqlite_memstat virtual table",
+    "basis": "https://www.sqlite.org/memstat.html",
+    "access": "newQuery",
+    "module": "sqlite_memstat"
+  },
+  {
+    "id": "module.sqlite_btreeinfo",
+    "title": "sqlite_btreeinfo table-valued function",
+    "basis": "https://www.sqlite.org/vtablist.html",
+    "access": "newQuery",
+    "module": "sqlite_btreeinfo"
+  },
+  {
+    "id": "module.csv",
+    "title": "csv virtual table",
+    "basis": "https://www.sqlite.org/csv.html",
+    "access": "newQuery",
+    "module": "csv"
+  },
+  {
+    "id": "module.closure",
+    "title": "transitive closure virtual table",
+    "basis": "https://www.sqlite.org/vtablist.html",
+    "access": "newQuery",
+    "module": "closure"
+  },
+  {
+    "id": "module.completion",
+    "title": "completion table-valued function",
+    "basis": "https://www.sqlite.org/vtablist.html",
+    "access": "newQuery",
+    "module": "completion"
+  },
+  {
+    "id": "module.fsdir",
+    "title": "fsdir table-valued function",
+    "basis": "https://www.sqlite.org/vtablist.html",
+    "access": "newQuery",
+    "module": "fsdir"
+  },
+  {
+    "id": "module.spellfix1",
+    "title": "spellfix1 virtual table",
+    "basis": "https://www.sqlite.org/spellfix1.html",
+    "access": "newQuery",
+    "module": "spellfix1"
+  },
+  {
+    "id": "module.swarmvtab",
+    "title": "swarmvtab virtual table",
+    "basis": "https://www.sqlite.org/swarmvtab.html",
+    "access": "newQuery",
+    "module": "swarmvtab"
+  },
+  {
+    "id": "module.unionvtab",
+    "title": "unionvtab virtual table",
+    "basis": "https://www.sqlite.org/unionvtab.html",
+    "access": "newQuery",
+    "module": "unionvtab"
+  },
+  {
+    "id": "module.vfsstat",
+    "title": "vfsstat table-valued function",
+    "basis": "https://www.sqlite.org/vtablist.html",
+    "access": "newQuery",
+    "module": "vfsstat"
+  },
+  {
+    "id": "module.wholenumber",
+    "title": "wholenumber virtual table",
+    "basis": "https://www.sqlite.org/vtablist.html",
+    "access": "newQuery",
+    "module": "wholenumber"
+  },
+  {
+    "id": "module.zipfile",
+    "title": "zipfile virtual table",
+    "basis": "https://www.sqlite.org/zipfile.html",
+    "access": "newQuery",
+    "module": "zipfile"
+  }
+]

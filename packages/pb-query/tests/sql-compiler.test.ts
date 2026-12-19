@@ -5,7 +5,7 @@ import { count, fn, jsonRows, select, selectDistinct, sql } from "../src/sql.js"
 import { DAILY_TOTALS, MEMBERS, POSTS } from "./schema-fixture.js";
 
 describe("SQL select compiler", () => {
-  it("compiles the goal example with dbx quoting and {:pN} params", () => {
+  it("compiles the goal example with dbx quoting and {:pN} params [cov:syntax.join-operator.left] [cov:syntax.join-constraint.on] [cov:syntax.select-core.where] [cov:syntax.select-core.from-table] [cov:syntax.expr.greater-equal] [cov:syntax.expr.not-equal-ansi] [cov:syntax.expr.and] [cov:syntax.expr.equal] [cov:syntax.select-stmt.order-by] [cov:syntax.ordering-term.asc] [cov:syntax.result-column.alias] [cov:syntax.ordering-term.desc] [cov:syntax.select-stmt.limit]", () => {
     const query = select(MEMBERS.id.as("userId"), MEMBERS.nickname.as("name"), POSTS.title)
       .from(MEMBERS)
       .leftJoin(POSTS)
@@ -112,7 +112,7 @@ describe("SQL select compiler", () => {
     expect(() => POSTS.score.inJson([Number.MAX_SAFE_INTEGER, 1e-300, 0.1])).not.toThrow();
   });
 
-  it("quotes aliased tables, inner joins, distinct and offset", () => {
+  it("quotes aliased tables, inner joins, distinct and offset [cov:syntax.join-operator.inner]", () => {
     const author = alias(MEMBERS, "author");
     const editor = alias(MEMBERS, "editor");
     const compiled = selectDistinct(POSTS.title, author.nickname.as("authorName"), editor.nickname.as("editorName"))

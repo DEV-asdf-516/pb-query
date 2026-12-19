@@ -1,0 +1,640 @@
+{
+  "retrieved": "2026-12-17",
+  "options": [
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#iif",
+      "option": "iif(B, V) two-argument form",
+      "id": "fn.iif/-4.two-arg"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#iif",
+      "option": "iif(B1, V1, B2, V2, ..., E) with more than three arguments",
+      "id": "fn.iif/-4.multi-arg"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#iif",
+      "option": "if(B, V) two-argument form",
+      "id": "fn.if/-4.two-arg"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#iif",
+      "option": "if(B1, V1, B2, V2, ..., E) with more than three arguments",
+      "id": "fn.if/-4.multi-arg"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "option": "json_extract(X, P1, P2, ...) with several paths",
+      "id": "fn.json_extract/-1.multi-path"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "option": "jsonb_extract(X, P1, P2, ...) with several paths",
+      "id": "fn.jsonb_extract/-1.multi-path"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html#jptr",
+      "option": "-> with an object label right operand",
+      "id": "fn.->/2.label"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html#jptr",
+      "option": "-> with an array index right operand",
+      "id": "fn.->/2.index"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html#jptr",
+      "option": "->> with an object label right operand",
+      "id": "fn.->>/2.label"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html#jptr",
+      "option": "->> with an array index right operand",
+      "id": "fn.->>/2.index"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "option": "json_valid(X, 1)",
+      "id": "fn.json_valid/2.flags-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "option": "json_valid(X, 2)",
+      "id": "fn.json_valid/2.flags-2"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "option": "json_valid(X, 4)",
+      "id": "fn.json_valid/2.flags-4"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "option": "json_valid(X, 8)",
+      "id": "fn.json_valid/2.flags-8"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "option": "json_remove(X) without paths",
+      "id": "fn.json_remove/-1.no-path"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "option": "jsonb_remove(X) without paths",
+      "id": "fn.jsonb_remove/-1.no-path"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "option": "json_object() without arguments",
+      "id": "fn.json_object/-1.empty"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "option": "json_array() without arguments",
+      "id": "fn.json_array/-1.empty"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "date() without a time-value ('now')",
+      "id": "fn.date/-1.no-args"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "time() without a time-value ('now')",
+      "id": "fn.time/-1.no-args"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "datetime() without a time-value ('now')",
+      "id": "fn.datetime/-1.no-args"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "julianday() without a time-value ('now')",
+      "id": "fn.julianday/-1.no-args"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "unixepoch() without a time-value ('now')",
+      "id": "fn.unixepoch/-1.no-args"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#tmval",
+      "option": "time-value format YYYY-MM-DD",
+      "id": "fn.datetime/-1.tv-date"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#tmval",
+      "option": "time-value format YYYY-MM-DD HH:MM",
+      "id": "fn.datetime/-1.tv-date-hm"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#tmval",
+      "option": "time-value format YYYY-MM-DD HH:MM:SS",
+      "id": "fn.datetime/-1.tv-date-hms"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#tmval",
+      "option": "time-value format YYYY-MM-DD HH:MM:SS.SSS",
+      "id": "fn.datetime/-1.tv-date-hms-frac"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#tmval",
+      "option": "time-value format YYYY-MM-DDTHH:MM",
+      "id": "fn.datetime/-1.tv-t-hm"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#tmval",
+      "option": "time-value format YYYY-MM-DDTHH:MM:SS",
+      "id": "fn.datetime/-1.tv-t-hms"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#tmval",
+      "option": "time-value format YYYY-MM-DDTHH:MM:SS.SSS",
+      "id": "fn.datetime/-1.tv-t-hms-frac"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#tmval",
+      "option": "time-value format HH:MM",
+      "id": "fn.datetime/-1.tv-hm"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#tmval",
+      "option": "time-value format HH:MM:SS",
+      "id": "fn.datetime/-1.tv-hms"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#tmval",
+      "option": "time-value format HH:MM:SS.SSS",
+      "id": "fn.datetime/-1.tv-hms-frac"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#tmval",
+      "option": "time-value format now",
+      "id": "fn.datetime/-1.tv-now"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#tmval",
+      "option": "time-value format DDDDDDDDDD (Julian day number)",
+      "id": "fn.datetime/-1.tv-number"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#tmval",
+      "option": "time-value format time-value with [+-]HH:MM or Z suffix",
+      "id": "fn.datetime/-1.tv-timezone"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'NNN days'",
+      "id": "fn.datetime/-1.mod-days"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'NNN hours'",
+      "id": "fn.datetime/-1.mod-hours"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'NNN minutes'",
+      "id": "fn.datetime/-1.mod-minutes"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'NNN seconds'",
+      "id": "fn.datetime/-1.mod-seconds"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'NNN months'",
+      "id": "fn.datetime/-1.mod-months"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'NNN years'",
+      "id": "fn.datetime/-1.mod-years"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier '±HH:MM'",
+      "id": "fn.datetime/-1.mod-shift-hm"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier '±HH:MM:SS'",
+      "id": "fn.datetime/-1.mod-shift-hms"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier '±HH:MM:SS.SSS'",
+      "id": "fn.datetime/-1.mod-shift-hms-frac"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier '±YYYY-MM-DD'",
+      "id": "fn.datetime/-1.mod-shift-date"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier '±YYYY-MM-DD HH:MM'",
+      "id": "fn.datetime/-1.mod-shift-date-hm"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier '±YYYY-MM-DD HH:MM:SS'",
+      "id": "fn.datetime/-1.mod-shift-date-hms"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier '±YYYY-MM-DD HH:MM:SS.SSS'",
+      "id": "fn.datetime/-1.mod-shift-date-hms-frac"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'ceiling'",
+      "id": "fn.datetime/-1.mod-ceiling"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'floor'",
+      "id": "fn.datetime/-1.mod-floor"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'start of month'",
+      "id": "fn.datetime/-1.mod-start-of-month"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'start of year'",
+      "id": "fn.datetime/-1.mod-start-of-year"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'start of day'",
+      "id": "fn.datetime/-1.mod-start-of-day"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'end of month'",
+      "id": "fn.datetime/-1.mod-end-of-month"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'end of year'",
+      "id": "fn.datetime/-1.mod-end-of-year"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'end of day'",
+      "id": "fn.datetime/-1.mod-end-of-day"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'weekday N'",
+      "id": "fn.datetime/-1.mod-weekday"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'weekday -N'",
+      "id": "fn.datetime/-1.mod-weekday-negative"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'unixepoch'",
+      "id": "fn.datetime/-1.mod-unixepoch"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'julianday'",
+      "id": "fn.datetime/-1.mod-julianday"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'auto'",
+      "id": "fn.datetime/-1.mod-auto"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'localtime'",
+      "id": "fn.datetime/-1.mod-localtime"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'utc'",
+      "id": "fn.datetime/-1.mod-utc"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'subsec'",
+      "id": "fn.datetime/-1.mod-subsec"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html#modifiers",
+      "option": "date-time modifier 'subsecond'",
+      "id": "fn.datetime/-1.mod-subsecond"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %d (day of month 01-31)",
+      "id": "fn.strftime/-1.fmt-d"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %e (day of month without leading zero)",
+      "id": "fn.strftime/-1.fmt-e"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %f (fractional seconds SS.SSS)",
+      "id": "fn.strftime/-1.fmt-f"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %F (ISO 8601 date YYYY-MM-DD)",
+      "id": "fn.strftime/-1.fmt-upper-f"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %G (ISO 8601 year)",
+      "id": "fn.strftime/-1.fmt-upper-g"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %g (2-digit ISO 8601 year)",
+      "id": "fn.strftime/-1.fmt-g"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %H (hour 00-24)",
+      "id": "fn.strftime/-1.fmt-upper-h"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %I (hour for 12-hour clock)",
+      "id": "fn.strftime/-1.fmt-upper-i"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %j (day of year 001-366)",
+      "id": "fn.strftime/-1.fmt-j"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %J (Julian day number)",
+      "id": "fn.strftime/-1.fmt-upper-j"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %k (hour without leading zero)",
+      "id": "fn.strftime/-1.fmt-k"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %l (%I without leading zero)",
+      "id": "fn.strftime/-1.fmt-l"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %m (month 01-12)",
+      "id": "fn.strftime/-1.fmt-m"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %M (minute 00-59)",
+      "id": "fn.strftime/-1.fmt-upper-m"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %p (AM or PM)",
+      "id": "fn.strftime/-1.fmt-p"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %P (am or pm)",
+      "id": "fn.strftime/-1.fmt-upper-p"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %R (ISO 8601 time HH:MM)",
+      "id": "fn.strftime/-1.fmt-upper-r"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %s (seconds since 1970-01-01)",
+      "id": "fn.strftime/-1.fmt-s"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %S (seconds 00-59)",
+      "id": "fn.strftime/-1.fmt-upper-s"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %T (ISO 8601 time HH:MM:SS)",
+      "id": "fn.strftime/-1.fmt-upper-t"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %U (week of year, Sunday start)",
+      "id": "fn.strftime/-1.fmt-upper-u"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %u (day of week 1-7)",
+      "id": "fn.strftime/-1.fmt-u"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %V (ISO 8601 week of year)",
+      "id": "fn.strftime/-1.fmt-upper-v"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %w (day of week 0-6)",
+      "id": "fn.strftime/-1.fmt-w"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %W (week of year, Monday start)",
+      "id": "fn.strftime/-1.fmt-upper-w"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %Y (year 0000-9999)",
+      "id": "fn.strftime/-1.fmt-upper-y"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "option": "strftime substitution %% (literal %)",
+      "id": "fn.strftime/-1.fmt-percent"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %d",
+      "id": "fn.format/-1.conv-d"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %i",
+      "id": "fn.format/-1.conv-i"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %u",
+      "id": "fn.format/-1.conv-u"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %f",
+      "id": "fn.format/-1.conv-f"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %e",
+      "id": "fn.format/-1.conv-e"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %E",
+      "id": "fn.format/-1.conv-upper-e"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %g",
+      "id": "fn.format/-1.conv-g"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %G",
+      "id": "fn.format/-1.conv-upper-g"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %x",
+      "id": "fn.format/-1.conv-x"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %X",
+      "id": "fn.format/-1.conv-upper-x"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %o",
+      "id": "fn.format/-1.conv-o"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %s",
+      "id": "fn.format/-1.conv-s"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %z",
+      "id": "fn.format/-1.conv-z"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %c",
+      "id": "fn.format/-1.conv-c"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %p",
+      "id": "fn.format/-1.conv-p"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %n",
+      "id": "fn.format/-1.conv-n"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %q",
+      "id": "fn.format/-1.conv-q"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %Q",
+      "id": "fn.format/-1.conv-upper-q"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %w",
+      "id": "fn.format/-1.conv-w"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %j",
+      "id": "fn.format/-1.conv-j"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %J",
+      "id": "fn.format/-1.conv-upper-j"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#substitution_types",
+      "option": "format() substitution %%",
+      "id": "fn.format/-1.conv-percent"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#the_options_flags_field",
+      "option": "format() flag '-'",
+      "id": "fn.format/-1.flag-minus"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#the_options_flags_field",
+      "option": "format() flag '+'",
+      "id": "fn.format/-1.flag-plus"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#the_options_flags_field",
+      "option": "format() flag ' '",
+      "id": "fn.format/-1.flag-space"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#the_options_flags_field",
+      "option": "format() flag '0'",
+      "id": "fn.format/-1.flag-zero"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#the_options_flags_field",
+      "option": "format() flag '#'",
+      "id": "fn.format/-1.flag-hash"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#the_options_flags_field",
+      "option": "format() flag ','",
+      "id": "fn.format/-1.flag-comma"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#the_options_flags_field",
+      "option": "format() flag '!'",
+      "id": "fn.format/-1.flag-bang"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#the_optional_width_field",
+      "option": "format() width field",
+      "id": "fn.format/-1.width"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#the_optional_width_field",
+      "option": "format() width given by * argument",
+      "id": "fn.format/-1.width-star"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#the_optional_precision_field",
+      "option": "format() precision field",
+      "id": "fn.format/-1.precision"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#the_optional_precision_field",
+      "option": "format() precision given by * argument",
+      "id": "fn.format/-1.precision-star"
+    },
+    {
+      "page": "https://www.sqlite.org/printf.html#the_optional_length_field",
+      "option": "format() length field (l, ll)",
+      "id": "fn.format/-1.length"
+    }
+  ]
+}

@@ -129,7 +129,7 @@ describe("SQLite syntax (collate, glob, FTS5 match, unary plus, between) against
     expect(env.fts5).toBe(1);
   });
 
-  it("matches vanilla COLLATE results: NOCASE equality, IN, BETWEEN, non-ASCII, BINARY, RTRIM, LEFT JOIN NULL, ORDER BY and GROUP BY", async () => {
+  it("matches vanilla COLLATE results: NOCASE equality, IN, BETWEEN, non-ASCII, BINARY, RTRIM, LEFT JOIN NULL, ORDER BY and GROUP BY [cov:syntax.expr.collate] [cov:collation.nocase] [cov:collation.binary] [cov:collation.rtrim] [cov:syntax.expr.between] [cov:syntax.expr.in-list] [cov:syntax.expr.not-in-list]", async () => {
     const result = await route<Record<string, Pair>>("collate");
     const handles = (name: string) => rowsOf(same(result[name] as Pair)).map((row) => row.handle);
     expect(handles("eq")).toEqual(["Ann"]);
@@ -147,7 +147,7 @@ describe("SQLite syntax (collate, glob, FTS5 match, unary plus, between) against
     expect(rowsOf(same(result.groupBy as Pair))).toHaveLength(ENTRIES.length);
   });
 
-  it("matches vanilla GLOB and NOT GLOB results with the pattern passed unchanged, NULL rows excluded and a collated range", async () => {
+  it("matches vanilla GLOB and NOT GLOB results with the pattern passed unchanged, NULL rows excluded and a collated range [cov:syntax.expr.glob] [cov:syntax.expr.not-glob]", async () => {
     const result = await route<{ patterns: { pattern: string; glob: Pair; notGlob: Pair }[]; nullOwner: Pair; withRange: Pair }>("glob");
     const byPattern = new Map(result.patterns.map((entry) => [entry.pattern, entry]));
     for (const entry of result.patterns) {
@@ -164,7 +164,7 @@ describe("SQLite syntax (collate, glob, FTS5 match, unary plus, between) against
     expect(rowsOf(same(result.withRange)).map((row) => row.handle)).toEqual(["user1", "User22", "user333"]);
   });
 
-  it("matches vanilla FTS5 table and column MATCH, joins, aliases, subqueries, errors and the native Record join", async () => {
+  it("matches vanilla FTS5 table and column MATCH, joins, aliases, subqueries, errors and the native Record join [cov:syntax.expr.match] [cov:module.fts5.match-table] [cov:module.fts5.match-column]", async () => {
     type Fts = { queries: { q: string; table: Pair; column: Pair }[]; records: { pbq: unknown; hand: unknown } } & Record<string, Pair>;
     const result = await route<Fts>("fts");
     for (const entry of result.queries) {
@@ -186,7 +186,7 @@ describe("SQLite syntax (collate, glob, FTS5 match, unary plus, between) against
     expect(result.records.pbq).toEqual([expect.objectContaining({ collectionName: "sx_entries", title: "Alpha Song", kind: "a" })]);
   });
 
-  it("matches vanilla unary plus results, types and the text-affinity comparison", async () => {
+  it("matches vanilla unary plus results, types and the text-affinity comparison [cov:syntax.expr.unary-plus]", async () => {
     const result = await route<Record<string, Pair>>("unary-plus");
     const typed = rowsOf(same(result.types as Pair));
     expect(typed.find((row) => row.t === "Alpha Song")).toEqual({ t: "Alpha Song", s: 5, h: "Ann" });
@@ -313,6 +313,44 @@ describe("SQLite syntax (collate, glob, FTS5 match, unary plus, between) against
   it("reads a row written inside runInTransaction through the same plans with txApp, and not through app after the rollback", async () => {
     const result = await route<{ before: string[]; inside: string[]; rolledBack: boolean; after: string[] }>("prepared-tx");
     expect(result).toEqual({ before: [], inside: ["Omega Transaction"], rolledBack: true, after: [] });
+  });
+
+  it("rebinds one module-level prepared plan per request without leaking values, keys, prefixes or the transaction's rows", async () => {
+    type Rebind = {
+      sql: string;
+      slots: string[];
+      refused: { wrongKey: string; missingKey: string; wrongType: string };
+      params: Record<string, unknown>;
+      found: string[];
+      samePrefix: string[];
+      twoPrefixes: string[];
+      inside: { txApp: string[]; app: string[] };
+      rolledBack: boolean;
+      after: string[];
+    };
+    const results: Rebind[] = [];
+    for (const value of ["Ann", "bob", "Carl"]) results.push(await route<Rebind>("rebind", value));
+    const [first] = results as [Rebind];
+    results.forEach((result, index) => {
+      const value = ["Ann", "bob", "Carl"][index] as string;
+      expect(result.sql).toBe(first.sql);
+      expect(result.slots).toEqual(["handle"]);
+      expect(result.refused).toEqual({
+        wrongKey: '"other" is not a slot of this prepared condition',
+        missingKey: "param() slot handle is missing",
+        wrongType: "param() slot handle must be a string, got 1",
+      });
+      // Only this request's value is bound, after the refused bindings of the same request and the earlier requests.
+      expect(Object.values(result.params)).toEqual([value]);
+      expect(result.found).toEqual([value]);
+      // Two bindings of one plan share its parameter names, so the later value fills both; another prefix keeps them apart.
+      expect(result.samePrefix).toEqual(["zed"]);
+      expect(result.twoPrefixes).toEqual([]);
+      // The plan runs on the app it is given: txApp sees the row written in the transaction, the outer app does not.
+      expect(result.inside).toEqual({ txApp: [`${value}-tx`], app: [] });
+      expect(result.rolledBack).toBe(true);
+      expect(result.after).toEqual([]);
+    });
   });
 
   it("refuses a protected write with the new expressions before any statement runs", async () => {

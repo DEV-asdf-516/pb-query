@@ -1,0 +1,855 @@
+{
+  "retrieved": "2026-12-17",
+  "signatures": [
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#abs",
+      "signature": "abs(X)",
+      "id": "fn.abs/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#changes",
+      "signature": "changes()",
+      "id": "fn.changes/0"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#char",
+      "signature": "char(X1,X2,...,XN)",
+      "id": "fn.char/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#coalesce",
+      "signature": "coalesce(X,Y,...)",
+      "id": "fn.coalesce/-4"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#concat",
+      "signature": "concat(X,...)",
+      "id": "fn.concat/-3"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#concat_ws",
+      "signature": "concat_ws(SEP,X,...)",
+      "id": "fn.concat_ws/-4"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#format",
+      "signature": "format(FORMAT,...)",
+      "id": "fn.format/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#glob",
+      "signature": "glob(X,Y)",
+      "id": "fn.glob/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#hex",
+      "signature": "hex(X)",
+      "id": "fn.hex/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#iif",
+      "signature": "if(B1,V1,...)",
+      "id": "fn.if/-4"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#ifnull",
+      "signature": "ifnull(X,Y)",
+      "id": "fn.ifnull/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#iif",
+      "signature": "iif(B1,V1,...)",
+      "id": "fn.iif/-4"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#instr",
+      "signature": "instr(X,Y)",
+      "id": "fn.instr/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#last_insert_rowid",
+      "signature": "last_insert_rowid()",
+      "id": "fn.last_insert_rowid/0"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#length",
+      "signature": "length(X)",
+      "id": "fn.length/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#like",
+      "signature": "like(X,Y)",
+      "id": "fn.like/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#like",
+      "signature": "like(X,Y,Z)",
+      "id": "fn.like/3"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#likelihood",
+      "signature": "likelihood(X,Y)",
+      "id": "fn.likelihood/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#likely",
+      "signature": "likely(X)",
+      "id": "fn.likely/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#load_extension",
+      "signature": "load_extension(X)",
+      "id": "fn.load_extension/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#load_extension",
+      "signature": "load_extension(X,Y)",
+      "id": "fn.load_extension/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#lower",
+      "signature": "lower(X)",
+      "id": "fn.lower/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#ltrim",
+      "signature": "ltrim(X)",
+      "id": "fn.ltrim/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#ltrim",
+      "signature": "ltrim(X,Y)",
+      "id": "fn.ltrim/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#max_scalar",
+      "signature": "max(X,Y,...)",
+      "id": "fn.max/-3"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#min_scalar",
+      "signature": "min(X,Y,...)",
+      "id": "fn.min/-3"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#nullif",
+      "signature": "nullif(X,Y)",
+      "id": "fn.nullif/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#octet_length",
+      "signature": "octet_length(X)",
+      "id": "fn.octet_length/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#printf",
+      "signature": "printf(FORMAT,...)",
+      "id": "fn.printf/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#quote",
+      "signature": "quote(X)",
+      "id": "fn.quote/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#random",
+      "signature": "random()",
+      "id": "fn.random/0"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#randomblob",
+      "signature": "randomblob(N)",
+      "id": "fn.randomblob/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#replace",
+      "signature": "replace(X,Y,Z)",
+      "id": "fn.replace/3"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#round",
+      "signature": "round(X)",
+      "id": "fn.round/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#round",
+      "signature": "round(X,Y)",
+      "id": "fn.round/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#rtrim",
+      "signature": "rtrim(X)",
+      "id": "fn.rtrim/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#rtrim",
+      "signature": "rtrim(X,Y)",
+      "id": "fn.rtrim/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#sign",
+      "signature": "sign(X)",
+      "id": "fn.sign/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#soundex",
+      "signature": "soundex(X)",
+      "id": "fn.soundex/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#sqlite_compileoption_get",
+      "signature": "sqlite_compileoption_get(N)",
+      "id": "fn.sqlite_compileoption_get/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#sqlite_compileoption_used",
+      "signature": "sqlite_compileoption_used(X)",
+      "id": "fn.sqlite_compileoption_used/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#sqlite_offset",
+      "signature": "sqlite_offset(X)",
+      "id": "fn.sqlite_offset/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#sqlite_source_id",
+      "signature": "sqlite_source_id()",
+      "id": "fn.sqlite_source_id/0"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#sqlite_version",
+      "signature": "sqlite_version()",
+      "id": "fn.sqlite_version/0"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#substr",
+      "signature": "substr(X,Y)",
+      "id": "fn.substr/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#substr",
+      "signature": "substr(X,Y,Z)",
+      "id": "fn.substr/3"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#substr",
+      "signature": "substring(X,Y)",
+      "id": "fn.substring/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#substr",
+      "signature": "substring(X,Y,Z)",
+      "id": "fn.substring/3"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#total_changes",
+      "signature": "total_changes()",
+      "id": "fn.total_changes/0"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#trim",
+      "signature": "trim(X)",
+      "id": "fn.trim/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#trim",
+      "signature": "trim(X,Y)",
+      "id": "fn.trim/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#typeof",
+      "signature": "typeof(X)",
+      "id": "fn.typeof/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#unhex",
+      "signature": "unhex(X)",
+      "id": "fn.unhex/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#unhex",
+      "signature": "unhex(X,Y)",
+      "id": "fn.unhex/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#unicode",
+      "signature": "unicode(X)",
+      "id": "fn.unicode/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#unistr",
+      "signature": "unistr(X)",
+      "id": "fn.unistr/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#unistr_quote",
+      "signature": "unistr_quote(X)",
+      "id": "fn.unistr_quote/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#unlikely",
+      "signature": "unlikely(X)",
+      "id": "fn.unlikely/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#upper",
+      "signature": "upper(X)",
+      "id": "fn.upper/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_corefunc.html#zeroblob",
+      "signature": "zeroblob(N)",
+      "id": "fn.zeroblob/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#acos",
+      "signature": "acos(X)",
+      "id": "fn.acos/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#acosh",
+      "signature": "acosh(X)",
+      "id": "fn.acosh/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#asin",
+      "signature": "asin(X)",
+      "id": "fn.asin/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#asinh",
+      "signature": "asinh(X)",
+      "id": "fn.asinh/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#atan",
+      "signature": "atan(X)",
+      "id": "fn.atan/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#atan2",
+      "signature": "atan2(Y,X)",
+      "id": "fn.atan2/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#atanh",
+      "signature": "atanh(X)",
+      "id": "fn.atanh/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#ceil",
+      "signature": "ceil(X)",
+      "id": "fn.ceil/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#ceil",
+      "signature": "ceiling(X)",
+      "id": "fn.ceiling/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#cos",
+      "signature": "cos(X)",
+      "id": "fn.cos/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#cosh",
+      "signature": "cosh(X)",
+      "id": "fn.cosh/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#degrees",
+      "signature": "degrees(X)",
+      "id": "fn.degrees/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#exp",
+      "signature": "exp(X)",
+      "id": "fn.exp/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#floor",
+      "signature": "floor(X)",
+      "id": "fn.floor/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#ln",
+      "signature": "ln(X)",
+      "id": "fn.ln/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#log",
+      "signature": "log(B,X)",
+      "id": "fn.log/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#log",
+      "signature": "log(X)",
+      "id": "fn.log/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#log",
+      "signature": "log10(X)",
+      "id": "fn.log10/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#log2",
+      "signature": "log2(X)",
+      "id": "fn.log2/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#mod",
+      "signature": "mod(X,Y)",
+      "id": "fn.mod/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#pi",
+      "signature": "pi()",
+      "id": "fn.pi/0"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#pow",
+      "signature": "pow(X,Y)",
+      "id": "fn.pow/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#pow",
+      "signature": "power(X,Y)",
+      "id": "fn.power/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#radians",
+      "signature": "radians(X)",
+      "id": "fn.radians/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#sin",
+      "signature": "sin(X)",
+      "id": "fn.sin/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#sinh",
+      "signature": "sinh(X)",
+      "id": "fn.sinh/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#sqrt",
+      "signature": "sqrt(X)",
+      "id": "fn.sqrt/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#tan",
+      "signature": "tan(X)",
+      "id": "fn.tan/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#tanh",
+      "signature": "tanh(X)",
+      "id": "fn.tanh/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_mathfunc.html#trunc",
+      "signature": "trunc(X)",
+      "id": "fn.trunc/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_aggfunc.html#avg",
+      "signature": "avg(X)",
+      "id": "fn.avg/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_aggfunc.html#count",
+      "signature": "count(*)",
+      "id": "fn.count/0"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_aggfunc.html#count",
+      "signature": "count(X)",
+      "id": "fn.count/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_aggfunc.html#group_concat",
+      "signature": "group_concat(X)",
+      "id": "fn.group_concat/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_aggfunc.html#group_concat",
+      "signature": "group_concat(X,Y)",
+      "id": "fn.group_concat/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_aggfunc.html#max_agg",
+      "signature": "max(X)",
+      "id": "fn.max/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_aggfunc.html#median",
+      "signature": "median(X)",
+      "id": "fn.median/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_aggfunc.html#min_agg",
+      "signature": "min(X)",
+      "id": "fn.min/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_aggfunc.html#percentile",
+      "signature": "percentile(Y,P)",
+      "id": "fn.percentile/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_aggfunc.html#percentile_cont",
+      "signature": "percentile_cont(Y,P)",
+      "id": "fn.percentile_cont/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_aggfunc.html#percentile_disc",
+      "signature": "percentile_disc(Y,P)",
+      "id": "fn.percentile_disc/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_aggfunc.html#group_concat",
+      "signature": "string_agg(X,Y)",
+      "id": "fn.string_agg/2"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_aggfunc.html#sumunc",
+      "signature": "sum(X)",
+      "id": "fn.sum/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_aggfunc.html#sumunc",
+      "signature": "total(X)",
+      "id": "fn.total/1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "signature": "date(time-value,modifier,...)",
+      "id": "fn.date/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "signature": "time(time-value,modifier,...)",
+      "id": "fn.time/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "signature": "datetime(time-value,modifier,...)",
+      "id": "fn.datetime/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "signature": "julianday(time-value,modifier,...)",
+      "id": "fn.julianday/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "signature": "unixepoch(time-value,modifier,...)",
+      "id": "fn.unixepoch/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "signature": "strftime(format,time-value,modifier,...)",
+      "id": "fn.strftime/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/lang_datefunc.html",
+      "signature": "timediff(time-value,time-value)",
+      "id": "fn.timediff/2"
+    },
+    {
+      "page": "https://www.sqlite.org/windowfunctions.html#builtins",
+      "signature": "row_number()",
+      "id": "fn.row_number/0"
+    },
+    {
+      "page": "https://www.sqlite.org/windowfunctions.html#builtins",
+      "signature": "rank()",
+      "id": "fn.rank/0"
+    },
+    {
+      "page": "https://www.sqlite.org/windowfunctions.html#builtins",
+      "signature": "dense_rank()",
+      "id": "fn.dense_rank/0"
+    },
+    {
+      "page": "https://www.sqlite.org/windowfunctions.html#builtins",
+      "signature": "percent_rank()",
+      "id": "fn.percent_rank/0"
+    },
+    {
+      "page": "https://www.sqlite.org/windowfunctions.html#builtins",
+      "signature": "cume_dist()",
+      "id": "fn.cume_dist/0"
+    },
+    {
+      "page": "https://www.sqlite.org/windowfunctions.html#builtins",
+      "signature": "ntile(N)",
+      "id": "fn.ntile/1"
+    },
+    {
+      "page": "https://www.sqlite.org/windowfunctions.html#builtins",
+      "signature": "lag(expr)",
+      "id": "fn.lag/1"
+    },
+    {
+      "page": "https://www.sqlite.org/windowfunctions.html#builtins",
+      "signature": "lag(expr,offset)",
+      "id": "fn.lag/2"
+    },
+    {
+      "page": "https://www.sqlite.org/windowfunctions.html#builtins",
+      "signature": "lag(expr,offset,default)",
+      "id": "fn.lag/3"
+    },
+    {
+      "page": "https://www.sqlite.org/windowfunctions.html#builtins",
+      "signature": "lead(expr)",
+      "id": "fn.lead/1"
+    },
+    {
+      "page": "https://www.sqlite.org/windowfunctions.html#builtins",
+      "signature": "lead(expr,offset)",
+      "id": "fn.lead/2"
+    },
+    {
+      "page": "https://www.sqlite.org/windowfunctions.html#builtins",
+      "signature": "lead(expr,offset,default)",
+      "id": "fn.lead/3"
+    },
+    {
+      "page": "https://www.sqlite.org/windowfunctions.html#builtins",
+      "signature": "first_value(expr)",
+      "id": "fn.first_value/1"
+    },
+    {
+      "page": "https://www.sqlite.org/windowfunctions.html#builtins",
+      "signature": "last_value(expr)",
+      "id": "fn.last_value/1"
+    },
+    {
+      "page": "https://www.sqlite.org/windowfunctions.html#builtins",
+      "signature": "nth_value(expr,N)",
+      "id": "fn.nth_value/2"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json(json)",
+      "id": "fn.json/1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "jsonb(json)",
+      "id": "fn.jsonb/1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_array(value1,value2,...)",
+      "id": "fn.json_array/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "jsonb_array(value1,value2,...)",
+      "id": "fn.jsonb_array/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_array_insert(json,path,value,...)",
+      "id": "fn.json_array_insert/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "jsonb_array_insert(json,path,value,...)",
+      "id": "fn.jsonb_array_insert/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_array_length(json)",
+      "id": "fn.json_array_length/1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_array_length(json,path)",
+      "id": "fn.json_array_length/2"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_error_position(json)",
+      "id": "fn.json_error_position/1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_extract(json,path,...)",
+      "id": "fn.json_extract/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "jsonb_extract(json,path,...)",
+      "id": "fn.jsonb_extract/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "->(json,path)",
+      "id": "fn.->/2"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "->>(json,path)",
+      "id": "fn.->>/2"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_insert(json,path,value,...)",
+      "id": "fn.json_insert/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "jsonb_insert(json,path,value,...)",
+      "id": "fn.jsonb_insert/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_object(label1,value1,...)",
+      "id": "fn.json_object/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "jsonb_object(label1,value1,...)",
+      "id": "fn.jsonb_object/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_patch(json1,json2)",
+      "id": "fn.json_patch/2"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "jsonb_patch(json1,json2)",
+      "id": "fn.jsonb_patch/2"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_pretty(json)",
+      "id": "fn.json_pretty/1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_pretty(json,indent)",
+      "id": "fn.json_pretty/2"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_remove(json,path,...)",
+      "id": "fn.json_remove/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "jsonb_remove(json,path,...)",
+      "id": "fn.jsonb_remove/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_replace(json,path,value,...)",
+      "id": "fn.json_replace/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "jsonb_replace(json,path,value,...)",
+      "id": "fn.jsonb_replace/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_set(json,path,value,...)",
+      "id": "fn.json_set/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "jsonb_set(json,path,value,...)",
+      "id": "fn.jsonb_set/-1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_type(json)",
+      "id": "fn.json_type/1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_type(json,path)",
+      "id": "fn.json_type/2"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_valid(json)",
+      "id": "fn.json_valid/1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_valid(json,flags)",
+      "id": "fn.json_valid/2"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_quote(value)",
+      "id": "fn.json_quote/1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_group_array(value)",
+      "id": "fn.json_group_array/1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "jsonb_group_array(value)",
+      "id": "fn.jsonb_group_array/1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_group_object(label,value)",
+      "id": "fn.json_group_object/2"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "jsonb_group_object(label,value)",
+      "id": "fn.jsonb_group_object/2"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_each(json)",
+      "id": "fn.json_each/1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_each(json,path)",
+      "id": "fn.json_each/2"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_tree(json)",
+      "id": "fn.json_tree/1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "json_tree(json,path)",
+      "id": "fn.json_tree/2"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "jsonb_each(json)",
+      "id": "fn.jsonb_each/1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "jsonb_each(json,path)",
+      "id": "fn.jsonb_each/2"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "jsonb_tree(json)",
+      "id": "fn.jsonb_tree/1"
+    },
+    {
+      "page": "https://www.sqlite.org/json1.html",
+      "signature": "jsonb_tree(json,path)",
+      "id": "fn.jsonb_tree/2"
+    }
+  ]
+}

@@ -56,7 +56,7 @@ describe("advanced SQL queries through createDbx on PocketBase 0.40.6", () => {
   });
 
   describe.each(BUNDLERS)("%s bundle", (bundler) => {
-    it("groups with aggregates that are NULL over empty groups and filters with HAVING", async () => {
+    it("groups with aggregates that are NULL over empty groups and filters with HAVING [cov:syntax.select-core.group-by] [cov:syntax.select-core.having] [cov:fn.count/0] [cov:syntax.aggregate-function-invocation.star] [cov:fn.sum/1] [cov:syntax.aggregate-function-invocation.args] [cov:fn.min/1] [cov:fn.max/1] [cov:fn.avg/1]", async () => {
       expect(await route(bundler, "group")).toEqual([
         { nickname: "ann", posts: 2, total: 12.5, low: 2, lastTitle: "beta", mean: 6.25 },
         { nickname: "bob", posts: 2, total: 12, low: 5, lastTitle: "gamma", mean: 6 },
@@ -66,7 +66,7 @@ describe("advanced SQL queries through createDbx on PocketBase 0.40.6", () => {
       expect(await route(bundler, "empty-aggregates")).toEqual({ n: 0, s: null, low: null, high: null, mean: null });
     });
 
-    it("runs EXISTS, IN and scalar subqueries with correlated references", async () => {
+    it("runs EXISTS, IN and scalar subqueries with correlated references [cov:syntax.expr.in-select] [cov:syntax.expr.exists] [cov:syntax.expr.scalar-subquery]", async () => {
       expect(await route(bundler, "exists")).toEqual({
         exists: [{ nickname: "ann" }, { nickname: "bob" }],
         notExists: [{ nickname: "cat" }],
@@ -82,7 +82,7 @@ describe("advanced SQL queries through createDbx on PocketBase 0.40.6", () => {
       ]);
     });
 
-    it("runs UNION and UNION ALL through newQuery", async () => {
+    it("runs UNION and UNION ALL through newQuery [cov:syntax.compound-operator.union] [cov:syntax.select-stmt.compound] [cov:syntax.compound-operator.union-all]", async () => {
       const result = (await route(bundler, "union")) as Record<string, { title?: string; nickname?: string }[] | { title: string }>;
       const titles = (rows: unknown) => (rows as { title: string }[]).map((row) => row.title).sort();
       expect(titles(result.union)).toEqual(["ann", "beta", "cat"]);
@@ -92,7 +92,7 @@ describe("advanced SQL queries through createDbx on PocketBase 0.40.6", () => {
       expect(await route(bundler, "union-many")).toMatchObject({ error: "TooManyRowsError" });
     });
 
-    it("evaluates SQL functions", async () => {
+    it("evaluates SQL functions [cov:fn.lower/1] [cov:fn.length/1] [cov:fn.coalesce/-4] [cov:fn.nullif/2] [cov:fn.date/-1]", async () => {
       const row = (await route(bundler, "functions")) as Record<string, unknown>;
       expect(row).toMatchObject({
         upper: "ALPHA",

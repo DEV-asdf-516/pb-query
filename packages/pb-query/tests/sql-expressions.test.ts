@@ -9,7 +9,7 @@ const db = createDbx({} as JsvmApp);
 const P2 = alias(POSTS, "p2");
 
 describe("SQL expressions", () => {
-  it("renders arithmetic, negation and CASE in parentheses with every plain value bound", () => {
+  it("renders arithmetic, negation and CASE in parentheses with every plain value bound [cov:syntax.expr.add] [cov:syntax.expr.divide] [cov:syntax.expr.unary-minus] [cov:syntax.expr.case-searched] [cov:syntax.expr.case-else]", () => {
     const query = select(
       add(POSTS.score, 1).as("plus"),
       sub(10, POSTS.score).as("minus"),
@@ -30,7 +30,7 @@ describe("SQL expressions", () => {
     });
   });
 
-  it("sets expressions in UPDATE and keeps plain strings as bound values", () => {
+  it("sets expressions in UPDATE and keeps plain strings as bound values [cov:syntax.update-stmt.expression]", () => {
     expect(
       db
         .update(POSTS)

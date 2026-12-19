@@ -1,0 +1,40 @@
+{
+  "docsReviewed": {
+    "sqliteDocsVersion": "3.55.0",
+    "retrieved": "2026-12-17",
+    "site": "https://www.sqlite.org/",
+    "pages": [
+      "https://www.sqlite.org/bytecodevtab.html",
+      "https://www.sqlite.org/c3ref/log.html",
+      "https://www.sqlite.org/c3ref/result_subtype.html",
+      "https://www.sqlite.org/carray.html",
+      "https://www.sqlite.org/csv.html",
+      "https://www.sqlite.org/datatype3.html",
+      "https://www.sqlite.org/dbpage.html",
+      "https://www.sqlite.org/dbstat.html",
+      "https://www.sqlite.org/fts3.html",
+      "https://www.sqlite.org/fts5.html",
+      "https://www.sqlite.org/geopoly.html",
+      "https://www.sqlite.org/json1.html",
+      "https://www.sqlite.org/lang.html",
+      "https://www.sqlite.org/lang_aggfunc.html",
+      "https://www.sqlite.org/lang_corefunc.html",
+      "https://www.sqlite.org/lang_datefunc.html",
+      "https://www.sqlite.org/lang_expr.html",
+      "https://www.sqlite.org/lang_mathfunc.html",
+      "https://www.sqlite.org/memstat.html",
+      "https://www.sqlite.org/pragma.html",
+      "https://www.sqlite.org/printf.html",
+      "https://www.sqlite.org/rtree.html",
+      "https://www.sqlite.org/series.html",
+      "https://www.sqlite.org/spellfix1.html",
+      "https://www.sqlite.org/stmt.html",
+      "https://www.sqlite.org/swarmvtab.html",
+      "https://www.sqlite.org/syntax.html",
+      "https://www.sqlite.org/unionvtab.html",
+      "https://www.sqlite.org/vtablist.html",
+      "https://www.sqlite.org/windowfunctions.html",
+      "https://www.sqlite.org/zipfile.html"
+    ]
+  }
+}

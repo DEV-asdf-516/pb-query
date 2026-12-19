@@ -18,6 +18,10 @@ describe("createRecordSql and dbxExp types", () => {
       expectTypeOf(records).toEqualTypeOf<JsvmWritableRecord[]>();
       dbxExp(dbx, POSTS, POSTS.title.eq("x"), "a");
       dbxExp(dbx, POSTS, POSTS.title.eq("x"), "_b2");
+      // $dbx may be omitted; options then come second.
+      expectTypeOf(createRecordSql(app).from(POSTS).fetch()).toEqualTypeOf<JsvmWritableRecord[]>();
+      createRecordSql(app, { helpers: {} });
+      createRecordSql(app, dbx, { helpers: {} });
     };
     void check;
   });
@@ -33,6 +37,8 @@ describe("createRecordSql and dbxExp types", () => {
       createRecordSql(app, dbx).from(POSTS).orderBy(neg(POSTS.score).asc());
       // @ts-expect-error SQL-only tables have no Records
       createRecordSql(app, dbx).from(DAILY_TOTALS);
+      // @ts-expect-error options cannot come second and third
+      createRecordSql(app, { helpers: {} }, { helpers: {} });
       // @ts-expect-error a condition on another table
       dbxExp(dbx, POSTS, MEMBERS.level.gt(1), "a");
       // @ts-expect-error the prefix is required

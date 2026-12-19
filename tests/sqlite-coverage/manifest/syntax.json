@@ -1,0 +1,3838 @@
+[
+  {
+    "id": "syntax.aggregate-function-invocation.args",
+    "title": "Aggregate call with expression arguments",
+    "basis": "https://www.sqlite.org/syntax/aggregate-function-invocation.html",
+    "access": "newQuery",
+    "diagram": "aggregate-function-invocation",
+    "topic": "https://www.sqlite.org/lang_aggfunc.html"
+  },
+  {
+    "id": "syntax.aggregate-function-invocation.distinct",
+    "title": "DISTINCT inside an aggregate call",
+    "basis": "https://www.sqlite.org/syntax/aggregate-function-invocation.html",
+    "access": "newQuery",
+    "diagram": "aggregate-function-invocation",
+    "topic": "https://www.sqlite.org/lang_aggfunc.html"
+  },
+  {
+    "id": "syntax.aggregate-function-invocation.star",
+    "title": "Aggregate call with *",
+    "basis": "https://www.sqlite.org/syntax/aggregate-function-invocation.html",
+    "access": "newQuery",
+    "diagram": "aggregate-function-invocation",
+    "topic": "https://www.sqlite.org/lang_aggfunc.html"
+  },
+  {
+    "id": "syntax.aggregate-function-invocation.order-by",
+    "title": "ORDER BY inside an aggregate call",
+    "basis": "https://www.sqlite.org/syntax/aggregate-function-invocation.html",
+    "since": "3.44.0",
+    "access": "newQuery",
+    "diagram": "aggregate-function-invocation",
+    "topic": "https://www.sqlite.org/lang_aggfunc.html"
+  },
+  {
+    "id": "syntax.aggregate-function-invocation.filter",
+    "title": "FILTER clause on an aggregate call",
+    "basis": "https://www.sqlite.org/syntax/aggregate-function-invocation.html",
+    "since": "3.30.0",
+    "access": "newQuery",
+    "diagram": "aggregate-function-invocation",
+    "topic": "https://www.sqlite.org/lang_aggfunc.html"
+  },
+  {
+    "id": "syntax.alter-table-stmt.rename-table",
+    "title": "ALTER TABLE ... RENAME TO",
+    "basis": "https://www.sqlite.org/syntax/alter-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "alter-table-stmt",
+    "topic": "https://www.sqlite.org/lang_altertable.html"
+  },
+  {
+    "id": "syntax.alter-table-stmt.rename-column",
+    "title": "ALTER TABLE ... RENAME [COLUMN] ... TO",
+    "basis": "https://www.sqlite.org/syntax/alter-table-stmt.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "alter-table-stmt",
+    "topic": "https://www.sqlite.org/lang_altertable.html"
+  },
+  {
+    "id": "syntax.alter-table-stmt.add-column",
+    "title": "ALTER TABLE ... ADD [COLUMN] column-def",
+    "basis": "https://www.sqlite.org/syntax/alter-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "alter-table-stmt",
+    "topic": "https://www.sqlite.org/lang_altertable.html"
+  },
+  {
+    "id": "syntax.alter-table-stmt.drop-column",
+    "title": "ALTER TABLE ... DROP [COLUMN]",
+    "basis": "https://www.sqlite.org/syntax/alter-table-stmt.html",
+    "since": "3.35.0",
+    "access": "newQuery",
+    "diagram": "alter-table-stmt",
+    "topic": "https://www.sqlite.org/lang_altertable.html"
+  },
+  {
+    "id": "syntax.alter-table-stmt.add-constraint-check",
+    "title": "ALTER TABLE ... ADD [CONSTRAINT name] CHECK (expr)",
+    "basis": "https://www.sqlite.org/syntax/alter-table-stmt.html",
+    "since": "3.53.0",
+    "access": "newQuery",
+    "diagram": "alter-table-stmt",
+    "topic": "https://www.sqlite.org/lang_altertable.html"
+  },
+  {
+    "id": "syntax.alter-table-stmt.drop-constraint",
+    "title": "ALTER TABLE ... DROP CONSTRAINT name",
+    "basis": "https://www.sqlite.org/syntax/alter-table-stmt.html",
+    "since": "3.53.0",
+    "access": "newQuery",
+    "diagram": "alter-table-stmt",
+    "topic": "https://www.sqlite.org/lang_altertable.html"
+  },
+  {
+    "id": "syntax.alter-table-stmt.alter-column-set-not-null",
+    "title": "ALTER TABLE ... ALTER [COLUMN] ... SET NOT NULL",
+    "basis": "https://www.sqlite.org/syntax/alter-table-stmt.html",
+    "since": "3.53.0",
+    "access": "newQuery",
+    "diagram": "alter-table-stmt",
+    "topic": "https://www.sqlite.org/lang_altertable.html"
+  },
+  {
+    "id": "syntax.alter-table-stmt.alter-column-drop-not-null",
+    "title": "ALTER TABLE ... ALTER [COLUMN] ... DROP NOT NULL",
+    "basis": "https://www.sqlite.org/syntax/alter-table-stmt.html",
+    "since": "3.53.0",
+    "access": "newQuery",
+    "diagram": "alter-table-stmt",
+    "topic": "https://www.sqlite.org/lang_altertable.html"
+  },
+  {
+    "id": "syntax.alter-table-stmt.schema-qualified",
+    "title": "ALTER TABLE schema-name.table-name",
+    "basis": "https://www.sqlite.org/syntax/alter-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "alter-table-stmt",
+    "topic": "https://www.sqlite.org/lang_altertable.html"
+  },
+  {
+    "id": "syntax.analyze-stmt.all",
+    "title": "ANALYZE without arguments",
+    "basis": "https://www.sqlite.org/syntax/analyze-stmt.html",
+    "access": "newQuery",
+    "diagram": "analyze-stmt",
+    "topic": "https://www.sqlite.org/lang_analyze.html"
+  },
+  {
+    "id": "syntax.analyze-stmt.schema",
+    "title": "ANALYZE schema-name",
+    "basis": "https://www.sqlite.org/syntax/analyze-stmt.html",
+    "access": "newQuery",
+    "diagram": "analyze-stmt",
+    "topic": "https://www.sqlite.org/lang_analyze.html"
+  },
+  {
+    "id": "syntax.analyze-stmt.table-or-index",
+    "title": "ANALYZE [schema-name.]table-or-index-name",
+    "basis": "https://www.sqlite.org/syntax/analyze-stmt.html",
+    "access": "newQuery",
+    "diagram": "analyze-stmt",
+    "topic": "https://www.sqlite.org/lang_analyze.html"
+  },
+  {
+    "id": "syntax.attach-stmt.attach",
+    "title": "ATTACH expr AS schema-name",
+    "basis": "https://www.sqlite.org/syntax/attach-stmt.html",
+    "access": "newQuery",
+    "diagram": "attach-stmt",
+    "topic": "https://www.sqlite.org/lang_attach.html"
+  },
+  {
+    "id": "syntax.attach-stmt.database-keyword",
+    "title": "ATTACH DATABASE expr AS schema-name",
+    "basis": "https://www.sqlite.org/syntax/attach-stmt.html",
+    "access": "newQuery",
+    "diagram": "attach-stmt",
+    "topic": "https://www.sqlite.org/lang_attach.html"
+  },
+  {
+    "id": "syntax.begin-stmt.begin",
+    "title": "BEGIN",
+    "basis": "https://www.sqlite.org/syntax/begin-stmt.html",
+    "access": "newQuery",
+    "diagram": "begin-stmt",
+    "topic": "https://www.sqlite.org/lang_transaction.html"
+  },
+  {
+    "id": "syntax.begin-stmt.transaction-keyword",
+    "title": "BEGIN TRANSACTION",
+    "basis": "https://www.sqlite.org/syntax/begin-stmt.html",
+    "access": "newQuery",
+    "diagram": "begin-stmt",
+    "topic": "https://www.sqlite.org/lang_transaction.html"
+  },
+  {
+    "id": "syntax.begin-stmt.deferred",
+    "title": "BEGIN DEFERRED",
+    "basis": "https://www.sqlite.org/syntax/begin-stmt.html",
+    "access": "newQuery",
+    "diagram": "begin-stmt",
+    "topic": "https://www.sqlite.org/lang_transaction.html"
+  },
+  {
+    "id": "syntax.begin-stmt.immediate",
+    "title": "BEGIN IMMEDIATE",
+    "basis": "https://www.sqlite.org/syntax/begin-stmt.html",
+    "access": "newQuery",
+    "diagram": "begin-stmt",
+    "topic": "https://www.sqlite.org/lang_transaction.html"
+  },
+  {
+    "id": "syntax.begin-stmt.exclusive",
+    "title": "BEGIN EXCLUSIVE",
+    "basis": "https://www.sqlite.org/syntax/begin-stmt.html",
+    "access": "newQuery",
+    "diagram": "begin-stmt",
+    "topic": "https://www.sqlite.org/lang_transaction.html"
+  },
+  {
+    "id": "syntax.column-constraint.named",
+    "title": "CONSTRAINT name before a column constraint",
+    "basis": "https://www.sqlite.org/syntax/column-constraint.html",
+    "access": "newQuery",
+    "diagram": "column-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-constraint.primary-key",
+    "title": "Column PRIMARY KEY",
+    "basis": "https://www.sqlite.org/syntax/column-constraint.html",
+    "access": "newQuery",
+    "diagram": "column-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-constraint.primary-key-order",
+    "title": "Column PRIMARY KEY ASC/DESC",
+    "basis": "https://www.sqlite.org/syntax/column-constraint.html",
+    "access": "newQuery",
+    "diagram": "column-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-constraint.primary-key-conflict",
+    "title": "Column PRIMARY KEY with conflict-clause",
+    "basis": "https://www.sqlite.org/syntax/column-constraint.html",
+    "access": "newQuery",
+    "diagram": "column-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-constraint.autoincrement",
+    "title": "INTEGER PRIMARY KEY AUTOINCREMENT",
+    "basis": "https://www.sqlite.org/syntax/column-constraint.html",
+    "access": "newQuery",
+    "diagram": "column-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-constraint.not-null",
+    "title": "NOT NULL [conflict-clause]",
+    "basis": "https://www.sqlite.org/syntax/column-constraint.html",
+    "access": "newQuery",
+    "diagram": "column-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-constraint.null",
+    "title": "NULL column constraint (no-op spelling)",
+    "basis": "https://www.sqlite.org/syntax/column-constraint.html",
+    "access": "newQuery",
+    "diagram": "column-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-constraint.unique",
+    "title": "UNIQUE [conflict-clause]",
+    "basis": "https://www.sqlite.org/syntax/column-constraint.html",
+    "access": "newQuery",
+    "diagram": "column-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-constraint.check",
+    "title": "Column CHECK (expr)",
+    "basis": "https://www.sqlite.org/syntax/column-constraint.html",
+    "access": "newQuery",
+    "diagram": "column-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-constraint.default-literal",
+    "title": "DEFAULT literal-value",
+    "basis": "https://www.sqlite.org/syntax/column-constraint.html",
+    "access": "newQuery",
+    "diagram": "column-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-constraint.default-signed-number",
+    "title": "DEFAULT signed-number",
+    "basis": "https://www.sqlite.org/syntax/column-constraint.html",
+    "access": "newQuery",
+    "diagram": "column-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-constraint.default-expr",
+    "title": "DEFAULT (expr)",
+    "basis": "https://www.sqlite.org/syntax/column-constraint.html",
+    "access": "newQuery",
+    "diagram": "column-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-constraint.collate",
+    "title": "Column COLLATE collation-name",
+    "basis": "https://www.sqlite.org/syntax/column-constraint.html",
+    "access": "newQuery",
+    "diagram": "column-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-constraint.references",
+    "title": "Column foreign-key-clause",
+    "basis": "https://www.sqlite.org/syntax/column-constraint.html",
+    "access": "newQuery",
+    "diagram": "column-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-constraint.generated-virtual",
+    "title": "GENERATED ALWAYS AS (expr) [VIRTUAL]",
+    "basis": "https://www.sqlite.org/syntax/column-constraint.html",
+    "since": "3.31.0",
+    "access": "newQuery",
+    "diagram": "column-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-constraint.generated-stored",
+    "title": "GENERATED ALWAYS AS (expr) STORED",
+    "basis": "https://www.sqlite.org/syntax/column-constraint.html",
+    "since": "3.31.0",
+    "access": "newQuery",
+    "diagram": "column-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-def.name-only",
+    "title": "Column definition without a type",
+    "basis": "https://www.sqlite.org/syntax/column-def.html",
+    "access": "newQuery",
+    "diagram": "column-def",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-def.typed",
+    "title": "Column definition with type-name",
+    "basis": "https://www.sqlite.org/syntax/column-def.html",
+    "access": "newQuery",
+    "diagram": "column-def",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-def.constraints",
+    "title": "Column definition with several column constraints",
+    "basis": "https://www.sqlite.org/syntax/column-def.html",
+    "access": "newQuery",
+    "diagram": "column-def",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.column-name-list.row-assignment",
+    "title": "(column-name, ...) on the left of an UPDATE assignment",
+    "basis": "https://www.sqlite.org/syntax/column-name-list.html",
+    "since": "3.15.0",
+    "access": "newQuery",
+    "diagram": "column-name-list",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.comment-syntax.line",
+    "title": "-- line comment",
+    "basis": "https://www.sqlite.org/syntax/comment-syntax.html",
+    "access": "newQuery",
+    "diagram": "comment-syntax",
+    "topic": "https://www.sqlite.org/lang_comment.html"
+  },
+  {
+    "id": "syntax.comment-syntax.block",
+    "title": "/* block */ comment",
+    "basis": "https://www.sqlite.org/syntax/comment-syntax.html",
+    "access": "newQuery",
+    "diagram": "comment-syntax",
+    "topic": "https://www.sqlite.org/lang_comment.html"
+  },
+  {
+    "id": "syntax.commit-stmt.commit",
+    "title": "COMMIT",
+    "basis": "https://www.sqlite.org/syntax/commit-stmt.html",
+    "access": "newQuery",
+    "diagram": "commit-stmt",
+    "topic": "https://www.sqlite.org/lang_transaction.html"
+  },
+  {
+    "id": "syntax.commit-stmt.end",
+    "title": "END",
+    "basis": "https://www.sqlite.org/syntax/commit-stmt.html",
+    "access": "newQuery",
+    "diagram": "commit-stmt",
+    "topic": "https://www.sqlite.org/lang_transaction.html"
+  },
+  {
+    "id": "syntax.commit-stmt.transaction-keyword",
+    "title": "COMMIT TRANSACTION",
+    "basis": "https://www.sqlite.org/syntax/commit-stmt.html",
+    "access": "newQuery",
+    "diagram": "commit-stmt",
+    "topic": "https://www.sqlite.org/lang_transaction.html"
+  },
+  {
+    "id": "syntax.common-table-expression.basic",
+    "title": "table-name AS (select-stmt)",
+    "basis": "https://www.sqlite.org/syntax/common-table-expression.html",
+    "since": "3.8.3",
+    "access": "newQuery",
+    "diagram": "common-table-expression",
+    "topic": "https://www.sqlite.org/lang_with.html"
+  },
+  {
+    "id": "syntax.common-table-expression.column-list",
+    "title": "table-name (column-name, ...) AS (select-stmt)",
+    "basis": "https://www.sqlite.org/syntax/common-table-expression.html",
+    "since": "3.8.3",
+    "access": "newQuery",
+    "diagram": "common-table-expression",
+    "topic": "https://www.sqlite.org/lang_with.html"
+  },
+  {
+    "id": "syntax.common-table-expression.materialized",
+    "title": "AS MATERIALIZED (select-stmt)",
+    "basis": "https://www.sqlite.org/syntax/common-table-expression.html",
+    "since": "3.35.0",
+    "access": "newQuery",
+    "diagram": "common-table-expression",
+    "topic": "https://www.sqlite.org/lang_with.html"
+  },
+  {
+    "id": "syntax.common-table-expression.not-materialized",
+    "title": "AS NOT MATERIALIZED (select-stmt)",
+    "basis": "https://www.sqlite.org/syntax/common-table-expression.html",
+    "since": "3.35.0",
+    "access": "newQuery",
+    "diagram": "common-table-expression",
+    "topic": "https://www.sqlite.org/lang_with.html"
+  },
+  {
+    "id": "syntax.common-table-expression.multiple",
+    "title": "Several comma-separated CTEs",
+    "basis": "https://www.sqlite.org/syntax/common-table-expression.html",
+    "since": "3.8.3",
+    "access": "newQuery",
+    "diagram": "common-table-expression",
+    "topic": "https://www.sqlite.org/lang_with.html"
+  },
+  {
+    "id": "syntax.compound-operator.union",
+    "title": "UNION",
+    "basis": "https://www.sqlite.org/syntax/compound-operator.html",
+    "access": "newQuery",
+    "diagram": "compound-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.compound-operator.union-all",
+    "title": "UNION ALL",
+    "basis": "https://www.sqlite.org/syntax/compound-operator.html",
+    "access": "newQuery",
+    "diagram": "compound-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.compound-operator.intersect",
+    "title": "INTERSECT",
+    "basis": "https://www.sqlite.org/syntax/compound-operator.html",
+    "access": "newQuery",
+    "diagram": "compound-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.compound-operator.except",
+    "title": "EXCEPT",
+    "basis": "https://www.sqlite.org/syntax/compound-operator.html",
+    "access": "newQuery",
+    "diagram": "compound-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.compound-select-stmt.with",
+    "title": "WITH before a compound SELECT",
+    "basis": "https://www.sqlite.org/syntax/compound-select-stmt.html",
+    "access": "newQuery",
+    "diagram": "compound-select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.compound-select-stmt.order-by",
+    "title": "Final ORDER BY of a compound SELECT",
+    "basis": "https://www.sqlite.org/syntax/compound-select-stmt.html",
+    "access": "newQuery",
+    "diagram": "compound-select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.compound-select-stmt.limit",
+    "title": "Final LIMIT of a compound SELECT",
+    "basis": "https://www.sqlite.org/syntax/compound-select-stmt.html",
+    "access": "newQuery",
+    "diagram": "compound-select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.compound-select-stmt.limit-offset",
+    "title": "Final LIMIT ... OFFSET ... of a compound SELECT",
+    "basis": "https://www.sqlite.org/syntax/compound-select-stmt.html",
+    "access": "newQuery",
+    "diagram": "compound-select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.compound-select-stmt.limit-comma",
+    "title": "Final LIMIT offset, count of a compound SELECT",
+    "basis": "https://www.sqlite.org/syntax/compound-select-stmt.html",
+    "access": "newQuery",
+    "diagram": "compound-select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.compound-select-stmt.branch-limit",
+    "title": "LIMIT inside a parenthesized compound branch (subquery)",
+    "basis": "https://www.sqlite.org/syntax/compound-select-stmt.html",
+    "access": "newQuery",
+    "diagram": "compound-select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.compound-select-stmt.values-branch",
+    "title": "VALUES as a compound branch",
+    "basis": "https://www.sqlite.org/syntax/compound-select-stmt.html",
+    "access": "newQuery",
+    "diagram": "compound-select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.conflict-clause.rollback",
+    "title": "ON CONFLICT ROLLBACK in a constraint",
+    "basis": "https://www.sqlite.org/syntax/conflict-clause.html",
+    "access": "newQuery",
+    "diagram": "conflict-clause",
+    "topic": "https://www.sqlite.org/lang_conflict.html"
+  },
+  {
+    "id": "syntax.conflict-clause.abort",
+    "title": "ON CONFLICT ABORT in a constraint",
+    "basis": "https://www.sqlite.org/syntax/conflict-clause.html",
+    "access": "newQuery",
+    "diagram": "conflict-clause",
+    "topic": "https://www.sqlite.org/lang_conflict.html"
+  },
+  {
+    "id": "syntax.conflict-clause.fail",
+    "title": "ON CONFLICT FAIL in a constraint",
+    "basis": "https://www.sqlite.org/syntax/conflict-clause.html",
+    "access": "newQuery",
+    "diagram": "conflict-clause",
+    "topic": "https://www.sqlite.org/lang_conflict.html"
+  },
+  {
+    "id": "syntax.conflict-clause.ignore",
+    "title": "ON CONFLICT IGNORE in a constraint",
+    "basis": "https://www.sqlite.org/syntax/conflict-clause.html",
+    "access": "newQuery",
+    "diagram": "conflict-clause",
+    "topic": "https://www.sqlite.org/lang_conflict.html"
+  },
+  {
+    "id": "syntax.conflict-clause.replace",
+    "title": "ON CONFLICT REPLACE in a constraint",
+    "basis": "https://www.sqlite.org/syntax/conflict-clause.html",
+    "access": "newQuery",
+    "diagram": "conflict-clause",
+    "topic": "https://www.sqlite.org/lang_conflict.html"
+  },
+  {
+    "id": "syntax.create-index-stmt.index",
+    "title": "CREATE INDEX",
+    "basis": "https://www.sqlite.org/syntax/create-index-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-index-stmt",
+    "topic": "https://www.sqlite.org/lang_createindex.html"
+  },
+  {
+    "id": "syntax.create-index-stmt.unique",
+    "title": "CREATE UNIQUE INDEX",
+    "basis": "https://www.sqlite.org/syntax/create-index-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-index-stmt",
+    "topic": "https://www.sqlite.org/lang_createindex.html"
+  },
+  {
+    "id": "syntax.create-index-stmt.if-not-exists",
+    "title": "CREATE INDEX IF NOT EXISTS",
+    "basis": "https://www.sqlite.org/syntax/create-index-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-index-stmt",
+    "topic": "https://www.sqlite.org/lang_createindex.html"
+  },
+  {
+    "id": "syntax.create-index-stmt.schema-qualified",
+    "title": "CREATE INDEX schema-name.index-name",
+    "basis": "https://www.sqlite.org/syntax/create-index-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-index-stmt",
+    "topic": "https://www.sqlite.org/lang_createindex.html"
+  },
+  {
+    "id": "syntax.create-index-stmt.multi-column",
+    "title": "Index on several indexed columns",
+    "basis": "https://www.sqlite.org/syntax/create-index-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-index-stmt",
+    "topic": "https://www.sqlite.org/lang_createindex.html"
+  },
+  {
+    "id": "syntax.create-index-stmt.expression",
+    "title": "Index on an expression",
+    "basis": "https://www.sqlite.org/syntax/create-index-stmt.html",
+    "since": "3.9.0",
+    "access": "newQuery",
+    "diagram": "create-index-stmt",
+    "topic": "https://www.sqlite.org/lang_createindex.html"
+  },
+  {
+    "id": "syntax.create-index-stmt.partial",
+    "title": "Partial index (WHERE expr)",
+    "basis": "https://www.sqlite.org/syntax/create-index-stmt.html",
+    "since": "3.8.0",
+    "access": "newQuery",
+    "diagram": "create-index-stmt",
+    "topic": "https://www.sqlite.org/lang_createindex.html"
+  },
+  {
+    "id": "syntax.create-table-stmt.table",
+    "title": "CREATE TABLE with column definitions",
+    "basis": "https://www.sqlite.org/syntax/create-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-table-stmt",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.create-table-stmt.temp",
+    "title": "CREATE TEMP TABLE",
+    "basis": "https://www.sqlite.org/syntax/create-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-table-stmt",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.create-table-stmt.temporary",
+    "title": "CREATE TEMPORARY TABLE",
+    "basis": "https://www.sqlite.org/syntax/create-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-table-stmt",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.create-table-stmt.if-not-exists",
+    "title": "CREATE TABLE IF NOT EXISTS",
+    "basis": "https://www.sqlite.org/syntax/create-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-table-stmt",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.create-table-stmt.schema-qualified",
+    "title": "CREATE TABLE schema-name.table-name",
+    "basis": "https://www.sqlite.org/syntax/create-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-table-stmt",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.create-table-stmt.table-constraints",
+    "title": "CREATE TABLE with table constraints",
+    "basis": "https://www.sqlite.org/syntax/create-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-table-stmt",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.create-table-stmt.table-options",
+    "title": "CREATE TABLE with table-options",
+    "basis": "https://www.sqlite.org/syntax/create-table-stmt.html",
+    "since": "3.37.0",
+    "access": "newQuery",
+    "diagram": "create-table-stmt",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.create-table-stmt.as-select",
+    "title": "CREATE TABLE ... AS select-stmt",
+    "basis": "https://www.sqlite.org/syntax/create-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-table-stmt",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.trigger",
+    "title": "CREATE TRIGGER",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.temp",
+    "title": "CREATE TEMP TRIGGER",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.temporary",
+    "title": "CREATE TEMPORARY TRIGGER",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.if-not-exists",
+    "title": "CREATE TRIGGER IF NOT EXISTS",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.schema-qualified",
+    "title": "CREATE TRIGGER schema-name.trigger-name",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.before",
+    "title": "BEFORE trigger",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.after",
+    "title": "AFTER trigger",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.instead-of",
+    "title": "INSTEAD OF trigger on a view",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.delete",
+    "title": "DELETE event",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.insert",
+    "title": "INSERT event",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.update",
+    "title": "UPDATE event",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.update-of",
+    "title": "UPDATE OF column-name event",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.for-each-row",
+    "title": "FOR EACH ROW",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.when",
+    "title": "WHEN expr",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.body-update",
+    "title": "UPDATE statement in a trigger body",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.body-insert",
+    "title": "INSERT statement in a trigger body",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.body-delete",
+    "title": "DELETE statement in a trigger body",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.body-select",
+    "title": "SELECT statement in a trigger body",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-trigger-stmt.new-old",
+    "title": "NEW and OLD references",
+    "basis": "https://www.sqlite.org/syntax/create-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html"
+  },
+  {
+    "id": "syntax.create-view-stmt.view",
+    "title": "CREATE VIEW",
+    "basis": "https://www.sqlite.org/syntax/create-view-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-view-stmt",
+    "topic": "https://www.sqlite.org/lang_createview.html"
+  },
+  {
+    "id": "syntax.create-view-stmt.temp",
+    "title": "CREATE TEMP VIEW",
+    "basis": "https://www.sqlite.org/syntax/create-view-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-view-stmt",
+    "topic": "https://www.sqlite.org/lang_createview.html"
+  },
+  {
+    "id": "syntax.create-view-stmt.temporary",
+    "title": "CREATE TEMPORARY VIEW",
+    "basis": "https://www.sqlite.org/syntax/create-view-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-view-stmt",
+    "topic": "https://www.sqlite.org/lang_createview.html"
+  },
+  {
+    "id": "syntax.create-view-stmt.if-not-exists",
+    "title": "CREATE VIEW IF NOT EXISTS",
+    "basis": "https://www.sqlite.org/syntax/create-view-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-view-stmt",
+    "topic": "https://www.sqlite.org/lang_createview.html"
+  },
+  {
+    "id": "syntax.create-view-stmt.schema-qualified",
+    "title": "CREATE VIEW schema-name.view-name",
+    "basis": "https://www.sqlite.org/syntax/create-view-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-view-stmt",
+    "topic": "https://www.sqlite.org/lang_createview.html"
+  },
+  {
+    "id": "syntax.create-view-stmt.column-list",
+    "title": "CREATE VIEW name (column-name, ...)",
+    "basis": "https://www.sqlite.org/syntax/create-view-stmt.html",
+    "since": "3.9.0",
+    "access": "newQuery",
+    "diagram": "create-view-stmt",
+    "topic": "https://www.sqlite.org/lang_createview.html"
+  },
+  {
+    "id": "syntax.create-virtual-table-stmt.virtual-table",
+    "title": "CREATE VIRTUAL TABLE ... USING module",
+    "basis": "https://www.sqlite.org/syntax/create-virtual-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-virtual-table-stmt",
+    "topic": "https://www.sqlite.org/lang_createvtab.html"
+  },
+  {
+    "id": "syntax.create-virtual-table-stmt.if-not-exists",
+    "title": "CREATE VIRTUAL TABLE IF NOT EXISTS",
+    "basis": "https://www.sqlite.org/syntax/create-virtual-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-virtual-table-stmt",
+    "topic": "https://www.sqlite.org/lang_createvtab.html"
+  },
+  {
+    "id": "syntax.create-virtual-table-stmt.schema-qualified",
+    "title": "CREATE VIRTUAL TABLE schema-name.table-name",
+    "basis": "https://www.sqlite.org/syntax/create-virtual-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-virtual-table-stmt",
+    "topic": "https://www.sqlite.org/lang_createvtab.html"
+  },
+  {
+    "id": "syntax.create-virtual-table-stmt.module-arguments",
+    "title": "USING module (module-argument, ...)",
+    "basis": "https://www.sqlite.org/syntax/create-virtual-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-virtual-table-stmt",
+    "topic": "https://www.sqlite.org/lang_createvtab.html"
+  },
+  {
+    "id": "syntax.create-virtual-table-stmt.no-arguments",
+    "title": "USING module without an argument list",
+    "basis": "https://www.sqlite.org/syntax/create-virtual-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "create-virtual-table-stmt",
+    "topic": "https://www.sqlite.org/lang_createvtab.html"
+  },
+  {
+    "id": "syntax.cte-table-name.name",
+    "title": "cte-table-name without column list",
+    "basis": "https://www.sqlite.org/syntax/cte-table-name.html",
+    "access": "newQuery",
+    "diagram": "cte-table-name",
+    "topic": "https://www.sqlite.org/lang_with.html"
+  },
+  {
+    "id": "syntax.cte-table-name.column-list",
+    "title": "cte-table-name (column-name, ...)",
+    "basis": "https://www.sqlite.org/syntax/cte-table-name.html",
+    "access": "newQuery",
+    "diagram": "cte-table-name",
+    "topic": "https://www.sqlite.org/lang_with.html"
+  },
+  {
+    "id": "syntax.delete-stmt.delete",
+    "title": "DELETE FROM without WHERE",
+    "basis": "https://www.sqlite.org/syntax/delete-stmt.html",
+    "access": "newQuery",
+    "diagram": "delete-stmt",
+    "topic": "https://www.sqlite.org/lang_delete.html"
+  },
+  {
+    "id": "syntax.delete-stmt.where",
+    "title": "DELETE FROM ... WHERE",
+    "basis": "https://www.sqlite.org/syntax/delete-stmt.html",
+    "access": "newQuery",
+    "diagram": "delete-stmt",
+    "topic": "https://www.sqlite.org/lang_delete.html"
+  },
+  {
+    "id": "syntax.delete-stmt.with",
+    "title": "WITH before DELETE",
+    "basis": "https://www.sqlite.org/syntax/delete-stmt.html",
+    "since": "3.8.3",
+    "access": "newQuery",
+    "diagram": "delete-stmt",
+    "topic": "https://www.sqlite.org/lang_delete.html"
+  },
+  {
+    "id": "syntax.delete-stmt.recursive",
+    "title": "WITH RECURSIVE before DELETE",
+    "basis": "https://www.sqlite.org/syntax/delete-stmt.html",
+    "access": "newQuery",
+    "diagram": "delete-stmt",
+    "topic": "https://www.sqlite.org/lang_delete.html"
+  },
+  {
+    "id": "syntax.delete-stmt.returning",
+    "title": "DELETE ... RETURNING",
+    "basis": "https://www.sqlite.org/syntax/delete-stmt.html",
+    "since": "3.35.0",
+    "access": "newQuery",
+    "diagram": "delete-stmt",
+    "topic": "https://www.sqlite.org/lang_delete.html"
+  },
+  {
+    "id": "syntax.delete-stmt.qualified-name",
+    "title": "DELETE FROM qualified-table-name (schema, alias, index hint)",
+    "basis": "https://www.sqlite.org/syntax/delete-stmt.html",
+    "access": "newQuery",
+    "diagram": "delete-stmt",
+    "topic": "https://www.sqlite.org/lang_delete.html"
+  },
+  {
+    "id": "syntax.delete-stmt-limited.order-by-limit",
+    "title": "DELETE ... ORDER BY ... LIMIT",
+    "basis": "https://www.sqlite.org/syntax/delete-stmt-limited.html",
+    "compileOption": "ENABLE_UPDATE_DELETE_LIMIT",
+    "access": "newQuery",
+    "diagram": "delete-stmt-limited",
+    "topic": "https://www.sqlite.org/lang_delete.html#optional_limit_and_order_by_clauses"
+  },
+  {
+    "id": "syntax.delete-stmt-limited.limit",
+    "title": "DELETE ... LIMIT",
+    "basis": "https://www.sqlite.org/syntax/delete-stmt-limited.html",
+    "compileOption": "ENABLE_UPDATE_DELETE_LIMIT",
+    "access": "newQuery",
+    "diagram": "delete-stmt-limited",
+    "topic": "https://www.sqlite.org/lang_delete.html#optional_limit_and_order_by_clauses"
+  },
+  {
+    "id": "syntax.delete-stmt-limited.limit-offset",
+    "title": "DELETE ... LIMIT ... OFFSET",
+    "basis": "https://www.sqlite.org/syntax/delete-stmt-limited.html",
+    "compileOption": "ENABLE_UPDATE_DELETE_LIMIT",
+    "access": "newQuery",
+    "diagram": "delete-stmt-limited",
+    "topic": "https://www.sqlite.org/lang_delete.html#optional_limit_and_order_by_clauses"
+  },
+  {
+    "id": "syntax.detach-stmt.detach",
+    "title": "DETACH schema-name",
+    "basis": "https://www.sqlite.org/syntax/detach-stmt.html",
+    "access": "newQuery",
+    "diagram": "detach-stmt",
+    "topic": "https://www.sqlite.org/lang_detach.html"
+  },
+  {
+    "id": "syntax.detach-stmt.database-keyword",
+    "title": "DETACH DATABASE schema-name",
+    "basis": "https://www.sqlite.org/syntax/detach-stmt.html",
+    "access": "newQuery",
+    "diagram": "detach-stmt",
+    "topic": "https://www.sqlite.org/lang_detach.html"
+  },
+  {
+    "id": "syntax.drop-index-stmt.drop",
+    "title": "DROP INDEX",
+    "basis": "https://www.sqlite.org/syntax/drop-index-stmt.html",
+    "access": "newQuery",
+    "diagram": "drop-index-stmt",
+    "topic": "https://www.sqlite.org/lang_dropindex.html"
+  },
+  {
+    "id": "syntax.drop-index-stmt.if-exists",
+    "title": "DROP INDEX IF EXISTS",
+    "basis": "https://www.sqlite.org/syntax/drop-index-stmt.html",
+    "access": "newQuery",
+    "diagram": "drop-index-stmt",
+    "topic": "https://www.sqlite.org/lang_dropindex.html"
+  },
+  {
+    "id": "syntax.drop-index-stmt.schema-qualified",
+    "title": "DROP INDEX schema-name.name",
+    "basis": "https://www.sqlite.org/syntax/drop-index-stmt.html",
+    "access": "newQuery",
+    "diagram": "drop-index-stmt",
+    "topic": "https://www.sqlite.org/lang_dropindex.html"
+  },
+  {
+    "id": "syntax.drop-table-stmt.drop",
+    "title": "DROP TABLE",
+    "basis": "https://www.sqlite.org/syntax/drop-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "drop-table-stmt",
+    "topic": "https://www.sqlite.org/lang_droptable.html"
+  },
+  {
+    "id": "syntax.drop-table-stmt.if-exists",
+    "title": "DROP TABLE IF EXISTS",
+    "basis": "https://www.sqlite.org/syntax/drop-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "drop-table-stmt",
+    "topic": "https://www.sqlite.org/lang_droptable.html"
+  },
+  {
+    "id": "syntax.drop-table-stmt.schema-qualified",
+    "title": "DROP TABLE schema-name.name",
+    "basis": "https://www.sqlite.org/syntax/drop-table-stmt.html",
+    "access": "newQuery",
+    "diagram": "drop-table-stmt",
+    "topic": "https://www.sqlite.org/lang_droptable.html"
+  },
+  {
+    "id": "syntax.drop-trigger-stmt.drop",
+    "title": "DROP TRIGGER",
+    "basis": "https://www.sqlite.org/syntax/drop-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "drop-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_droptrigger.html"
+  },
+  {
+    "id": "syntax.drop-trigger-stmt.if-exists",
+    "title": "DROP TRIGGER IF EXISTS",
+    "basis": "https://www.sqlite.org/syntax/drop-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "drop-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_droptrigger.html"
+  },
+  {
+    "id": "syntax.drop-trigger-stmt.schema-qualified",
+    "title": "DROP TRIGGER schema-name.name",
+    "basis": "https://www.sqlite.org/syntax/drop-trigger-stmt.html",
+    "access": "newQuery",
+    "diagram": "drop-trigger-stmt",
+    "topic": "https://www.sqlite.org/lang_droptrigger.html"
+  },
+  {
+    "id": "syntax.drop-view-stmt.drop",
+    "title": "DROP VIEW",
+    "basis": "https://www.sqlite.org/syntax/drop-view-stmt.html",
+    "access": "newQuery",
+    "diagram": "drop-view-stmt",
+    "topic": "https://www.sqlite.org/lang_dropview.html"
+  },
+  {
+    "id": "syntax.drop-view-stmt.if-exists",
+    "title": "DROP VIEW IF EXISTS",
+    "basis": "https://www.sqlite.org/syntax/drop-view-stmt.html",
+    "access": "newQuery",
+    "diagram": "drop-view-stmt",
+    "topic": "https://www.sqlite.org/lang_dropview.html"
+  },
+  {
+    "id": "syntax.drop-view-stmt.schema-qualified",
+    "title": "DROP VIEW schema-name.name",
+    "basis": "https://www.sqlite.org/syntax/drop-view-stmt.html",
+    "access": "newQuery",
+    "diagram": "drop-view-stmt",
+    "topic": "https://www.sqlite.org/lang_dropview.html"
+  },
+  {
+    "id": "syntax.expr.literal",
+    "title": "literal-value as an expression",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.bind-parameter-question",
+    "title": "? bind parameter (dbx {:name} placeholder)",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.bind-parameter-numbered",
+    "title": "?NNN bind parameter",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.bind-parameter-colon",
+    "title": ":AAAA bind parameter",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.bind-parameter-at",
+    "title": "@AAAA bind parameter",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.bind-parameter-dollar",
+    "title": "$AAAA bind parameter",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.column",
+    "title": "column-name",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.table-column",
+    "title": "table-name.column-name",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.schema-table-column",
+    "title": "schema-name.table-name.column-name",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.unary-minus",
+    "title": "Unary - operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.unary-plus",
+    "title": "Unary + operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.bitwise-not",
+    "title": "Unary ~ operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.not",
+    "title": "Unary NOT operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.concat",
+    "title": "|| operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.json-extract-arrow",
+    "title": "-> operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.json-extract-arrow2",
+    "title": "->> operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "since": "3.38.0",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.multiply",
+    "title": "* operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.divide",
+    "title": "/ operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.modulo",
+    "title": "% operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.add",
+    "title": "+ operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.subtract",
+    "title": "- operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.bit-and",
+    "title": "& operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.bit-or",
+    "title": "| operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.shift-left",
+    "title": "<< operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.shift-right",
+    "title": ">> operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.less",
+    "title": "< operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.less-equal",
+    "title": "<= operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.greater",
+    "title": "> operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.greater-equal",
+    "title": ">= operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.equal",
+    "title": "= operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.equal-double",
+    "title": "== operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.not-equal",
+    "title": "!= operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.not-equal-ansi",
+    "title": "<> operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.is",
+    "title": "IS operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.is-not",
+    "title": "IS NOT operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.is-distinct-from",
+    "title": "IS DISTINCT FROM operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "since": "3.39.0",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.is-not-distinct-from",
+    "title": "IS NOT DISTINCT FROM operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "since": "3.39.0",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.and",
+    "title": "AND operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.or",
+    "title": "OR operator",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.function-call",
+    "title": "function-name (function-arguments)",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.function-filter",
+    "title": "Function call with filter-clause",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "since": "3.30.0",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.function-over",
+    "title": "Function call with over-clause",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.parenthesized",
+    "title": "(expr)",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.row-value",
+    "title": "(expr, expr, ...) row value",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "since": "3.15.0",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.cast",
+    "title": "CAST (expr AS type-name)",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.collate",
+    "title": "expr COLLATE collation-name",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "recordQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.like",
+    "title": "LIKE",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.not-like",
+    "title": "NOT LIKE",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.like-escape",
+    "title": "LIKE ... ESCAPE",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.glob",
+    "title": "GLOB",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "recordQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.not-glob",
+    "title": "NOT GLOB",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.regexp",
+    "title": "REGEXP",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html",
+    "name": "regexp",
+    "narg": 2
+  },
+  {
+    "id": "syntax.expr.not-regexp",
+    "title": "NOT REGEXP",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html",
+    "name": "regexp",
+    "narg": 2
+  },
+  {
+    "id": "syntax.expr.match",
+    "title": "MATCH",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "recordQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.not-match",
+    "title": "NOT MATCH",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.isnull",
+    "title": "ISNULL postfix",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.notnull",
+    "title": "NOTNULL postfix",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.not-null",
+    "title": "NOT NULL postfix",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.between",
+    "title": "BETWEEN ... AND ...",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "dbx",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.not-between",
+    "title": "NOT BETWEEN ... AND ...",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.in-list",
+    "title": "IN (expr, ...)",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "dbx",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.in-empty",
+    "title": "IN () empty list",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.not-in-list",
+    "title": "NOT IN (expr, ...)",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.in-select",
+    "title": "IN (select-stmt)",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.not-in-select",
+    "title": "NOT IN (select-stmt)",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.in-table",
+    "title": "IN [schema-name.]table-name",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.in-table-function",
+    "title": "IN table-function(args)",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.exists",
+    "title": "EXISTS (select-stmt)",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.not-exists",
+    "title": "NOT EXISTS (select-stmt)",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.scalar-subquery",
+    "title": "(select-stmt) scalar subquery",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.case-simple",
+    "title": "CASE expr WHEN ... THEN ... END",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.case-searched",
+    "title": "CASE WHEN ... THEN ... END",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.case-else",
+    "title": "CASE ... ELSE ... END",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "newQuery",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.expr.raise",
+    "title": "raise-function inside a trigger",
+    "basis": "https://www.sqlite.org/syntax/expr.html",
+    "access": "trigger",
+    "diagram": "expr",
+    "topic": "https://www.sqlite.org/lang_expr.html"
+  },
+  {
+    "id": "syntax.factored-select-stmt.compound",
+    "title": "select-core compound-operator select-core",
+    "basis": "https://www.sqlite.org/syntax/factored-select-stmt.html",
+    "access": "newQuery",
+    "diagram": "factored-select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.factored-select-stmt.with-recursive",
+    "title": "WITH RECURSIVE before a factored SELECT",
+    "basis": "https://www.sqlite.org/syntax/factored-select-stmt.html",
+    "access": "newQuery",
+    "diagram": "factored-select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.filter-clause.filter",
+    "title": "FILTER (WHERE expr)",
+    "basis": "https://www.sqlite.org/syntax/filter-clause.html",
+    "since": "3.30.0",
+    "access": "newQuery",
+    "diagram": "filter-clause",
+    "topic": "https://www.sqlite.org/windowfunctions.html#the_filter_clause"
+  },
+  {
+    "id": "syntax.filter-clause.window-filter",
+    "title": "FILTER (WHERE expr) on a window function call",
+    "basis": "https://www.sqlite.org/syntax/filter-clause.html",
+    "since": "3.30.0",
+    "access": "newQuery",
+    "diagram": "filter-clause",
+    "topic": "https://www.sqlite.org/windowfunctions.html#the_filter_clause"
+  },
+  {
+    "id": "syntax.foreign-key-clause.references",
+    "title": "REFERENCES foreign-table",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.foreign-key-clause.references-columns",
+    "title": "REFERENCES foreign-table (column-name, ...)",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.foreign-key-clause.on-delete-set-null",
+    "title": "ON DELETE SET NULL",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.foreign-key-clause.on-delete-set-default",
+    "title": "ON DELETE SET DEFAULT",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.foreign-key-clause.on-delete-cascade",
+    "title": "ON DELETE CASCADE",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.foreign-key-clause.on-delete-restrict",
+    "title": "ON DELETE RESTRICT",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.foreign-key-clause.on-delete-no-action",
+    "title": "ON DELETE NO ACTION",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.foreign-key-clause.on-update-set-null",
+    "title": "ON UPDATE SET NULL",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.foreign-key-clause.on-update-set-default",
+    "title": "ON UPDATE SET DEFAULT",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.foreign-key-clause.on-update-cascade",
+    "title": "ON UPDATE CASCADE",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.foreign-key-clause.on-update-restrict",
+    "title": "ON UPDATE RESTRICT",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.foreign-key-clause.on-update-no-action",
+    "title": "ON UPDATE NO ACTION",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.foreign-key-clause.match",
+    "title": "MATCH name",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.foreign-key-clause.deferrable",
+    "title": "DEFERRABLE",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.foreign-key-clause.deferrable-initially-deferred",
+    "title": "DEFERRABLE INITIALLY DEFERRED",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.foreign-key-clause.deferrable-initially-immediate",
+    "title": "DEFERRABLE INITIALLY IMMEDIATE",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.foreign-key-clause.not-deferrable",
+    "title": "NOT DEFERRABLE",
+    "basis": "https://www.sqlite.org/syntax/foreign-key-clause.html",
+    "access": "newQuery",
+    "diagram": "foreign-key-clause",
+    "topic": "https://www.sqlite.org/foreignkeys.html"
+  },
+  {
+    "id": "syntax.frame-spec.rows",
+    "title": "ROWS frame",
+    "basis": "https://www.sqlite.org/syntax/frame-spec.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "frame-spec",
+    "topic": "https://www.sqlite.org/windowfunctions.html#frame_specifications"
+  },
+  {
+    "id": "syntax.frame-spec.range",
+    "title": "RANGE frame",
+    "basis": "https://www.sqlite.org/syntax/frame-spec.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "frame-spec",
+    "topic": "https://www.sqlite.org/windowfunctions.html#frame_specifications"
+  },
+  {
+    "id": "syntax.frame-spec.groups",
+    "title": "GROUPS frame",
+    "basis": "https://www.sqlite.org/syntax/frame-spec.html",
+    "since": "3.28.0",
+    "access": "newQuery",
+    "diagram": "frame-spec",
+    "topic": "https://www.sqlite.org/windowfunctions.html#frame_specifications"
+  },
+  {
+    "id": "syntax.frame-spec.between",
+    "title": "BETWEEN ... AND ... frame bounds",
+    "basis": "https://www.sqlite.org/syntax/frame-spec.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "frame-spec",
+    "topic": "https://www.sqlite.org/windowfunctions.html#frame_specifications"
+  },
+  {
+    "id": "syntax.frame-spec.unbounded-preceding",
+    "title": "UNBOUNDED PRECEDING bound",
+    "basis": "https://www.sqlite.org/syntax/frame-spec.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "frame-spec",
+    "topic": "https://www.sqlite.org/windowfunctions.html#frame_specifications"
+  },
+  {
+    "id": "syntax.frame-spec.expr-preceding",
+    "title": "expr PRECEDING bound",
+    "basis": "https://www.sqlite.org/syntax/frame-spec.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "frame-spec",
+    "topic": "https://www.sqlite.org/windowfunctions.html#frame_specifications"
+  },
+  {
+    "id": "syntax.frame-spec.current-row",
+    "title": "CURRENT ROW bound",
+    "basis": "https://www.sqlite.org/syntax/frame-spec.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "frame-spec",
+    "topic": "https://www.sqlite.org/windowfunctions.html#frame_specifications"
+  },
+  {
+    "id": "syntax.frame-spec.expr-following",
+    "title": "expr FOLLOWING bound",
+    "basis": "https://www.sqlite.org/syntax/frame-spec.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "frame-spec",
+    "topic": "https://www.sqlite.org/windowfunctions.html#frame_specifications"
+  },
+  {
+    "id": "syntax.frame-spec.unbounded-following",
+    "title": "UNBOUNDED FOLLOWING bound",
+    "basis": "https://www.sqlite.org/syntax/frame-spec.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "frame-spec",
+    "topic": "https://www.sqlite.org/windowfunctions.html#frame_specifications"
+  },
+  {
+    "id": "syntax.frame-spec.range-offset",
+    "title": "RANGE with numeric offset bounds",
+    "basis": "https://www.sqlite.org/syntax/frame-spec.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "frame-spec",
+    "topic": "https://www.sqlite.org/windowfunctions.html#frame_specifications"
+  },
+  {
+    "id": "syntax.frame-spec.exclude-no-others",
+    "title": "EXCLUDE NO OTHERS",
+    "basis": "https://www.sqlite.org/syntax/frame-spec.html",
+    "since": "3.28.0",
+    "access": "newQuery",
+    "diagram": "frame-spec",
+    "topic": "https://www.sqlite.org/windowfunctions.html#frame_specifications"
+  },
+  {
+    "id": "syntax.frame-spec.exclude-current-row",
+    "title": "EXCLUDE CURRENT ROW",
+    "basis": "https://www.sqlite.org/syntax/frame-spec.html",
+    "since": "3.28.0",
+    "access": "newQuery",
+    "diagram": "frame-spec",
+    "topic": "https://www.sqlite.org/windowfunctions.html#frame_specifications"
+  },
+  {
+    "id": "syntax.frame-spec.exclude-group",
+    "title": "EXCLUDE GROUP",
+    "basis": "https://www.sqlite.org/syntax/frame-spec.html",
+    "since": "3.28.0",
+    "access": "newQuery",
+    "diagram": "frame-spec",
+    "topic": "https://www.sqlite.org/windowfunctions.html#frame_specifications"
+  },
+  {
+    "id": "syntax.frame-spec.exclude-ties",
+    "title": "EXCLUDE TIES",
+    "basis": "https://www.sqlite.org/syntax/frame-spec.html",
+    "since": "3.28.0",
+    "access": "newQuery",
+    "diagram": "frame-spec",
+    "topic": "https://www.sqlite.org/windowfunctions.html#frame_specifications"
+  },
+  {
+    "id": "syntax.function-arguments.none",
+    "title": "Function call without arguments",
+    "basis": "https://www.sqlite.org/syntax/function-arguments.html",
+    "access": "newQuery",
+    "diagram": "function-arguments",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.function-arguments.exprs",
+    "title": "Function call with expression arguments",
+    "basis": "https://www.sqlite.org/syntax/function-arguments.html",
+    "access": "newQuery",
+    "diagram": "function-arguments",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.function-arguments.distinct",
+    "title": "DISTINCT function argument",
+    "basis": "https://www.sqlite.org/syntax/function-arguments.html",
+    "access": "newQuery",
+    "diagram": "function-arguments",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.function-arguments.star",
+    "title": "* function argument",
+    "basis": "https://www.sqlite.org/syntax/function-arguments.html",
+    "access": "newQuery",
+    "diagram": "function-arguments",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.function-arguments.order-by",
+    "title": "ORDER BY inside function arguments",
+    "basis": "https://www.sqlite.org/syntax/function-arguments.html",
+    "since": "3.44.0",
+    "access": "newQuery",
+    "diagram": "function-arguments",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.indexed-column.column",
+    "title": "column-name indexed column",
+    "basis": "https://www.sqlite.org/syntax/indexed-column.html",
+    "access": "newQuery",
+    "diagram": "indexed-column",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.indexed-column.expr",
+    "title": "expr indexed column",
+    "basis": "https://www.sqlite.org/syntax/indexed-column.html",
+    "since": "3.9.0",
+    "access": "newQuery",
+    "diagram": "indexed-column",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.indexed-column.collate",
+    "title": "Indexed column with COLLATE",
+    "basis": "https://www.sqlite.org/syntax/indexed-column.html",
+    "access": "newQuery",
+    "diagram": "indexed-column",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.indexed-column.asc",
+    "title": "Indexed column ASC",
+    "basis": "https://www.sqlite.org/syntax/indexed-column.html",
+    "access": "newQuery",
+    "diagram": "indexed-column",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.indexed-column.desc",
+    "title": "Indexed column DESC",
+    "basis": "https://www.sqlite.org/syntax/indexed-column.html",
+    "access": "newQuery",
+    "diagram": "indexed-column",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.insert-stmt.insert-values",
+    "title": "INSERT INTO ... VALUES (...)",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.multi-row-values",
+    "title": "INSERT ... VALUES (...), (...)",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "since": "3.7.11",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.no-column-list",
+    "title": "INSERT INTO table VALUES without a column list",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.select",
+    "title": "INSERT INTO ... select-stmt",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.default-values",
+    "title": "INSERT INTO ... DEFAULT VALUES",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.replace",
+    "title": "REPLACE INTO",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.or-rollback",
+    "title": "INSERT OR ROLLBACK",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.or-abort",
+    "title": "INSERT OR ABORT",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.or-fail",
+    "title": "INSERT OR FAIL",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.or-ignore",
+    "title": "INSERT OR IGNORE",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.or-replace",
+    "title": "INSERT OR REPLACE",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.with",
+    "title": "WITH before INSERT",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "since": "3.8.3",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.recursive",
+    "title": "WITH RECURSIVE before INSERT",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.schema-qualified",
+    "title": "INSERT INTO schema-name.table-name",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.alias",
+    "title": "INSERT INTO table AS alias",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "since": "3.24.0",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.values-upsert",
+    "title": "INSERT ... VALUES ... upsert-clause",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "since": "3.24.0",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.select-upsert",
+    "title": "INSERT ... select-stmt upsert-clause",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "since": "3.24.0",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.insert-stmt.returning",
+    "title": "INSERT ... RETURNING",
+    "basis": "https://www.sqlite.org/syntax/insert-stmt.html",
+    "since": "3.35.0",
+    "access": "newQuery",
+    "diagram": "insert-stmt",
+    "topic": "https://www.sqlite.org/lang_insert.html"
+  },
+  {
+    "id": "syntax.join-clause.single",
+    "title": "table-or-subquery without a join",
+    "basis": "https://www.sqlite.org/syntax/join-clause.html",
+    "access": "newQuery",
+    "diagram": "join-clause",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-clause.chain",
+    "title": "Several joins in a chain",
+    "basis": "https://www.sqlite.org/syntax/join-clause.html",
+    "access": "newQuery",
+    "diagram": "join-clause",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-clause.nested",
+    "title": "Nested join in parentheses",
+    "basis": "https://www.sqlite.org/syntax/join-clause.html",
+    "access": "newQuery",
+    "diagram": "join-clause",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-constraint.on",
+    "title": "ON expr",
+    "basis": "https://www.sqlite.org/syntax/join-constraint.html",
+    "access": "newQuery",
+    "diagram": "join-constraint",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-constraint.using",
+    "title": "USING (column-name, ...)",
+    "basis": "https://www.sqlite.org/syntax/join-constraint.html",
+    "access": "newQuery",
+    "diagram": "join-constraint",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-constraint.none",
+    "title": "Join without ON or USING",
+    "basis": "https://www.sqlite.org/syntax/join-constraint.html",
+    "access": "newQuery",
+    "diagram": "join-constraint",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-operator.comma",
+    "title": "Comma join",
+    "basis": "https://www.sqlite.org/syntax/join-operator.html",
+    "access": "newQuery",
+    "diagram": "join-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-operator.join",
+    "title": "JOIN",
+    "basis": "https://www.sqlite.org/syntax/join-operator.html",
+    "access": "newQuery",
+    "diagram": "join-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-operator.inner",
+    "title": "INNER JOIN",
+    "basis": "https://www.sqlite.org/syntax/join-operator.html",
+    "access": "newQuery",
+    "diagram": "join-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-operator.left",
+    "title": "LEFT JOIN",
+    "basis": "https://www.sqlite.org/syntax/join-operator.html",
+    "access": "newQuery",
+    "diagram": "join-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-operator.left-outer",
+    "title": "LEFT OUTER JOIN",
+    "basis": "https://www.sqlite.org/syntax/join-operator.html",
+    "access": "newQuery",
+    "diagram": "join-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-operator.right",
+    "title": "RIGHT JOIN",
+    "basis": "https://www.sqlite.org/syntax/join-operator.html",
+    "since": "3.39.0",
+    "access": "newQuery",
+    "diagram": "join-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-operator.right-outer",
+    "title": "RIGHT OUTER JOIN",
+    "basis": "https://www.sqlite.org/syntax/join-operator.html",
+    "since": "3.39.0",
+    "access": "newQuery",
+    "diagram": "join-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-operator.full",
+    "title": "FULL JOIN",
+    "basis": "https://www.sqlite.org/syntax/join-operator.html",
+    "since": "3.39.0",
+    "access": "newQuery",
+    "diagram": "join-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-operator.full-outer",
+    "title": "FULL OUTER JOIN",
+    "basis": "https://www.sqlite.org/syntax/join-operator.html",
+    "since": "3.39.0",
+    "access": "newQuery",
+    "diagram": "join-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-operator.cross",
+    "title": "CROSS JOIN",
+    "basis": "https://www.sqlite.org/syntax/join-operator.html",
+    "access": "newQuery",
+    "diagram": "join-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-operator.natural",
+    "title": "NATURAL JOIN",
+    "basis": "https://www.sqlite.org/syntax/join-operator.html",
+    "access": "newQuery",
+    "diagram": "join-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-operator.natural-inner",
+    "title": "NATURAL INNER JOIN",
+    "basis": "https://www.sqlite.org/syntax/join-operator.html",
+    "access": "newQuery",
+    "diagram": "join-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-operator.natural-left",
+    "title": "NATURAL LEFT [OUTER] JOIN",
+    "basis": "https://www.sqlite.org/syntax/join-operator.html",
+    "access": "newQuery",
+    "diagram": "join-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-operator.natural-right",
+    "title": "NATURAL RIGHT [OUTER] JOIN",
+    "basis": "https://www.sqlite.org/syntax/join-operator.html",
+    "since": "3.39.0",
+    "access": "newQuery",
+    "diagram": "join-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.join-operator.natural-full",
+    "title": "NATURAL FULL [OUTER] JOIN",
+    "basis": "https://www.sqlite.org/syntax/join-operator.html",
+    "since": "3.39.0",
+    "access": "newQuery",
+    "diagram": "join-operator",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.literal-value.numeric",
+    "title": "numeric-literal",
+    "basis": "https://www.sqlite.org/syntax/literal-value.html",
+    "access": "newQuery",
+    "diagram": "literal-value",
+    "topic": "https://www.sqlite.org/lang_expr.html#literal_values_constants_"
+  },
+  {
+    "id": "syntax.literal-value.string",
+    "title": "string-literal",
+    "basis": "https://www.sqlite.org/syntax/literal-value.html",
+    "access": "newQuery",
+    "diagram": "literal-value",
+    "topic": "https://www.sqlite.org/lang_expr.html#literal_values_constants_"
+  },
+  {
+    "id": "syntax.literal-value.blob",
+    "title": "blob-literal X'..'",
+    "basis": "https://www.sqlite.org/syntax/literal-value.html",
+    "access": "newQuery",
+    "diagram": "literal-value",
+    "topic": "https://www.sqlite.org/lang_expr.html#literal_values_constants_"
+  },
+  {
+    "id": "syntax.literal-value.null",
+    "title": "NULL",
+    "basis": "https://www.sqlite.org/syntax/literal-value.html",
+    "access": "newQuery",
+    "diagram": "literal-value",
+    "topic": "https://www.sqlite.org/lang_expr.html#literal_values_constants_"
+  },
+  {
+    "id": "syntax.literal-value.true",
+    "title": "TRUE",
+    "basis": "https://www.sqlite.org/syntax/literal-value.html",
+    "since": "3.23.0",
+    "access": "newQuery",
+    "diagram": "literal-value",
+    "topic": "https://www.sqlite.org/lang_expr.html#literal_values_constants_"
+  },
+  {
+    "id": "syntax.literal-value.false",
+    "title": "FALSE",
+    "basis": "https://www.sqlite.org/syntax/literal-value.html",
+    "since": "3.23.0",
+    "access": "newQuery",
+    "diagram": "literal-value",
+    "topic": "https://www.sqlite.org/lang_expr.html#literal_values_constants_"
+  },
+  {
+    "id": "syntax.literal-value.current-time",
+    "title": "CURRENT_TIME",
+    "basis": "https://www.sqlite.org/syntax/literal-value.html",
+    "access": "newQuery",
+    "diagram": "literal-value",
+    "topic": "https://www.sqlite.org/lang_expr.html#literal_values_constants_"
+  },
+  {
+    "id": "syntax.literal-value.current-date",
+    "title": "CURRENT_DATE",
+    "basis": "https://www.sqlite.org/syntax/literal-value.html",
+    "access": "newQuery",
+    "diagram": "literal-value",
+    "topic": "https://www.sqlite.org/lang_expr.html#literal_values_constants_"
+  },
+  {
+    "id": "syntax.literal-value.current-timestamp",
+    "title": "CURRENT_TIMESTAMP",
+    "basis": "https://www.sqlite.org/syntax/literal-value.html",
+    "access": "newQuery",
+    "diagram": "literal-value",
+    "topic": "https://www.sqlite.org/lang_expr.html#literal_values_constants_"
+  },
+  {
+    "id": "syntax.numeric-literal.integer",
+    "title": "Decimal integer",
+    "basis": "https://www.sqlite.org/syntax/numeric-literal.html",
+    "access": "newQuery",
+    "diagram": "numeric-literal",
+    "topic": "https://www.sqlite.org/lang_expr.html#literal_values_constants_"
+  },
+  {
+    "id": "syntax.numeric-literal.decimal",
+    "title": "Decimal with fraction",
+    "basis": "https://www.sqlite.org/syntax/numeric-literal.html",
+    "access": "newQuery",
+    "diagram": "numeric-literal",
+    "topic": "https://www.sqlite.org/lang_expr.html#literal_values_constants_"
+  },
+  {
+    "id": "syntax.numeric-literal.exponent",
+    "title": "Exponent E/e",
+    "basis": "https://www.sqlite.org/syntax/numeric-literal.html",
+    "access": "newQuery",
+    "diagram": "numeric-literal",
+    "topic": "https://www.sqlite.org/lang_expr.html#literal_values_constants_"
+  },
+  {
+    "id": "syntax.numeric-literal.hex",
+    "title": "Hexadecimal 0x/0X",
+    "basis": "https://www.sqlite.org/syntax/numeric-literal.html",
+    "access": "newQuery",
+    "diagram": "numeric-literal",
+    "topic": "https://www.sqlite.org/lang_expr.html#literal_values_constants_"
+  },
+  {
+    "id": "syntax.numeric-literal.digit-separator",
+    "title": "Underscore digit separators",
+    "basis": "https://www.sqlite.org/syntax/numeric-literal.html",
+    "since": "3.46.0",
+    "access": "newQuery",
+    "diagram": "numeric-literal",
+    "topic": "https://www.sqlite.org/lang_expr.html#literal_values_constants_"
+  },
+  {
+    "id": "syntax.ordering-term.expr",
+    "title": "ORDER BY expr",
+    "basis": "https://www.sqlite.org/syntax/ordering-term.html",
+    "access": "newQuery",
+    "diagram": "ordering-term",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.ordering-term.asc",
+    "title": "ASC",
+    "basis": "https://www.sqlite.org/syntax/ordering-term.html",
+    "access": "newQuery",
+    "diagram": "ordering-term",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.ordering-term.desc",
+    "title": "DESC",
+    "basis": "https://www.sqlite.org/syntax/ordering-term.html",
+    "access": "newQuery",
+    "diagram": "ordering-term",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.ordering-term.collate",
+    "title": "ordering term with COLLATE",
+    "basis": "https://www.sqlite.org/syntax/ordering-term.html",
+    "access": "newQuery",
+    "diagram": "ordering-term",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.ordering-term.nulls-first",
+    "title": "NULLS FIRST",
+    "basis": "https://www.sqlite.org/syntax/ordering-term.html",
+    "since": "3.30.0",
+    "access": "newQuery",
+    "diagram": "ordering-term",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.ordering-term.nulls-last",
+    "title": "NULLS LAST",
+    "basis": "https://www.sqlite.org/syntax/ordering-term.html",
+    "since": "3.30.0",
+    "access": "newQuery",
+    "diagram": "ordering-term",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.over-clause.window-name",
+    "title": "OVER window-name",
+    "basis": "https://www.sqlite.org/syntax/over-clause.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "over-clause",
+    "topic": "https://www.sqlite.org/windowfunctions.html"
+  },
+  {
+    "id": "syntax.over-clause.empty",
+    "title": "OVER ()",
+    "basis": "https://www.sqlite.org/syntax/over-clause.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "over-clause",
+    "topic": "https://www.sqlite.org/windowfunctions.html"
+  },
+  {
+    "id": "syntax.over-clause.base-window",
+    "title": "OVER (base-window-name ...)",
+    "basis": "https://www.sqlite.org/syntax/over-clause.html",
+    "since": "3.28.0",
+    "access": "newQuery",
+    "diagram": "over-clause",
+    "topic": "https://www.sqlite.org/windowfunctions.html"
+  },
+  {
+    "id": "syntax.over-clause.partition-by",
+    "title": "OVER (PARTITION BY ...)",
+    "basis": "https://www.sqlite.org/syntax/over-clause.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "over-clause",
+    "topic": "https://www.sqlite.org/windowfunctions.html"
+  },
+  {
+    "id": "syntax.over-clause.order-by",
+    "title": "OVER (ORDER BY ...)",
+    "basis": "https://www.sqlite.org/syntax/over-clause.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "over-clause",
+    "topic": "https://www.sqlite.org/windowfunctions.html"
+  },
+  {
+    "id": "syntax.over-clause.frame",
+    "title": "OVER (... frame-spec)",
+    "basis": "https://www.sqlite.org/syntax/over-clause.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "over-clause",
+    "topic": "https://www.sqlite.org/windowfunctions.html"
+  },
+  {
+    "id": "syntax.pragma-stmt.read",
+    "title": "PRAGMA pragma-name",
+    "basis": "https://www.sqlite.org/syntax/pragma-stmt.html",
+    "access": "newQuery",
+    "diagram": "pragma-stmt",
+    "topic": "https://www.sqlite.org/pragma.html#syntax"
+  },
+  {
+    "id": "syntax.pragma-stmt.schema-qualified",
+    "title": "PRAGMA schema-name.pragma-name",
+    "basis": "https://www.sqlite.org/syntax/pragma-stmt.html",
+    "access": "newQuery",
+    "diagram": "pragma-stmt",
+    "topic": "https://www.sqlite.org/pragma.html#syntax"
+  },
+  {
+    "id": "syntax.pragma-stmt.assign",
+    "title": "PRAGMA pragma-name = pragma-value",
+    "basis": "https://www.sqlite.org/syntax/pragma-stmt.html",
+    "access": "newQuery",
+    "diagram": "pragma-stmt",
+    "topic": "https://www.sqlite.org/pragma.html#syntax"
+  },
+  {
+    "id": "syntax.pragma-stmt.call",
+    "title": "PRAGMA pragma-name (pragma-value)",
+    "basis": "https://www.sqlite.org/syntax/pragma-stmt.html",
+    "access": "newQuery",
+    "diagram": "pragma-stmt",
+    "topic": "https://www.sqlite.org/pragma.html#syntax"
+  },
+  {
+    "id": "syntax.pragma-value.signed-number",
+    "title": "pragma-value signed-number",
+    "basis": "https://www.sqlite.org/syntax/pragma-value.html",
+    "access": "newQuery",
+    "diagram": "pragma-value",
+    "topic": "https://www.sqlite.org/pragma.html#syntax"
+  },
+  {
+    "id": "syntax.pragma-value.name",
+    "title": "pragma-value name",
+    "basis": "https://www.sqlite.org/syntax/pragma-value.html",
+    "access": "newQuery",
+    "diagram": "pragma-value",
+    "topic": "https://www.sqlite.org/pragma.html#syntax"
+  },
+  {
+    "id": "syntax.pragma-value.signed-literal",
+    "title": "pragma-value string literal",
+    "basis": "https://www.sqlite.org/syntax/pragma-value.html",
+    "access": "newQuery",
+    "diagram": "pragma-value",
+    "topic": "https://www.sqlite.org/pragma.html#syntax"
+  },
+  {
+    "id": "syntax.qualified-table-name.schema",
+    "title": "schema-name.table-name",
+    "basis": "https://www.sqlite.org/syntax/qualified-table-name.html",
+    "access": "newQuery",
+    "diagram": "qualified-table-name",
+    "topic": "https://www.sqlite.org/lang_indexedby.html"
+  },
+  {
+    "id": "syntax.qualified-table-name.alias",
+    "title": "table-name AS alias",
+    "basis": "https://www.sqlite.org/syntax/qualified-table-name.html",
+    "since": "3.36.0",
+    "access": "newQuery",
+    "diagram": "qualified-table-name",
+    "topic": "https://www.sqlite.org/lang_indexedby.html"
+  },
+  {
+    "id": "syntax.qualified-table-name.indexed-by",
+    "title": "INDEXED BY index-name",
+    "basis": "https://www.sqlite.org/syntax/qualified-table-name.html",
+    "access": "newQuery",
+    "diagram": "qualified-table-name",
+    "topic": "https://www.sqlite.org/lang_indexedby.html"
+  },
+  {
+    "id": "syntax.qualified-table-name.not-indexed",
+    "title": "NOT INDEXED",
+    "basis": "https://www.sqlite.org/syntax/qualified-table-name.html",
+    "access": "newQuery",
+    "diagram": "qualified-table-name",
+    "topic": "https://www.sqlite.org/lang_indexedby.html"
+  },
+  {
+    "id": "syntax.raise-function.ignore",
+    "title": "RAISE(IGNORE)",
+    "basis": "https://www.sqlite.org/syntax/raise-function.html",
+    "access": "trigger",
+    "diagram": "raise-function",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html#raise"
+  },
+  {
+    "id": "syntax.raise-function.rollback",
+    "title": "RAISE(ROLLBACK, expr)",
+    "basis": "https://www.sqlite.org/syntax/raise-function.html",
+    "access": "trigger",
+    "diagram": "raise-function",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html#raise"
+  },
+  {
+    "id": "syntax.raise-function.abort",
+    "title": "RAISE(ABORT, expr)",
+    "basis": "https://www.sqlite.org/syntax/raise-function.html",
+    "access": "trigger",
+    "diagram": "raise-function",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html#raise"
+  },
+  {
+    "id": "syntax.raise-function.fail",
+    "title": "RAISE(FAIL, expr)",
+    "basis": "https://www.sqlite.org/syntax/raise-function.html",
+    "access": "trigger",
+    "diagram": "raise-function",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html#raise"
+  },
+  {
+    "id": "syntax.raise-function.message-expr",
+    "title": "RAISE with a computed message expression",
+    "basis": "https://www.sqlite.org/syntax/raise-function.html",
+    "access": "trigger",
+    "diagram": "raise-function",
+    "topic": "https://www.sqlite.org/lang_createtrigger.html#raise"
+  },
+  {
+    "id": "syntax.recursive-cte.union-all",
+    "title": "Recursive CTE with UNION ALL",
+    "basis": "https://www.sqlite.org/syntax/recursive-cte.html",
+    "since": "3.8.3",
+    "access": "newQuery",
+    "diagram": "recursive-cte",
+    "topic": "https://www.sqlite.org/lang_with.html#recursive_common_table_expressions"
+  },
+  {
+    "id": "syntax.recursive-cte.union",
+    "title": "Recursive CTE with UNION",
+    "basis": "https://www.sqlite.org/syntax/recursive-cte.html",
+    "since": "3.8.3",
+    "access": "newQuery",
+    "diagram": "recursive-cte",
+    "topic": "https://www.sqlite.org/lang_with.html#recursive_common_table_expressions"
+  },
+  {
+    "id": "syntax.recursive-cte.order-limit",
+    "title": "Recursive select with ORDER BY and LIMIT",
+    "basis": "https://www.sqlite.org/syntax/recursive-cte.html",
+    "since": "3.8.3",
+    "access": "newQuery",
+    "diagram": "recursive-cte",
+    "topic": "https://www.sqlite.org/lang_with.html#recursive_common_table_expressions"
+  },
+  {
+    "id": "syntax.recursive-cte.multiple-recursive-selects",
+    "title": "Several recursive selects in one CTE",
+    "basis": "https://www.sqlite.org/syntax/recursive-cte.html",
+    "since": "3.34.0",
+    "access": "newQuery",
+    "diagram": "recursive-cte",
+    "topic": "https://www.sqlite.org/lang_with.html#recursive_common_table_expressions"
+  },
+  {
+    "id": "syntax.reindex-stmt.all",
+    "title": "REINDEX",
+    "basis": "https://www.sqlite.org/syntax/reindex-stmt.html",
+    "access": "newQuery",
+    "diagram": "reindex-stmt",
+    "topic": "https://www.sqlite.org/lang_reindex.html"
+  },
+  {
+    "id": "syntax.reindex-stmt.collation",
+    "title": "REINDEX collation-name",
+    "basis": "https://www.sqlite.org/syntax/reindex-stmt.html",
+    "access": "newQuery",
+    "diagram": "reindex-stmt",
+    "topic": "https://www.sqlite.org/lang_reindex.html"
+  },
+  {
+    "id": "syntax.reindex-stmt.table-or-index",
+    "title": "REINDEX [schema-name.]table-or-index",
+    "basis": "https://www.sqlite.org/syntax/reindex-stmt.html",
+    "access": "newQuery",
+    "diagram": "reindex-stmt",
+    "topic": "https://www.sqlite.org/lang_reindex.html"
+  },
+  {
+    "id": "syntax.reindex-stmt.expressions",
+    "title": "REINDEX EXPRESSIONS",
+    "basis": "https://www.sqlite.org/syntax/reindex-stmt.html",
+    "since": "3.53.0",
+    "access": "newQuery",
+    "diagram": "reindex-stmt",
+    "topic": "https://www.sqlite.org/lang_reindex.html"
+  },
+  {
+    "id": "syntax.release-stmt.release",
+    "title": "RELEASE savepoint-name",
+    "basis": "https://www.sqlite.org/syntax/release-stmt.html",
+    "access": "newQuery",
+    "diagram": "release-stmt",
+    "topic": "https://www.sqlite.org/lang_savepoint.html"
+  },
+  {
+    "id": "syntax.release-stmt.savepoint-keyword",
+    "title": "RELEASE SAVEPOINT savepoint-name",
+    "basis": "https://www.sqlite.org/syntax/release-stmt.html",
+    "access": "newQuery",
+    "diagram": "release-stmt",
+    "topic": "https://www.sqlite.org/lang_savepoint.html"
+  },
+  {
+    "id": "syntax.savepoint-stmt.savepoint",
+    "title": "SAVEPOINT savepoint-name",
+    "basis": "https://www.sqlite.org/syntax/savepoint-stmt.html",
+    "access": "newQuery",
+    "diagram": "savepoint-stmt",
+    "topic": "https://www.sqlite.org/lang_savepoint.html"
+  },
+  {
+    "id": "syntax.rollback-stmt.rollback",
+    "title": "ROLLBACK",
+    "basis": "https://www.sqlite.org/syntax/rollback-stmt.html",
+    "access": "newQuery",
+    "diagram": "rollback-stmt",
+    "topic": "https://www.sqlite.org/lang_transaction.html"
+  },
+  {
+    "id": "syntax.rollback-stmt.transaction-keyword",
+    "title": "ROLLBACK TRANSACTION",
+    "basis": "https://www.sqlite.org/syntax/rollback-stmt.html",
+    "access": "newQuery",
+    "diagram": "rollback-stmt",
+    "topic": "https://www.sqlite.org/lang_transaction.html"
+  },
+  {
+    "id": "syntax.rollback-stmt.to-savepoint",
+    "title": "ROLLBACK TO savepoint-name",
+    "basis": "https://www.sqlite.org/syntax/rollback-stmt.html",
+    "access": "newQuery",
+    "diagram": "rollback-stmt",
+    "topic": "https://www.sqlite.org/lang_transaction.html"
+  },
+  {
+    "id": "syntax.rollback-stmt.to-savepoint-keyword",
+    "title": "ROLLBACK TO SAVEPOINT savepoint-name",
+    "basis": "https://www.sqlite.org/syntax/rollback-stmt.html",
+    "access": "newQuery",
+    "diagram": "rollback-stmt",
+    "topic": "https://www.sqlite.org/lang_transaction.html"
+  },
+  {
+    "id": "syntax.result-column.expr",
+    "title": "expr result column",
+    "basis": "https://www.sqlite.org/syntax/result-column.html",
+    "access": "newQuery",
+    "diagram": "result-column",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.result-column.alias",
+    "title": "expr AS column-alias",
+    "basis": "https://www.sqlite.org/syntax/result-column.html",
+    "access": "newQuery",
+    "diagram": "result-column",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.result-column.star",
+    "title": "* result column",
+    "basis": "https://www.sqlite.org/syntax/result-column.html",
+    "access": "newQuery",
+    "diagram": "result-column",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.result-column.table-star",
+    "title": "table-name.* result column",
+    "basis": "https://www.sqlite.org/syntax/result-column.html",
+    "access": "newQuery",
+    "diagram": "result-column",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.returning-clause.expr",
+    "title": "RETURNING expr",
+    "basis": "https://www.sqlite.org/syntax/returning-clause.html",
+    "since": "3.35.0",
+    "access": "newQuery",
+    "diagram": "returning-clause",
+    "topic": "https://www.sqlite.org/lang_returning.html"
+  },
+  {
+    "id": "syntax.returning-clause.alias",
+    "title": "RETURNING expr AS column-alias",
+    "basis": "https://www.sqlite.org/syntax/returning-clause.html",
+    "since": "3.35.0",
+    "access": "newQuery",
+    "diagram": "returning-clause",
+    "topic": "https://www.sqlite.org/lang_returning.html"
+  },
+  {
+    "id": "syntax.returning-clause.star",
+    "title": "RETURNING *",
+    "basis": "https://www.sqlite.org/syntax/returning-clause.html",
+    "since": "3.35.0",
+    "access": "newQuery",
+    "diagram": "returning-clause",
+    "topic": "https://www.sqlite.org/lang_returning.html"
+  },
+  {
+    "id": "syntax.select-core.no-from",
+    "title": "SELECT without FROM",
+    "basis": "https://www.sqlite.org/syntax/select-core.html",
+    "access": "newQuery",
+    "diagram": "select-core",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-core.distinct",
+    "title": "SELECT DISTINCT",
+    "basis": "https://www.sqlite.org/syntax/select-core.html",
+    "access": "newQuery",
+    "diagram": "select-core",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-core.all",
+    "title": "SELECT ALL",
+    "basis": "https://www.sqlite.org/syntax/select-core.html",
+    "access": "newQuery",
+    "diagram": "select-core",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-core.from-table",
+    "title": "FROM table-or-subquery",
+    "basis": "https://www.sqlite.org/syntax/select-core.html",
+    "access": "newQuery",
+    "diagram": "select-core",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-core.from-multiple",
+    "title": "FROM several comma-separated sources",
+    "basis": "https://www.sqlite.org/syntax/select-core.html",
+    "access": "newQuery",
+    "diagram": "select-core",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-core.from-join",
+    "title": "FROM join-clause",
+    "basis": "https://www.sqlite.org/syntax/select-core.html",
+    "access": "newQuery",
+    "diagram": "select-core",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-core.where",
+    "title": "WHERE expr",
+    "basis": "https://www.sqlite.org/syntax/select-core.html",
+    "access": "newQuery",
+    "diagram": "select-core",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-core.group-by",
+    "title": "GROUP BY expr",
+    "basis": "https://www.sqlite.org/syntax/select-core.html",
+    "access": "newQuery",
+    "diagram": "select-core",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-core.group-by-expr",
+    "title": "GROUP BY non-column expressions",
+    "basis": "https://www.sqlite.org/syntax/select-core.html",
+    "access": "newQuery",
+    "diagram": "select-core",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-core.having",
+    "title": "HAVING expr",
+    "basis": "https://www.sqlite.org/syntax/select-core.html",
+    "access": "newQuery",
+    "diagram": "select-core",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-core.having-without-group",
+    "title": "HAVING without GROUP BY",
+    "basis": "https://www.sqlite.org/syntax/select-core.html",
+    "since": "3.39.0",
+    "access": "newQuery",
+    "diagram": "select-core",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-core.window",
+    "title": "WINDOW window-name AS window-defn",
+    "basis": "https://www.sqlite.org/syntax/select-core.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "select-core",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-core.values",
+    "title": "VALUES (expr, ...), ...",
+    "basis": "https://www.sqlite.org/syntax/select-core.html",
+    "access": "newQuery",
+    "diagram": "select-core",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-stmt.with",
+    "title": "WITH before SELECT",
+    "basis": "https://www.sqlite.org/syntax/select-stmt.html",
+    "since": "3.8.3",
+    "access": "newQuery",
+    "diagram": "select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-stmt.with-recursive",
+    "title": "WITH RECURSIVE before SELECT",
+    "basis": "https://www.sqlite.org/syntax/select-stmt.html",
+    "since": "3.8.3",
+    "access": "newQuery",
+    "diagram": "select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-stmt.compound",
+    "title": "select-core compound-operator select-core",
+    "basis": "https://www.sqlite.org/syntax/select-stmt.html",
+    "access": "newQuery",
+    "diagram": "select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-stmt.order-by",
+    "title": "ORDER BY ordering-term, ...",
+    "basis": "https://www.sqlite.org/syntax/select-stmt.html",
+    "access": "newQuery",
+    "diagram": "select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-stmt.limit",
+    "title": "LIMIT expr",
+    "basis": "https://www.sqlite.org/syntax/select-stmt.html",
+    "access": "newQuery",
+    "diagram": "select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-stmt.limit-offset",
+    "title": "LIMIT expr OFFSET expr",
+    "basis": "https://www.sqlite.org/syntax/select-stmt.html",
+    "access": "newQuery",
+    "diagram": "select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-stmt.limit-comma",
+    "title": "LIMIT offset, count",
+    "basis": "https://www.sqlite.org/syntax/select-stmt.html",
+    "access": "newQuery",
+    "diagram": "select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.select-stmt.limit-expr",
+    "title": "LIMIT/OFFSET with computed expressions",
+    "basis": "https://www.sqlite.org/syntax/select-stmt.html",
+    "access": "newQuery",
+    "diagram": "select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.signed-number.plus",
+    "title": "+numeric-literal",
+    "basis": "https://www.sqlite.org/syntax/signed-number.html",
+    "access": "newQuery",
+    "diagram": "signed-number",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.signed-number.minus",
+    "title": "-numeric-literal",
+    "basis": "https://www.sqlite.org/syntax/signed-number.html",
+    "access": "newQuery",
+    "diagram": "signed-number",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.simple-function-invocation.args",
+    "title": "simple-func (expr, ...)",
+    "basis": "https://www.sqlite.org/syntax/simple-function-invocation.html",
+    "access": "newQuery",
+    "diagram": "simple-function-invocation",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.simple-function-invocation.star",
+    "title": "simple-func (*)",
+    "basis": "https://www.sqlite.org/syntax/simple-function-invocation.html",
+    "access": "newQuery",
+    "diagram": "simple-function-invocation",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.simple-function-invocation.no-args",
+    "title": "simple-func ()",
+    "basis": "https://www.sqlite.org/syntax/simple-function-invocation.html",
+    "access": "newQuery",
+    "diagram": "simple-function-invocation",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.simple-select-stmt.with",
+    "title": "WITH before a simple SELECT",
+    "basis": "https://www.sqlite.org/syntax/simple-select-stmt.html",
+    "access": "newQuery",
+    "diagram": "simple-select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.simple-select-stmt.order-limit",
+    "title": "Simple SELECT with ORDER BY, LIMIT and OFFSET",
+    "basis": "https://www.sqlite.org/syntax/simple-select-stmt.html",
+    "access": "newQuery",
+    "diagram": "simple-select-stmt",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.sql-stmt.explain",
+    "title": "EXPLAIN statement",
+    "basis": "https://www.sqlite.org/syntax/sql-stmt.html",
+    "access": "newQuery",
+    "diagram": "sql-stmt",
+    "topic": "https://www.sqlite.org/lang.html"
+  },
+  {
+    "id": "syntax.sql-stmt.explain-query-plan",
+    "title": "EXPLAIN QUERY PLAN statement",
+    "basis": "https://www.sqlite.org/syntax/sql-stmt.html",
+    "access": "newQuery",
+    "diagram": "sql-stmt",
+    "topic": "https://www.sqlite.org/lang.html"
+  },
+  {
+    "id": "syntax.sql-stmt-list.multiple",
+    "title": "Several statements separated by ;",
+    "basis": "https://www.sqlite.org/syntax/sql-stmt-list.html",
+    "access": "newQuery",
+    "diagram": "sql-stmt-list",
+    "topic": "https://www.sqlite.org/lang.html"
+  },
+  {
+    "id": "syntax.sql-stmt-list.empty",
+    "title": "Empty statement ;",
+    "basis": "https://www.sqlite.org/syntax/sql-stmt-list.html",
+    "access": "newQuery",
+    "diagram": "sql-stmt-list",
+    "topic": "https://www.sqlite.org/lang.html"
+  },
+  {
+    "id": "syntax.table-constraint.named",
+    "title": "CONSTRAINT name before a table constraint",
+    "basis": "https://www.sqlite.org/syntax/table-constraint.html",
+    "access": "newQuery",
+    "diagram": "table-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.table-constraint.primary-key",
+    "title": "PRIMARY KEY (indexed-column, ...)",
+    "basis": "https://www.sqlite.org/syntax/table-constraint.html",
+    "access": "newQuery",
+    "diagram": "table-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.table-constraint.primary-key-autoincrement",
+    "title": "PRIMARY KEY (column AUTOINCREMENT)",
+    "basis": "https://www.sqlite.org/syntax/table-constraint.html",
+    "access": "newQuery",
+    "diagram": "table-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.table-constraint.primary-key-conflict",
+    "title": "PRIMARY KEY (...) conflict-clause",
+    "basis": "https://www.sqlite.org/syntax/table-constraint.html",
+    "access": "newQuery",
+    "diagram": "table-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.table-constraint.unique",
+    "title": "UNIQUE (indexed-column, ...)",
+    "basis": "https://www.sqlite.org/syntax/table-constraint.html",
+    "access": "newQuery",
+    "diagram": "table-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.table-constraint.unique-conflict",
+    "title": "UNIQUE (...) conflict-clause",
+    "basis": "https://www.sqlite.org/syntax/table-constraint.html",
+    "access": "newQuery",
+    "diagram": "table-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.table-constraint.check",
+    "title": "CHECK (expr)",
+    "basis": "https://www.sqlite.org/syntax/table-constraint.html",
+    "access": "newQuery",
+    "diagram": "table-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.table-constraint.foreign-key",
+    "title": "FOREIGN KEY (column-name, ...) foreign-key-clause",
+    "basis": "https://www.sqlite.org/syntax/table-constraint.html",
+    "access": "newQuery",
+    "diagram": "table-constraint",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.table-options.without-rowid",
+    "title": "WITHOUT ROWID",
+    "basis": "https://www.sqlite.org/syntax/table-options.html",
+    "since": "3.8.2",
+    "access": "newQuery",
+    "diagram": "table-options",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.table-options.strict",
+    "title": "STRICT",
+    "basis": "https://www.sqlite.org/syntax/table-options.html",
+    "since": "3.37.0",
+    "access": "newQuery",
+    "diagram": "table-options",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.table-options.combined",
+    "title": "Several table options",
+    "basis": "https://www.sqlite.org/syntax/table-options.html",
+    "since": "3.37.0",
+    "access": "newQuery",
+    "diagram": "table-options",
+    "topic": "https://www.sqlite.org/lang_createtable.html"
+  },
+  {
+    "id": "syntax.table-or-subquery.table",
+    "title": "table-name",
+    "basis": "https://www.sqlite.org/syntax/table-or-subquery.html",
+    "access": "newQuery",
+    "diagram": "table-or-subquery",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.table-or-subquery.schema-table",
+    "title": "schema-name.table-name",
+    "basis": "https://www.sqlite.org/syntax/table-or-subquery.html",
+    "access": "newQuery",
+    "diagram": "table-or-subquery",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.table-or-subquery.alias",
+    "title": "table-name [AS] table-alias",
+    "basis": "https://www.sqlite.org/syntax/table-or-subquery.html",
+    "access": "newQuery",
+    "diagram": "table-or-subquery",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.table-or-subquery.indexed-by",
+    "title": "INDEXED BY index-name",
+    "basis": "https://www.sqlite.org/syntax/table-or-subquery.html",
+    "access": "newQuery",
+    "diagram": "table-or-subquery",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.table-or-subquery.not-indexed",
+    "title": "NOT INDEXED",
+    "basis": "https://www.sqlite.org/syntax/table-or-subquery.html",
+    "access": "newQuery",
+    "diagram": "table-or-subquery",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.table-or-subquery.table-function",
+    "title": "table-function-name (expr, ...)",
+    "basis": "https://www.sqlite.org/syntax/table-or-subquery.html",
+    "access": "newQuery",
+    "diagram": "table-or-subquery",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.table-or-subquery.table-function-alias",
+    "title": "table-function-name (...) AS alias",
+    "basis": "https://www.sqlite.org/syntax/table-or-subquery.html",
+    "access": "newQuery",
+    "diagram": "table-or-subquery",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.table-or-subquery.table-function-correlated",
+    "title": "Table-valued function with a correlated argument",
+    "basis": "https://www.sqlite.org/syntax/table-or-subquery.html",
+    "access": "newQuery",
+    "diagram": "table-or-subquery",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.table-or-subquery.subquery",
+    "title": "(select-stmt) derived table",
+    "basis": "https://www.sqlite.org/syntax/table-or-subquery.html",
+    "access": "newQuery",
+    "diagram": "table-or-subquery",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.table-or-subquery.subquery-alias",
+    "title": "(select-stmt) AS table-alias",
+    "basis": "https://www.sqlite.org/syntax/table-or-subquery.html",
+    "access": "newQuery",
+    "diagram": "table-or-subquery",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.table-or-subquery.parenthesized",
+    "title": "(table-or-subquery, ...)",
+    "basis": "https://www.sqlite.org/syntax/table-or-subquery.html",
+    "access": "newQuery",
+    "diagram": "table-or-subquery",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.table-or-subquery.parenthesized-join",
+    "title": "(join-clause)",
+    "basis": "https://www.sqlite.org/syntax/table-or-subquery.html",
+    "access": "newQuery",
+    "diagram": "table-or-subquery",
+    "topic": "https://www.sqlite.org/lang_select.html"
+  },
+  {
+    "id": "syntax.type-name.name",
+    "title": "Type name",
+    "basis": "https://www.sqlite.org/syntax/type-name.html",
+    "access": "newQuery",
+    "diagram": "type-name",
+    "topic": "https://www.sqlite.org/datatype3.html"
+  },
+  {
+    "id": "syntax.type-name.multi-word",
+    "title": "Multi-word type name",
+    "basis": "https://www.sqlite.org/syntax/type-name.html",
+    "access": "newQuery",
+    "diagram": "type-name",
+    "topic": "https://www.sqlite.org/datatype3.html"
+  },
+  {
+    "id": "syntax.type-name.one-number",
+    "title": "Type name (signed-number)",
+    "basis": "https://www.sqlite.org/syntax/type-name.html",
+    "access": "newQuery",
+    "diagram": "type-name",
+    "topic": "https://www.sqlite.org/datatype3.html"
+  },
+  {
+    "id": "syntax.type-name.two-numbers",
+    "title": "Type name (signed-number, signed-number)",
+    "basis": "https://www.sqlite.org/syntax/type-name.html",
+    "access": "newQuery",
+    "diagram": "type-name",
+    "topic": "https://www.sqlite.org/datatype3.html"
+  },
+  {
+    "id": "syntax.type-name.cast",
+    "title": "type-name inside CAST",
+    "basis": "https://www.sqlite.org/syntax/type-name.html",
+    "access": "newQuery",
+    "diagram": "type-name",
+    "topic": "https://www.sqlite.org/datatype3.html"
+  },
+  {
+    "id": "syntax.update-stmt.update",
+    "title": "UPDATE ... SET ... without WHERE",
+    "basis": "https://www.sqlite.org/syntax/update-stmt.html",
+    "access": "newQuery",
+    "diagram": "update-stmt",
+    "topic": "https://www.sqlite.org/lang_update.html"
+  },
+  {
+    "id": "syntax.update-stmt.where",
+    "title": "UPDATE ... WHERE",
+    "basis": "https://www.sqlite.org/syntax/update-stmt.html",
+    "access": "newQuery",
+    "diagram": "update-stmt",
+    "topic": "https://www.sqlite.org/lang_update.html"
+  },
+  {
+    "id": "syntax.update-stmt.expression",
+    "title": "UPDATE with expression assignments",
+    "basis": "https://www.sqlite.org/syntax/update-stmt.html",
+    "access": "newQuery",
+    "diagram": "update-stmt",
+    "topic": "https://www.sqlite.org/lang_update.html"
+  },
+  {
+    "id": "syntax.update-stmt.row-value",
+    "title": "SET (column, ...) = row value",
+    "basis": "https://www.sqlite.org/syntax/update-stmt.html",
+    "since": "3.15.0",
+    "access": "newQuery",
+    "diagram": "update-stmt",
+    "topic": "https://www.sqlite.org/lang_update.html"
+  },
+  {
+    "id": "syntax.update-stmt.from",
+    "title": "UPDATE ... FROM",
+    "basis": "https://www.sqlite.org/syntax/update-stmt.html",
+    "since": "3.33.0",
+    "access": "newQuery",
+    "diagram": "update-stmt",
+    "topic": "https://www.sqlite.org/lang_update.html"
+  },
+  {
+    "id": "syntax.update-stmt.from-join",
+    "title": "UPDATE ... FROM join-clause",
+    "basis": "https://www.sqlite.org/syntax/update-stmt.html",
+    "since": "3.33.0",
+    "access": "newQuery",
+    "diagram": "update-stmt",
+    "topic": "https://www.sqlite.org/lang_update.html"
+  },
+  {
+    "id": "syntax.update-stmt.with",
+    "title": "WITH before UPDATE",
+    "basis": "https://www.sqlite.org/syntax/update-stmt.html",
+    "since": "3.8.3",
+    "access": "newQuery",
+    "diagram": "update-stmt",
+    "topic": "https://www.sqlite.org/lang_update.html"
+  },
+  {
+    "id": "syntax.update-stmt.recursive",
+    "title": "WITH RECURSIVE before UPDATE",
+    "basis": "https://www.sqlite.org/syntax/update-stmt.html",
+    "access": "newQuery",
+    "diagram": "update-stmt",
+    "topic": "https://www.sqlite.org/lang_update.html"
+  },
+  {
+    "id": "syntax.update-stmt.or-rollback",
+    "title": "UPDATE OR ROLLBACK",
+    "basis": "https://www.sqlite.org/syntax/update-stmt.html",
+    "access": "newQuery",
+    "diagram": "update-stmt",
+    "topic": "https://www.sqlite.org/lang_update.html"
+  },
+  {
+    "id": "syntax.update-stmt.or-abort",
+    "title": "UPDATE OR ABORT",
+    "basis": "https://www.sqlite.org/syntax/update-stmt.html",
+    "access": "newQuery",
+    "diagram": "update-stmt",
+    "topic": "https://www.sqlite.org/lang_update.html"
+  },
+  {
+    "id": "syntax.update-stmt.or-fail",
+    "title": "UPDATE OR FAIL",
+    "basis": "https://www.sqlite.org/syntax/update-stmt.html",
+    "access": "newQuery",
+    "diagram": "update-stmt",
+    "topic": "https://www.sqlite.org/lang_update.html"
+  },
+  {
+    "id": "syntax.update-stmt.or-ignore",
+    "title": "UPDATE OR IGNORE",
+    "basis": "https://www.sqlite.org/syntax/update-stmt.html",
+    "access": "newQuery",
+    "diagram": "update-stmt",
+    "topic": "https://www.sqlite.org/lang_update.html"
+  },
+  {
+    "id": "syntax.update-stmt.or-replace",
+    "title": "UPDATE OR REPLACE",
+    "basis": "https://www.sqlite.org/syntax/update-stmt.html",
+    "access": "newQuery",
+    "diagram": "update-stmt",
+    "topic": "https://www.sqlite.org/lang_update.html"
+  },
+  {
+    "id": "syntax.update-stmt.returning",
+    "title": "UPDATE ... RETURNING",
+    "basis": "https://www.sqlite.org/syntax/update-stmt.html",
+    "since": "3.35.0",
+    "access": "newQuery",
+    "diagram": "update-stmt",
+    "topic": "https://www.sqlite.org/lang_update.html"
+  },
+  {
+    "id": "syntax.update-stmt-limited.order-by-limit",
+    "title": "UPDATE ... ORDER BY ... LIMIT",
+    "basis": "https://www.sqlite.org/syntax/update-stmt-limited.html",
+    "compileOption": "ENABLE_UPDATE_DELETE_LIMIT",
+    "access": "newQuery",
+    "diagram": "update-stmt-limited",
+    "topic": "https://www.sqlite.org/lang_update.html#optional_limit_and_order_by_clauses"
+  },
+  {
+    "id": "syntax.update-stmt-limited.limit",
+    "title": "UPDATE ... LIMIT",
+    "basis": "https://www.sqlite.org/syntax/update-stmt-limited.html",
+    "compileOption": "ENABLE_UPDATE_DELETE_LIMIT",
+    "access": "newQuery",
+    "diagram": "update-stmt-limited",
+    "topic": "https://www.sqlite.org/lang_update.html#optional_limit_and_order_by_clauses"
+  },
+  {
+    "id": "syntax.update-stmt-limited.limit-offset",
+    "title": "UPDATE ... LIMIT ... OFFSET",
+    "basis": "https://www.sqlite.org/syntax/update-stmt-limited.html",
+    "compileOption": "ENABLE_UPDATE_DELETE_LIMIT",
+    "access": "newQuery",
+    "diagram": "update-stmt-limited",
+    "topic": "https://www.sqlite.org/lang_update.html#optional_limit_and_order_by_clauses"
+  },
+  {
+    "id": "syntax.upsert-clause.do-nothing",
+    "title": "ON CONFLICT DO NOTHING without target",
+    "basis": "https://www.sqlite.org/syntax/upsert-clause.html",
+    "since": "3.24.0",
+    "access": "newQuery",
+    "diagram": "upsert-clause",
+    "topic": "https://www.sqlite.org/lang_upsert.html"
+  },
+  {
+    "id": "syntax.upsert-clause.target-do-nothing",
+    "title": "ON CONFLICT (target) DO NOTHING",
+    "basis": "https://www.sqlite.org/syntax/upsert-clause.html",
+    "since": "3.24.0",
+    "access": "newQuery",
+    "diagram": "upsert-clause",
+    "topic": "https://www.sqlite.org/lang_upsert.html"
+  },
+  {
+    "id": "syntax.upsert-clause.target-where",
+    "title": "ON CONFLICT (target) WHERE expr",
+    "basis": "https://www.sqlite.org/syntax/upsert-clause.html",
+    "since": "3.24.0",
+    "access": "newQuery",
+    "diagram": "upsert-clause",
+    "topic": "https://www.sqlite.org/lang_upsert.html"
+  },
+  {
+    "id": "syntax.upsert-clause.do-update",
+    "title": "ON CONFLICT (target) DO UPDATE SET ...",
+    "basis": "https://www.sqlite.org/syntax/upsert-clause.html",
+    "since": "3.24.0",
+    "access": "newQuery",
+    "diagram": "upsert-clause",
+    "topic": "https://www.sqlite.org/lang_upsert.html"
+  },
+  {
+    "id": "syntax.upsert-clause.do-update-where",
+    "title": "DO UPDATE SET ... WHERE expr",
+    "basis": "https://www.sqlite.org/syntax/upsert-clause.html",
+    "since": "3.24.0",
+    "access": "newQuery",
+    "diagram": "upsert-clause",
+    "topic": "https://www.sqlite.org/lang_upsert.html"
+  },
+  {
+    "id": "syntax.upsert-clause.excluded",
+    "title": "excluded.column reference",
+    "basis": "https://www.sqlite.org/syntax/upsert-clause.html",
+    "since": "3.24.0",
+    "access": "newQuery",
+    "diagram": "upsert-clause",
+    "topic": "https://www.sqlite.org/lang_upsert.html"
+  },
+  {
+    "id": "syntax.upsert-clause.row-value-set",
+    "title": "DO UPDATE SET (column, ...) = row value",
+    "basis": "https://www.sqlite.org/syntax/upsert-clause.html",
+    "since": "3.24.0",
+    "access": "newQuery",
+    "diagram": "upsert-clause",
+    "topic": "https://www.sqlite.org/lang_upsert.html"
+  },
+  {
+    "id": "syntax.upsert-clause.multiple-clauses",
+    "title": "Several ON CONFLICT clauses",
+    "basis": "https://www.sqlite.org/syntax/upsert-clause.html",
+    "since": "3.24.0",
+    "access": "newQuery",
+    "diagram": "upsert-clause",
+    "topic": "https://www.sqlite.org/lang_upsert.html"
+  },
+  {
+    "id": "syntax.upsert-clause.last-without-target",
+    "title": "Final ON CONFLICT clause without target after targeted clauses",
+    "basis": "https://www.sqlite.org/syntax/upsert-clause.html",
+    "since": "3.24.0",
+    "access": "newQuery",
+    "diagram": "upsert-clause",
+    "topic": "https://www.sqlite.org/lang_upsert.html"
+  },
+  {
+    "id": "syntax.vacuum-stmt.vacuum",
+    "title": "VACUUM",
+    "basis": "https://www.sqlite.org/syntax/vacuum-stmt.html",
+    "access": "newQuery",
+    "diagram": "vacuum-stmt",
+    "topic": "https://www.sqlite.org/lang_vacuum.html"
+  },
+  {
+    "id": "syntax.vacuum-stmt.schema",
+    "title": "VACUUM schema-name",
+    "basis": "https://www.sqlite.org/syntax/vacuum-stmt.html",
+    "access": "newQuery",
+    "diagram": "vacuum-stmt",
+    "topic": "https://www.sqlite.org/lang_vacuum.html"
+  },
+  {
+    "id": "syntax.vacuum-stmt.into",
+    "title": "VACUUM INTO filename",
+    "basis": "https://www.sqlite.org/syntax/vacuum-stmt.html",
+    "since": "3.27.0",
+    "access": "newQuery",
+    "diagram": "vacuum-stmt",
+    "topic": "https://www.sqlite.org/lang_vacuum.html"
+  },
+  {
+    "id": "syntax.window-defn.partition-by",
+    "title": "Window definition with PARTITION BY",
+    "basis": "https://www.sqlite.org/syntax/window-defn.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "window-defn",
+    "topic": "https://www.sqlite.org/windowfunctions.html"
+  },
+  {
+    "id": "syntax.window-defn.order-by",
+    "title": "Window definition with ORDER BY",
+    "basis": "https://www.sqlite.org/syntax/window-defn.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "window-defn",
+    "topic": "https://www.sqlite.org/windowfunctions.html"
+  },
+  {
+    "id": "syntax.window-defn.frame",
+    "title": "Window definition with frame-spec",
+    "basis": "https://www.sqlite.org/syntax/window-defn.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "window-defn",
+    "topic": "https://www.sqlite.org/windowfunctions.html"
+  },
+  {
+    "id": "syntax.window-defn.base-window",
+    "title": "Window definition based on another window",
+    "basis": "https://www.sqlite.org/syntax/window-defn.html",
+    "since": "3.28.0",
+    "access": "newQuery",
+    "diagram": "window-defn",
+    "topic": "https://www.sqlite.org/windowfunctions.html"
+  },
+  {
+    "id": "syntax.window-function-invocation.over-defn",
+    "title": "window-func (...) OVER (window-defn)",
+    "basis": "https://www.sqlite.org/syntax/window-function-invocation.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "window-function-invocation",
+    "topic": "https://www.sqlite.org/windowfunctions.html"
+  },
+  {
+    "id": "syntax.window-function-invocation.over-name",
+    "title": "window-func (...) OVER window-name",
+    "basis": "https://www.sqlite.org/syntax/window-function-invocation.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "window-function-invocation",
+    "topic": "https://www.sqlite.org/windowfunctions.html"
+  },
+  {
+    "id": "syntax.window-function-invocation.star",
+    "title": "window-func (*) OVER ...",
+    "basis": "https://www.sqlite.org/syntax/window-function-invocation.html",
+    "since": "3.25.0",
+    "access": "newQuery",
+    "diagram": "window-function-invocation",
+    "topic": "https://www.sqlite.org/windowfunctions.html"
+  },
+  {
+    "id": "syntax.window-function-invocation.filter",
+    "title": "window-func (...) FILTER (...) OVER ...",
+    "basis": "https://www.sqlite.org/syntax/window-function-invocation.html",
+    "since": "3.30.0",
+    "access": "newQuery",
+    "diagram": "window-function-invocation",
+    "topic": "https://www.sqlite.org/windowfunctions.html"
+  },
+  {
+    "id": "syntax.with-clause.with",
+    "title": "WITH cte-table-name AS (select-stmt)",
+    "basis": "https://www.sqlite.org/syntax/with-clause.html",
+    "since": "3.8.3",
+    "access": "newQuery",
+    "diagram": "with-clause",
+    "topic": "https://www.sqlite.org/lang_with.html"
+  },
+  {
+    "id": "syntax.with-clause.recursive",
+    "title": "WITH RECURSIVE",
+    "basis": "https://www.sqlite.org/syntax/with-clause.html",
+    "since": "3.8.3",
+    "access": "newQuery",
+    "diagram": "with-clause",
+    "topic": "https://www.sqlite.org/lang_with.html"
+  },
+  {
+    "id": "syntax.with-clause.materialized",
+    "title": "AS MATERIALIZED",
+    "basis": "https://www.sqlite.org/syntax/with-clause.html",
+    "since": "3.35.0",
+    "access": "newQuery",
+    "diagram": "with-clause",
+    "topic": "https://www.sqlite.org/lang_with.html"
+  },
+  {
+    "id": "syntax.with-clause.not-materialized",
+    "title": "AS NOT MATERIALIZED",
+    "basis": "https://www.sqlite.org/syntax/with-clause.html",
+    "since": "3.35.0",
+    "access": "newQuery",
+    "diagram": "with-clause",
+    "topic": "https://www.sqlite.org/lang_with.html"
+  },
+  {
+    "id": "syntax.with-clause.multiple",
+    "title": "Several CTEs in one WITH clause",
+    "basis": "https://www.sqlite.org/syntax/with-clause.html",
+    "since": "3.8.3",
+    "access": "newQuery",
+    "diagram": "with-clause",
+    "topic": "https://www.sqlite.org/lang_with.html"
+  }
+]

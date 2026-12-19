@@ -27,6 +27,8 @@ export const PRESETS: Record<string, string> = {
   worktree: "worktree",
   "vanilla-native": "vanilla",
   "vanilla-plain": "vanilla",
+  /** The released 0.5.0 sources the feature_006 package-change comparison measures the candidate against. */
+  "42683cc": "git:42683cc",
 };
 
 /** Everything besides the package source that decides what a run measures: drivers, scales, fixtures, hooks, seeding and how the server starts. */
@@ -130,6 +132,18 @@ async function exportsPrepare(src: string): Promise<boolean> {
   return /^export \{[^}]*\bprepareDbxExp\b[^}]*\} from "\.\/adapters\/jsvm\/record-sql\.js";/m.test(await readFile(join(src, "jsvm.ts"), "utf8"));
 }
 
+/** A source with the per-request Context exports createContext from its JSVM entry point. */
+async function exportsContext(src: string): Promise<boolean> {
+  return /^export \{[^}]*\bcreateContext\b[^}]*\} from "\.\/adapters\/jsvm\/context\.js";/m.test(await readFile(join(src, "jsvm.ts"), "utf8"));
+}
+
+/** API-01: a source whose createRecordSql has the (app, options?) overload reads $dbx itself when no dbx is passed. */
+async function recordSqlOptionalDbx(src: string): Promise<boolean> {
+  const path = join(src, "adapters", "jsvm", "record-sql.ts");
+  if (!(await exists(path))) return false;
+  return /^export function createRecordSql\(app: \w+, options\?: /m.test(await readFile(path, "utf8"));
+}
+
 async function bundle(entry: string, outfile: string, plugins: Plugin[] = [], define: Record<string, string> = {}): Promise<number> {
   await build({ ...BUNDLE_SETTINGS, entryPoints: [join(perfRoot, "hooks", entry)], outfile, logLevel: "warning", plugins, define });
   return (await stat(outfile)).size;
@@ -148,19 +162,23 @@ export async function buildVariants(specs: { name: string; source: string }[]): 
     const outfile = join(out, `${spec.name}.js`);
     if (spec.source === "vanilla") {
       if (spec.name !== "vanilla-native" && spec.name !== "vanilla-plain") throw new Error("vanilla variants are vanilla-native and vanilla-plain");
-      const bytes = await bundle(`${spec.name}.ts`, outfile);
+      // Both vanilla variants bundle vanilla-feature.ts, which adds the feature_006 ids to vanilla.ts; the define picks the form.
+      const bytes = await bundle("vanilla-feature.ts", outfile, [], { VANILLA_PLAIN: String(spec.name === "vanilla-plain") });
       variants.push({ name: spec.name, kind: "vanilla", source: "vanilla", commit: await git("rev-parse", "HEAD"), bundleBytes: bytes });
       continue;
     }
     const resolved = await pbQuerySource(spec.source);
     // The post-0.1.0 APIs arrived together; createRecordSql is the last of them, so its file marks a source that has them all.
     // A source that also has the native SQLite syntax builders bundles pb-query-sqlite.ts, which extends the next entry, and
-    // one that also has prepareDbxExp bundles pb-query-prepared.ts, which extends the sqlite entry.
+    // one that also has prepareDbxExp bundles pb-query-prepared.ts, which extends the sqlite entry. One that also exports
+    // createContext bundles pb-query-feature.ts (the feature_006 comparisons), which extends the prepared entry.
     const next = await exists(join(resolved.src, "adapters", "jsvm", "record-sql.ts"));
     const sqlite = next && (await exportsCollate(resolved.src));
-    const entry = sqlite && (await exportsPrepare(resolved.src)) ? "pb-query-prepared.ts" : sqlite ? "pb-query-sqlite.ts" : next ? "pb-query-next.ts" : "pb-query.ts";
+    const prepared = sqlite && (await exportsPrepare(resolved.src));
+    const entry =
+      prepared && (await exportsContext(resolved.src)) ? "pb-query-feature.ts" : prepared ? "pb-query-prepared.ts" : sqlite ? "pb-query-sqlite.ts" : next ? "pb-query-next.ts" : "pb-query.ts";
     const sourceSha256 = await hashFiles(resolved.src, ["."]);
-    const define = { CREATE_DBX_TAKES_DBX: String(await createDbxTakesDbx(resolved.src)) };
+    const define = { CREATE_DBX_TAKES_DBX: String(await createDbxTakesDbx(resolved.src)), RECORD_SQL_OPTIONAL_DBX: String(await recordSqlOptionalDbx(resolved.src)) };
     const bytes = await bundle(entry, outfile, [pbQueryFrom(resolved.src)], define);
     variants.push({ name: spec.name, kind: "pb-query", source: spec.source, commit: resolved.commit, ...(resolved.dirty === undefined ? {} : { dirty: resolved.dirty }), sourceSha256, bundleBytes: bytes });
   }

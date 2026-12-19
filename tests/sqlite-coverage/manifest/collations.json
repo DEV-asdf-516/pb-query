@@ -1,0 +1,23 @@
+[
+  {
+    "id": "collation.binary",
+    "title": "BINARY collating sequence",
+    "basis": "https://www.sqlite.org/datatype3.html#collation",
+    "access": "newQuery",
+    "collation": "BINARY"
+  },
+  {
+    "id": "collation.nocase",
+    "title": "NOCASE collating sequence",
+    "basis": "https://www.sqlite.org/datatype3.html#collation",
+    "access": "newQuery",
+    "collation": "NOCASE"
+  },
+  {
+    "id": "collation.rtrim",
+    "title": "RTRIM collating sequence",
+    "basis": "https://www.sqlite.org/datatype3.html#collation",
+    "access": "newQuery",
+    "collation": "RTRIM"
+  }
+]

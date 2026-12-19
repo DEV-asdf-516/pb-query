@@ -58,7 +58,7 @@ describe("SQL select queries through createDbx on PocketBase 0.40.6", () => {
   });
 
   describe.each(BUNDLERS)("%s bundle", (bundler) => {
-    it("runs the goal example with title null for a member without posts and matches newQuery", async () => {
+    it("runs the goal example with title null for a member without posts and matches newQuery [cov:syntax.join-operator.left] [cov:syntax.join-constraint.on] [cov:syntax.select-core.where] [cov:syntax.select-core.from-table] [cov:syntax.expr.greater-equal] [cov:syntax.expr.not-equal-ansi] [cov:syntax.expr.and] [cov:syntax.expr.equal] [cov:syntax.select-stmt.order-by] [cov:syntax.ordering-term.asc] [cov:syntax.result-column.alias]", async () => {
       const result = (await route(bundler, "example")) as { compiled: { sql: string; params: unknown }; rows: unknown[]; raw: unknown[] };
       expect(result.rows).toEqual([
         { userId: ids.ann, name: "ann", title: "ann first" },
@@ -84,7 +84,7 @@ describe("SQL select queries through createDbx on PocketBase 0.40.6", () => {
       expect(result.rows).toContainEqual({ title: "ann second", score: 2, published: false, tags: "[]", meta: null });
     });
 
-    it("handles aliases, distinct, LEFT JOIN nulls, NULL checks, paging and bound special characters", async () => {
+    it("handles aliases, distinct, LEFT JOIN nulls, NULL checks, paging and bound special characters [cov:syntax.ordering-term.desc] [cov:syntax.select-stmt.limit] [cov:syntax.join-operator.inner]", async () => {
       expect(await route(bundler, "alias")).toEqual([
         { authorName: "bob", authorLevel: 20 },
         { authorName: "ann", authorLevel: 30 },

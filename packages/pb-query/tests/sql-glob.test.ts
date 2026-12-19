@@ -19,7 +19,7 @@ describe("glob()/notGlob()", () => {
     });
   });
 
-  it("renders collated and fn values, and OR around them, without LIKE escaping", () => {
+  it("renders collated and fn values, and OR around them, without LIKE escaping [cov:syntax.expr.glob] [cov:syntax.expr.not-glob]", () => {
     const query = base.where(or(glob(collate(POSTS.title, "NOCASE"), "a*"), notGlob(fn.lower(POSTS.title), "%_")));
     expect(query.compile()).toEqual({
       sql: "SELECT [[posts.id]] AS [[id]] FROM {{posts}} WHERE ([[posts.title]] COLLATE NOCASE) GLOB {:p0} OR LOWER([[posts.title]]) NOT GLOB {:p1}",

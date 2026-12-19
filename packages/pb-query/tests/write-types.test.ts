@@ -115,7 +115,7 @@ describe("write types", () => {
     void invalid;
   });
 
-  it("rejects invalid Record and SQL writes", () => {
+  it("rejects invalid Record and SQL writes [cov:syntax.insert-stmt.insert-values]", () => {
     // Type-only cases: never executed, checked by tsc.
     const invalid = () => {
       // @ts-expect-error required field missing on create

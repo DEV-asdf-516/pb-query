@@ -332,8 +332,9 @@ pbQuerySourceTester.run("no-query-in-loop (JsvmContext parameters)", asRule(noQu
 });
 
 jsvmTester.run("no-unbounded-query (pb-query createContext)", asRule(noUnboundedQuery), {
-  valid: [`${ctxImport}const ctx = createContext(app); ctx.db.select(POSTS.id).from(POSTS).limit(20).fetch(); ctx.records.from(POSTS).fetchAll();`],
+  valid: [`${ctxImport}const ctx = createContext(app); ctx.db.select(POSTS.id).from(POSTS).limit(20).fetch();`],
   invalid: [
+    { code: `${ctxImport}const ctx = createContext(app); ctx.records.from(POSTS).fetchAll();`, errors: [{ messageId: "recordsWithoutLimit", data: { method: "fetchAll" } }] },
     { code: `${ctxImport}const ctx = createContext(app); ctx.db.select(POSTS.id).from(POSTS).fetch();`, errors: [{ messageId: "pbQuerySelectWithoutLimit" }] },
     { code: `${ctxImport}const { db } = createContext(app); db.select(POSTS.id).from(POSTS).fetch();`, errors: [{ messageId: "pbQuerySelectWithoutLimit" }] },
   ],

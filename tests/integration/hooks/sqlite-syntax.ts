@@ -1,8 +1,8 @@
 import { EMPTY_CONDITION, alias, and, collection, f, not, or, table } from "pb-query";
 import { createDbx, dbxExp, prepareDbxExp, type JsvmApp, type JsvmDbx, type JsvmWritableRecord } from "pb-query/jsvm";
 import { collate, count, exists, glob, match, notGlob, param, select, unaryPlus, type CompiledSql } from "pb-query/sql";
+import { attempt, rawRows } from "./raw-sql.js";
 
-declare const DynamicModel: new (shape: Record<string, unknown>) => Record<string, unknown>;
 declare const arrayOf: <T>(model: T) => ArrayLike<T>;
 declare const nullString: () => unknown;
 declare const nullFloat: () => unknown;
@@ -61,32 +61,6 @@ const FTS_SETUP = [
   "DELETE FROM sx_entries_fts",
   "INSERT INTO sx_entries_fts (title, entryId) SELECT title, id FROM sx_entries",
 ];
-
-/** Hand-written SQL read through the native API, converted the way createDbx returns rows (nullable slots through valueOf). */
-function rawRows(app: RawApp, sql: string, params: Record<string, unknown>, shape: Record<string, unknown>): Record<string, unknown>[] {
-  const rows = arrayOf(new DynamicModel(shape));
-  app.db().newQuery(sql).bind(params).all(rows);
-  const out: Record<string, unknown>[] = [];
-  for (let i = 0; i < rows.length; i++) {
-    const model = rows[i] as Record<string, unknown>;
-    const row: Record<string, unknown> = {};
-    for (const key of Object.keys(shape)) {
-      const value = model[key];
-      row[key] = typeof shape[key] === "object" ? (value === null || value === undefined ? null : (value as { valueOf(): unknown }).valueOf()) : value;
-    }
-    out.push(row);
-  }
-  return out;
-}
-
-/** Rows, or the error text when SQLite (or pb-query) rejects the query. */
-function attempt(run: () => unknown): unknown {
-  try {
-    return { rows: run() };
-  } catch (error) {
-    return { error: String((error as Error).message ?? error) };
-  }
-}
 
 const pair = (pbq: () => unknown, hand: () => unknown) => ({ pbq: attempt(pbq), hand: attempt(hand) });
 
@@ -689,6 +663,68 @@ function preparedTx(app: App, dbx: JsvmDbx): unknown {
   return { before, inside, rolledBack, after: search(app) };
 }
 
+/** Plans kept for the life of the JSVM runtime and bound per request; the twin compiles the same condition under another prefix. */
+const HANDLE_PLAN = prepareDbxExp(HANDLES, HANDLES.handle.eq(param.text("handle")), "rb");
+const HANDLE_TWIN = prepareDbxExp(HANDLES, HANDLES.handle.eq(param.text("handle")), "rc");
+
+function errorText(run: () => unknown): string {
+  try {
+    run();
+    return "none";
+  } catch (error) {
+    return String((error as Error).message);
+  }
+}
+
+/**
+ * One request's use of the module-level plan: refused bindings first, then the request's own value through the app, two
+ * bindings in one query under the same and under different prefixes, and a row written in a transaction read through txApp
+ * and through the outer app.
+ */
+function rebind(app: App, dbx: JsvmDbx, value: string): unknown {
+  const handles = (reader: App, ...expressions: unknown[]) => {
+    let query = recordQuery(reader, "sx_handles");
+    for (const expression of expressions) query = query.andWhere(expression);
+    const { records } = recordsOf(query.orderBy("sx_handles.handle ASC"));
+    const found: string[] = [];
+    for (let i = 0; i < records.length; i++) found.push((records[i] as JsvmWritableRecord).getString("handle"));
+    return found;
+  };
+  const refused = {
+    wrongKey: errorText(() => HANDLE_PLAN.bind(dbx, { handle: value, other: value } as never)),
+    missingKey: errorText(() => HANDLE_PLAN.bind(dbx, {} as never)),
+    wrongType: errorText(() => HANDLE_PLAN.bind(dbx, { handle: 1 } as never)),
+  };
+  const bound = HANDLE_PLAN.bind(dbx, { handle: value });
+  const written = `${value}-tx`;
+  let inside: { txApp: string[]; app: string[] } = { txApp: [], app: [] };
+  let rolledBack = false;
+  try {
+    app.runInTransaction((tx) => {
+      const record = new NewRecord(tx.findCollectionByNameOrId("sx_handles"));
+      record.set("handle", written);
+      tx.save(record);
+      const own = HANDLE_PLAN.bind(dbx, { handle: written });
+      inside = { txApp: handles(tx, own), app: handles(app, own) };
+      throw new Error("roll back");
+    });
+  } catch (error) {
+    rolledBack = String(error).includes("roll back");
+  }
+  return {
+    sql: HANDLE_PLAN.sql,
+    slots: HANDLE_PLAN.slots,
+    refused,
+    params: recordQuery(app, "sx_handles").andWhere(bound).build().params(),
+    found: handles(app, bound),
+    samePrefix: handles(app, bound, HANDLE_PLAN.bind(dbx, { handle: "zed" })),
+    twoPrefixes: handles(app, bound, HANDLE_TWIN.bind(dbx, { handle: "zed" })),
+    inside,
+    rolledBack,
+    after: handles(app, HANDLE_PLAN.bind(dbx, { handle: written })),
+  };
+}
+
 const MEMBERS = collection("members", "auth", { id: f.text({ required: true }), nickname: f.text({ required: true }) });
 
 function protectedWrite(app: App): unknown {
@@ -733,6 +769,8 @@ export function run(app: App, dbx: JsvmDbx, name: string, arg: string): unknown 
         return preparedShapeCases(app, dbx);
       case "prepared-tx":
         return preparedTx(app, dbx);
+      case "rebind":
+        return rebind(app, dbx, arg);
       default:
         return { error: `unknown case ${name}` };
     }

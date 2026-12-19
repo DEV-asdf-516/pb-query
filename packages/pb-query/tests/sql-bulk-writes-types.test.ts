@@ -6,7 +6,7 @@ import { MEMBERS, POSTS } from "./schema-fixture.js";
 declare const app: JsvmApp;
 
 describe("jsonRows and INSERT ... SELECT types", () => {
-  it("types jsonRows columns by their declared kinds and scopes them to the alias", () => {
+  it("types jsonRows columns by their declared kinds and scopes them to the alias [cov:fn.json_each/1] [cov:syntax.table-or-subquery.table-function]", () => {
     // Type-only: never executed.
     const check = () => {
       const src = jsonRows("src", [{ id: "a", n: 1, ok: true, note: null }], { id: "text", n: "number", ok: "bool", note: "text?" });
@@ -33,7 +33,7 @@ describe("jsonRows and INSERT ... SELECT types", () => {
     void check;
   });
 
-  it("types columns declared by fields so a select field takes them without a cast, and keeps plain text out of it", () => {
+  it("types columns declared by fields so a select field takes them without a cast, and keeps plain text out of it [cov:syntax.insert-stmt.select]", () => {
     const check = () => {
       const db = createDbx(app);
       const src = jsonRows("src", [{ status: "live", meta: null }], { status: POSTS.status, meta: POSTS.meta });

@@ -33,7 +33,7 @@ function scanShapes(run: (db: ReturnType<typeof createDbx>) => unknown): Model[]
 }
 
 describe("collate()", () => {
-  it("renders the collated expression on the left of a comparison and in ORDER BY with the name bare", () => {
+  it("renders the collated expression on the left of a comparison and in ORDER BY with the name bare [cov:syntax.expr.collate] [cov:collation.nocase]", () => {
     const query = select(MEMBERS.id).from(MEMBERS).where(collate(MEMBERS.nickname, "NOCASE").eq("Ann")).orderBy(collate(MEMBERS.nickname, "NOCASE").asc());
     expect(query.compile()).toEqual({
       sql: "SELECT [[members.id]] AS [[id]] FROM {{members}} WHERE ([[members.nickname]] COLLATE NOCASE) = {:p0} ORDER BY ([[members.nickname]] COLLATE NOCASE) ASC",
@@ -41,7 +41,7 @@ describe("collate()", () => {
     });
   });
 
-  it("renders BINARY and RTRIM, a collated select alias, GROUP BY and HAVING with every value bound", () => {
+  it("renders BINARY and RTRIM, a collated select alias, GROUP BY and HAVING with every value bound [cov:collation.binary] [cov:collation.rtrim]", () => {
     const query = select(collate(MEMBERS.nickname, "RTRIM").as("name"), count().as("n"))
       .from(MEMBERS)
       .where(
@@ -73,7 +73,7 @@ describe("collate()", () => {
 });
 
 describe("unaryPlus()", () => {
-  it("renders (+x) in WHERE, and(), ORDER BY and SELECT with no CAST or + 0", () => {
+  it("renders (+x) in WHERE, and(), ORDER BY and SELECT with no CAST or + 0 [cov:syntax.expr.unary-plus]", () => {
     const query = select(unaryPlus(POSTS.status).as("status"), unaryPlus(POSTS.score).as("score"))
       .from(POSTS)
       .where(and(unaryPlus(POSTS.status).eq("live"), unaryPlus(POSTS.score).gt(3)))

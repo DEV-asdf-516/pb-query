@@ -58,6 +58,10 @@ export interface Sort<T extends string = string, N extends string = string, V = 
   readonly table?: T;
   readonly key?: N;
   readonly value?: V;
+  /** NULLS FIRST: an SQL-only sort, which Record API orderBy() and keyset() do not take. */
+  nullsFirst(): Sort<T, never, never>;
+  /** NULLS LAST: an SQL-only sort, which Record API orderBy() and keyset() do not take. */
+  nullsLast(): Sort<T, never, never>;
 }
 
 /** A field sort names its field (key); an expression sort has no key and is rejected. */
@@ -189,6 +193,13 @@ export function scalarOf(value: unknown): Scalar {
   if (isParam(value)) {
     throw new PbQueryError(`param() slot ${value.node.name} is not a plain value: slots are comparison, BETWEEN, IN, GLOB or MATCH operands only`);
   }
+  if (value instanceof ArrayBuffer || Array.isArray(value)) {
+    throw new PbQueryError(`${Array.isArray(value) ? "An array" : "An ArrayBuffer"} is not a bindable value; pass a Uint8Array for a BLOB`);
+  }
+  if (value instanceof Uint8Array) {
+    if (value.length === 0) throw new PbQueryError("A zero-length Uint8Array binds as NULL in PocketBase; use literal(new Uint8Array(0)) for an empty BLOB");
+    return new Uint8Array(value);
+  }
   return value instanceof Date ? value.toISOString().replace("T", " ") : (value as Scalar);
 }
 
@@ -316,9 +327,20 @@ const element = (quantifier: "any" | "all") =>
       contains: (value: string) => build({ kind: "element", quantifier, op: "contains", field: node, value: valueNode(value) }),
     });
   };
+const placed = (nulls: "first" | "last") =>
+  function (this: { readonly node: SortNode }) {
+    return sortOf(Object.freeze(Object.assign({}, this.node, { nulls })));
+  };
+const SORT_PROTO = Object.freeze({ nullsFirst: placed("first"), nullsLast: placed("last") });
+
+/** A frozen sort over node; field and expression sorts share nullsFirst()/nullsLast(), which return a new sort. */
+export function sortOf(node: SortNode): Sort {
+  return Object.freeze({ __proto__: SORT_PROTO, node }) as unknown as Sort;
+}
+
 const sort = (direction: "asc" | "desc") =>
   function (this: Bound) {
-    return Object.freeze({ node: Object.freeze<SortNode>({ kind: "sort", expr: this.node, direction }) });
+    return sortOf(Object.freeze<SortNode>({ kind: "sort", expr: this.node, direction }));
   };
 
 const eqOps = { eq: compare("eq"), ne: compare("ne") };

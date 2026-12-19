@@ -1,13 +1,43 @@
 import { describe, expectTypeOf, it } from "vitest";
-import { alias, type SqlCondition } from "../src/index.js";
+import { alias, f, inSchema, table, type SqlCondition } from "../src/index.js";
 import { path, recordQuery } from "../src/filter.js";
-import { collate, fn, select } from "../src/sql.js";
+import { collate, fn, jsonEach, pragmaTable, select } from "../src/sql.js";
 import { MEMBERS, POSTS } from "./schema-fixture.js";
 
 const P2 = alias(POSTS, "p2");
 
+describe("expression inTable()/inTableFunction() types", () => {
+  it("type IN table over the expression's tables only [cov:syntax.expr.in-table]", () => {
+    const check = () => {
+      const list = table("in_list", { v: f.text() });
+      const nick = collate(MEMBERS.nickname, "NOCASE");
+      expectTypeOf(nick.inTable(list)).toEqualTypeOf<SqlCondition<"members">>();
+      expectTypeOf(nick.notInTable(inSchema("main", list))).toEqualTypeOf<SqlCondition<"members">>();
+      select(MEMBERS.id).from(MEMBERS).where(nick.inTable(list)).compile();
+      // @ts-expect-error: a table operand, not a value list
+      nick.inTable(["a"]);
+      // @ts-expect-error: the expression reads posts, which is not in FROM
+      select(MEMBERS.id).from(MEMBERS).where(collate(POSTS.title, "NOCASE").inTable(list)).compile();
+    };
+    void check;
+  });
+
+  it("type IN name(args) with the tables its arguments read [cov:syntax.expr.in-table-function]", () => {
+    const check = () => {
+      const nick = collate(MEMBERS.nickname, "NOCASE");
+      expectTypeOf(nick.inTableFunction(pragmaTable.compileOptions().as("o"))).toEqualTypeOf<SqlCondition<"members">>();
+      expectTypeOf(nick.notInTableFunction(jsonEach(POSTS.title).as("j"))).toEqualTypeOf<SqlCondition<"members" | "posts">>();
+      // @ts-expect-error: a table function source, not a table
+      nick.inTableFunction(POSTS);
+      // @ts-expect-error: the arguments read posts, which is not in FROM
+      select(MEMBERS.id).from(MEMBERS).where(nick.inTableFunction(jsonEach(POSTS.title).as("j"))).compile();
+    };
+    void check;
+  });
+});
+
 describe("expression in()/between() and field between() types", () => {
-  it("returns SQL conditions over the expression's, bounds' and subquery's outer tables", () => {
+  it("returns SQL conditions over the expression's, bounds' and subquery's outer tables [cov:syntax.expr.between] [cov:syntax.expr.in-list] [cov:syntax.expr.not-in-list] [cov:syntax.expr.in-select]", () => {
     // Type-only: never executed.
     const check = () => {
       const nick = collate(MEMBERS.nickname, "NOCASE");

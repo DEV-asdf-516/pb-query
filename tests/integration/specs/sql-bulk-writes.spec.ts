@@ -64,7 +64,7 @@ describe("R1-R3: jsonRows bulk writes and the binding limit on PocketBase 0.40.6
     if (bundleDir) await rm(bundleDir, { recursive: true, force: true });
   });
 
-  it("inserts 50 rows from jsonRows as one statement with the rows and plan of the hand-written json_each SQL", async () => {
+  it("inserts 50 rows from jsonRows as one statement with the rows and plan of the hand-written json_each SQL [cov:syntax.insert-stmt.select] [cov:fn.json_each/1] [cov:syntax.table-or-subquery.table-function]", async () => {
     const pbq = await logged<Row[]>("insert-pbq", "INSERT");
     const hand = await route<Row[]>("insert-hand");
     expect(pbq.statements).toHaveLength(1);

@@ -102,7 +102,7 @@ function paths(app: App, dbx: JsvmDbx) {
       if (parts.groupBy.length > 0) builder = builder.groupBy(...parts.groupBy);
       if (parts.having !== "") builder = builder.having(dbx.exp(parts.having));
       if (parts.orderBy.length > 0) builder = builder.orderBy(...parts.orderBy);
-      if (parts.limit !== undefined) builder = builder.limit(parts.limit);
+      if (parts.limit !== undefined) builder = builder.limit(Number(parts.limit));
       builder.bind(parts.params).all(rows);
     });
     result[name] = { createDbx: query.fetch(), newQuery: viaNewQuery, builder: viaBuilder, params: parts.params };

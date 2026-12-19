@@ -1,5 +1,45 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- pb-query factories are recognised through namespace imports, CommonJS `require` (destructuring with renames,
+  `const` aliases of the module object, `require("pb-query/jsvm").createContext(...)`) and `const` aliases of the
+  factory, and in local bundles whose exports are verified by type information or by the new
+  `settings["pb-eslint"].modules` mapping. Shadowed `require`, same-named modules and functions, unmapped dynamic paths
+  and `let`/`var` aliases are not followed. All four pb-query rules share this result.
+- `createSchemaSql` of `pb-query/jsvm` is a pb-query adapter: its `fetch()` is a read and its `execute()` a write.
+- `layer-boundaries` takes an optional `transactionControl` list of layers that may start `runInTransaction`. With it,
+  starting a transaction is no longer database access (it is reported as `transactionControl` outside those layers),
+  while query runs and native app calls stay checked against `dbAccess` inside and outside the callback. Without it
+  nothing changes.
+- `no-global-app-in-transaction` judges by the app a run executes on: contexts, adapters and queries keep the app they
+  were created from through aliases, destructuring, same-file helper arguments and returns, and `let`/`var` bindings whose
+  every value agrees. New reports: an outer app alias used inside the callback (also to create a new context there), a
+  detached write `execute`, and outer contexts held in `let` bindings or returned by helpers. A query whose app cannot be
+  established is not reported, and a context made from a transaction app outside the callback no longer is.
+
+### Changed
+
+- `no-unbounded-query` judges the bound of the final result. Compatibility: code that passed before can get new reports,
+  including under `configs.strict`:
+  - `pbQuerySelectWithoutLimit` for a compound whose `limit()` sits only on a member (`a.limit(5).unionAll(b).fetch()`);
+  - the new `recordsWithoutLimit` for `fetchAll()`, `fetchPage(page, 0 | negative)` of the `pb-query/jsvm` and
+    `pb-query/sdk` record adapters and `createRecordSql` `fetch()` without `limit()`;
+  - the new `invalidLimit` for a negative literal `limit()` on pb-query selects and `createRecordSql`;
+  - `selectWithoutLimit` for a native dbx `limit()` set only in a branch, loop body or callback.
+
+  An intended full read is marked with `// eslint-disable-next-line pb/no-unbounded-query -- <reason>`.
+
+- Compatibility: `no-global-app-in-transaction` can now report outer app aliases, detached write `execute` calls and
+  outer contexts held in `let` bindings or returned by helpers. Code that passed under 0.3.0 can therefore get new
+  reports. It no longer reports a context made from a transaction app outside the callback.
+
+### Fixed
+
+- `no-unbounded-query` no longer reports `fetch()` of a `returning(...)` write (INSERT ... SELECT included).
+
 ## 0.3.0
 
 ### Added

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PbQueryError, UnsafeWriteError, alias, and, collection, f } from "../src/index.js";
 import { createDbx, type JsvmApp } from "../src/jsvm.js";
-import { jsonRows } from "../src/sql.js";
+import { is, jsonRows, literal, row } from "../src/sql.js";
 import { DAILY_TOTALS, MEMBERS, POSTS } from "./schema-fixture.js";
 
 function stub() {
@@ -27,7 +27,64 @@ function stub() {
 }
 
 describe("SQL writes", () => {
-  it("compiles INSERT with bound values for one or many rows and executes through newQuery", () => {
+  it("guards both update and delete before the database sees a constant condition", () => {
+    const { db, calls } = stub();
+    const blob = literal(new Uint8Array([65]));
+    const sameBytes = new Uint8Array([65]);
+    const longer = new Uint8Array([65, 0]);
+    const wholeTable = [
+      is(literal(1), literal(1)),
+      is(literal(null), literal(null)),
+      literal(1).between(0, 2),
+      row(1, 2).eq(row(1, 2)),
+      row(1, 2).lt(row(1, 3)),
+      // Each surface form reaches the same pre-execution guard.
+      literal(null).isNull(),
+      literal(1).isNotNull(),
+      literal(1).in([2, 1]),
+      literal(1).notIn([2, 3]),
+      row(1, 2).in([row(2, 2), row(1, 2)]),
+      row(1, 2).notIn([row(2, 2)]),
+      literal("a").between("a", "a"),
+      blob.isNotNull(),
+      literal(new Uint8Array()).isNotNull(),
+      blob.in([sameBytes]),
+      blob.notIn([longer]),
+      blob.eq(literal(sameBytes)),
+      blob.lt(literal(longer)),
+      row(blob, 2).in([row(literal(sameBytes), 2)]),
+    ];
+    for (const condition of wholeTable) {
+      expect(() => db.update(POSTS).set({ score: 1 }).where(condition).compile()).toThrow(UnsafeWriteError);
+      expect(() => db.deleteFrom(POSTS).where(condition).compile()).toThrow(UnsafeWriteError);
+    }
+    const nullRow = row(literal(null), 2);
+    const noProofOfAllRows = [
+      nullRow.eq(row(literal(null), 2)).not(),
+      nullRow.notIn([row(literal(null), 2)]),
+      literal(1).between(2, 3),
+      literal(1).isNull(),
+      literal(1).in([2, 3]),
+      literal(1).notIn([1, 2]),
+      row(1, 2).in([row(2, 2)]),
+      row(1, 2).notIn([row(1, 2)]),
+      blob.isNull(),
+      blob.in([longer]),
+      blob.notIn([sameBytes]),
+      blob.eq(literal(longer)),
+      blob.gt(literal(longer)),
+      POSTS.score.isNotNull(),
+      POSTS.score.in([1, 2]),
+    ];
+    for (const condition of noProofOfAllRows) {
+      expect(() => db.update(POSTS).set({ score: 1 }).where(condition).compile()).not.toThrow();
+      expect(() => db.deleteFrom(POSTS).where(condition).compile()).not.toThrow();
+    }
+    expect(() => db.deleteFrom(POSTS).where(wholeTable[0]!).allRows().compile()).not.toThrow();
+    expect(calls).toEqual([]);
+  });
+
+  it("compiles INSERT with bound values for one or many rows and executes through newQuery [cov:syntax.insert-stmt.insert-values]", () => {
     const { db, calls } = stub();
     expect(db.insertInto(POSTS).values({ title: "it's", score: 2, published: true, tags: '["news"]' }).compile()).toEqual({
       sql: "INSERT INTO {{posts}} ([[title]], [[score]], [[published]], [[tags]]) VALUES ({:p0}, {:p1}, {:p2}, {:p3})",
@@ -46,7 +103,7 @@ describe("SQL writes", () => {
     ]);
   });
 
-  it("compiles UPDATE and DELETE with SET values bound before the condition", () => {
+  it("compiles UPDATE and DELETE with SET values bound before the condition [cov:syntax.update-stmt.where] [cov:syntax.delete-stmt.where]", () => {
     const { db } = stub();
     expect(db.update(POSTS).set({ score: 3 }).set({ title: "t" }).where(POSTS.id.eq("p1")).where(POSTS.score.lt(9)).compile()).toEqual({
       sql: "UPDATE {{posts}} SET [[score]] = {:p0}, [[title]] = {:p1} WHERE [[posts.id]] = {:p2} AND [[posts.score]] < {:p3}",

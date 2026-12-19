@@ -12,7 +12,7 @@ const FTS = table("items_fts", { title: f.text(), ref: f.text(), rank: f.number(
 const F = alias(FTS, "f");
 
 describe("match() and joined dbxExp() types", () => {
-  it("reference the query alias of the table or column", () => {
+  it("reference the query alias of the table or column [cov:syntax.expr.match] [cov:module.fts5.match-table] [cov:module.fts5.match-column]", () => {
     // Type-only: never executed.
     const check = () => {
       expectTypeOf(match(FTS, "a")).toEqualTypeOf<SqlCondition<"items_fts">>();

@@ -1,0 +1,5596 @@
+{
+  "platform": "darwin_arm64",
+  "pocketbaseVersion": "0.40.6",
+  "zipSha256": "7f2f7544e9ee5994ab69f84b22a4ab9a3bcfed58c1dad7206d05ebeb753f968b",
+  "binarySha256": "d313ba59879e96a5ab566c6763f4ae9b63dc62e9fee78782276407808905d54f",
+  "sqliteVersion": "3.53.4",
+  "sourceId": "2026-07-24 19:02:57 bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e09459bcc",
+  "compileOptions": [
+    "ATOMIC_INTRINSICS=1",
+    "COMPILER=clang-21.0.0",
+    "DEFAULT_AUTOVACUUM",
+    "DEFAULT_CACHE_SIZE=-2000",
+    "DEFAULT_FILE_FORMAT=4",
+    "DEFAULT_JOURNAL_SIZE_LIMIT=-1",
+    "DEFAULT_MEMSTATUS=0",
+    "DEFAULT_MMAP_SIZE=0",
+    "DEFAULT_PAGE_SIZE=4096",
+    "DEFAULT_PCACHE_INITSZ=20",
+    "DEFAULT_RECURSIVE_TRIGGERS",
+    "DEFAULT_SECTOR_SIZE=4096",
+    "DEFAULT_SYNCHRONOUS=2",
+    "DEFAULT_WAL_AUTOCHECKPOINT=1000",
+    "DEFAULT_WAL_SYNCHRONOUS=2",
+    "DEFAULT_WORKER_THREADS=0",
+    "DIRECT_OVERFLOW_READ",
+    "DISABLE_INTRINSIC",
+    "ENABLE_COLUMN_METADATA",
+    "ENABLE_DBPAGE_VTAB",
+    "ENABLE_DBSTAT_VTAB",
+    "ENABLE_FTS5",
+    "ENABLE_GEOPOLY",
+    "ENABLE_MATH_FUNCTIONS",
+    "ENABLE_MEMORY_MANAGEMENT",
+    "ENABLE_OFFSET_SQL_FUNC",
+    "ENABLE_PREUPDATE_HOOK",
+    "ENABLE_RBU",
+    "ENABLE_RTREE",
+    "ENABLE_SESSION",
+    "ENABLE_SNAPSHOT",
+    "ENABLE_STAT4",
+    "ENABLE_UNLOCK_NOTIFY",
+    "LIKE_DOESNT_MATCH_BLOBS",
+    "MALLOC_SOFT_LIMIT=1024",
+    "MAX_ATTACHED=10",
+    "MAX_COLUMN=2000",
+    "MAX_COMPOUND_SELECT=500",
+    "MAX_DEFAULT_PAGE_SIZE=8192",
+    "MAX_EXPR_DEPTH=1000",
+    "MAX_FUNCTION_ARG=1000",
+    "MAX_LENGTH=1000000000",
+    "MAX_LIKE_PATTERN_LENGTH=50000",
+    "MAX_MMAP_SIZE=0x7fff0000",
+    "MAX_PAGE_COUNT=0xfffffffe",
+    "MAX_PAGE_SIZE=65536",
+    "MAX_SQL_LENGTH=1000000000",
+    "MAX_TRIGGER_DEPTH=1000",
+    "MAX_VARIABLE_NUMBER=32766",
+    "MAX_VDBE_OP=250000000",
+    "MAX_WORKER_THREADS=8",
+    "MUTEX_NOOP",
+    "SOUNDEX",
+    "SYSTEM_MALLOC",
+    "TEMP_STORE=1",
+    "THREADSAFE=1"
+  ],
+  "functions": [
+    {
+      "name": "->",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "->>",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "abs",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "acos",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "acosh",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "asin",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "asinh",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "atan",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "atan2",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "atanh",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "avg",
+      "narg": 1,
+      "type": "w"
+    },
+    {
+      "name": "bm25",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "ceil",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "ceiling",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "changes",
+      "narg": 0,
+      "type": "s"
+    },
+    {
+      "name": "char",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "coalesce",
+      "narg": -4,
+      "type": "s"
+    },
+    {
+      "name": "concat",
+      "narg": -3,
+      "type": "s"
+    },
+    {
+      "name": "concat_ws",
+      "narg": -4,
+      "type": "s"
+    },
+    {
+      "name": "cos",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "cosh",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "count",
+      "narg": 0,
+      "type": "w"
+    },
+    {
+      "name": "count",
+      "narg": 1,
+      "type": "w"
+    },
+    {
+      "name": "cume_dist",
+      "narg": 0,
+      "type": "w"
+    },
+    {
+      "name": "current_date",
+      "narg": 0,
+      "type": "s"
+    },
+    {
+      "name": "current_time",
+      "narg": 0,
+      "type": "s"
+    },
+    {
+      "name": "current_timestamp",
+      "narg": 0,
+      "type": "s"
+    },
+    {
+      "name": "date",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "datetime",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "degrees",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "dense_rank",
+      "narg": 0,
+      "type": "w"
+    },
+    {
+      "name": "exp",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "first_value",
+      "narg": 1,
+      "type": "w"
+    },
+    {
+      "name": "floor",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "format",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "fts5",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "fts5_get_locale",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "fts5_insttoken",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "fts5_locale",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "fts5_source_id",
+      "narg": 0,
+      "type": "s"
+    },
+    {
+      "name": "geopoly_area",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "geopoly_bbox",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "geopoly_blob",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "geopoly_ccw",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "geopoly_contains_point",
+      "narg": 3,
+      "type": "s"
+    },
+    {
+      "name": "geopoly_debug",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "geopoly_group_bbox",
+      "narg": 1,
+      "type": "a"
+    },
+    {
+      "name": "geopoly_json",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "geopoly_overlap",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "geopoly_regular",
+      "narg": 4,
+      "type": "s"
+    },
+    {
+      "name": "geopoly_svg",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "geopoly_within",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "geopoly_xform",
+      "narg": 7,
+      "type": "s"
+    },
+    {
+      "name": "glob",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "group_concat",
+      "narg": 1,
+      "type": "w"
+    },
+    {
+      "name": "group_concat",
+      "narg": 2,
+      "type": "w"
+    },
+    {
+      "name": "hex",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "highlight",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "if",
+      "narg": -4,
+      "type": "s"
+    },
+    {
+      "name": "ifnull",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "iif",
+      "narg": -4,
+      "type": "s"
+    },
+    {
+      "name": "instr",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "json",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "json_array",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "json_array_insert",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "json_array_length",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "json_array_length",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "json_error_position",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "json_extract",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "json_group_array",
+      "narg": 1,
+      "type": "w"
+    },
+    {
+      "name": "json_group_object",
+      "narg": 2,
+      "type": "w"
+    },
+    {
+      "name": "json_insert",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "json_object",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "json_patch",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "json_pretty",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "json_pretty",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "json_quote",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "json_remove",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "json_replace",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "json_set",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "json_type",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "json_type",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "json_valid",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "json_valid",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "jsonb",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "jsonb_array",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "jsonb_array_insert",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "jsonb_extract",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "jsonb_group_array",
+      "narg": 1,
+      "type": "w"
+    },
+    {
+      "name": "jsonb_group_object",
+      "narg": 2,
+      "type": "w"
+    },
+    {
+      "name": "jsonb_insert",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "jsonb_object",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "jsonb_patch",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "jsonb_remove",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "jsonb_replace",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "jsonb_set",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "julianday",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "lag",
+      "narg": 1,
+      "type": "w"
+    },
+    {
+      "name": "lag",
+      "narg": 2,
+      "type": "w"
+    },
+    {
+      "name": "lag",
+      "narg": 3,
+      "type": "w"
+    },
+    {
+      "name": "last_insert_rowid",
+      "narg": 0,
+      "type": "s"
+    },
+    {
+      "name": "last_value",
+      "narg": 1,
+      "type": "w"
+    },
+    {
+      "name": "lead",
+      "narg": 1,
+      "type": "w"
+    },
+    {
+      "name": "lead",
+      "narg": 2,
+      "type": "w"
+    },
+    {
+      "name": "lead",
+      "narg": 3,
+      "type": "w"
+    },
+    {
+      "name": "length",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "like",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "like",
+      "narg": 3,
+      "type": "s"
+    },
+    {
+      "name": "likelihood",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "likely",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "ln",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "load_extension",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "load_extension",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "log",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "log",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "log10",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "log2",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "lower",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "ltrim",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "ltrim",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "match",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "max",
+      "narg": -3,
+      "type": "s"
+    },
+    {
+      "name": "max",
+      "narg": 1,
+      "type": "w"
+    },
+    {
+      "name": "min",
+      "narg": -3,
+      "type": "s"
+    },
+    {
+      "name": "min",
+      "narg": 1,
+      "type": "w"
+    },
+    {
+      "name": "mod",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "nth_value",
+      "narg": 2,
+      "type": "w"
+    },
+    {
+      "name": "ntile",
+      "narg": 1,
+      "type": "w"
+    },
+    {
+      "name": "nullif",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "octet_length",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "percent_rank",
+      "narg": 0,
+      "type": "w"
+    },
+    {
+      "name": "pi",
+      "narg": 0,
+      "type": "s"
+    },
+    {
+      "name": "pow",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "power",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "printf",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "quote",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "radians",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "random",
+      "narg": 0,
+      "type": "s"
+    },
+    {
+      "name": "randomblob",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "rank",
+      "narg": 0,
+      "type": "w"
+    },
+    {
+      "name": "replace",
+      "narg": 3,
+      "type": "s"
+    },
+    {
+      "name": "round",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "round",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "row_number",
+      "narg": 0,
+      "type": "w"
+    },
+    {
+      "name": "rtreecheck",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "rtreedepth",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "rtreenode",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "rtrim",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "rtrim",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "sign",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "sin",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "sinh",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "snippet",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "soundex",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "sqlite_compileoption_get",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "sqlite_compileoption_used",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "sqlite_log",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "sqlite_offset",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "sqlite_source_id",
+      "narg": 0,
+      "type": "s"
+    },
+    {
+      "name": "sqlite_version",
+      "narg": 0,
+      "type": "s"
+    },
+    {
+      "name": "sqrt",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "strftime",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "string_agg",
+      "narg": 2,
+      "type": "w"
+    },
+    {
+      "name": "substr",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "substr",
+      "narg": 3,
+      "type": "s"
+    },
+    {
+      "name": "substring",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "substring",
+      "narg": 3,
+      "type": "s"
+    },
+    {
+      "name": "subtype",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "sum",
+      "narg": 1,
+      "type": "w"
+    },
+    {
+      "name": "tan",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "tanh",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "time",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "timediff",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "total",
+      "narg": 1,
+      "type": "w"
+    },
+    {
+      "name": "total_changes",
+      "narg": 0,
+      "type": "s"
+    },
+    {
+      "name": "trim",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "trim",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "trunc",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "typeof",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "unhex",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "unhex",
+      "narg": 2,
+      "type": "s"
+    },
+    {
+      "name": "unicode",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "unistr",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "unistr_quote",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "unixepoch",
+      "narg": -1,
+      "type": "s"
+    },
+    {
+      "name": "unlikely",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "upper",
+      "narg": 1,
+      "type": "s"
+    },
+    {
+      "name": "zeroblob",
+      "narg": 1,
+      "type": "s"
+    }
+  ],
+  "modules": [
+    "PRAGMA_TABLE_INFO",
+    "dbstat",
+    "fts5",
+    "fts5vocab",
+    "geopoly",
+    "pragma_analysis_limit",
+    "pragma_application_id",
+    "pragma_auto_vacuum",
+    "pragma_automatic_index",
+    "pragma_busy_timeout",
+    "pragma_cache_size",
+    "pragma_cache_spill",
+    "pragma_cell_size_check",
+    "pragma_checkpoint_fullfsync",
+    "pragma_collation_list",
+    "pragma_compile_options",
+    "pragma_count_changes",
+    "pragma_data_version",
+    "pragma_database_list",
+    "pragma_default_cache_size",
+    "pragma_defer_foreign_keys",
+    "pragma_empty_result_callbacks",
+    "pragma_encoding",
+    "pragma_foreign_key_check",
+    "pragma_foreign_key_list",
+    "pragma_foreign_keys",
+    "pragma_freelist_count",
+    "pragma_full_column_names",
+    "pragma_fullfsync",
+    "pragma_function_list",
+    "pragma_hard_heap_limit",
+    "pragma_ignore_check_constraints",
+    "pragma_index_info",
+    "pragma_index_list",
+    "pragma_index_xinfo",
+    "pragma_integrity_check",
+    "pragma_journal_mode",
+    "pragma_journal_size_limit",
+    "pragma_legacy_alter_table",
+    "pragma_locking_mode",
+    "pragma_max_page_count",
+    "pragma_module_list",
+    "pragma_optimize",
+    "pragma_page_count",
+    "pragma_page_size",
+    "pragma_pragma_list",
+    "pragma_query_only",
+    "pragma_quick_check",
+    "pragma_read_uncommitted",
+    "pragma_recursive_triggers",
+    "pragma_reverse_unordered_selects",
+    "pragma_schema_version",
+    "pragma_secure_delete",
+    "pragma_short_column_names",
+    "pragma_soft_heap_limit",
+    "pragma_synchronous",
+    "pragma_table_list",
+    "pragma_table_xinfo",
+    "pragma_temp_store",
+    "pragma_threads",
+    "pragma_trusted_schema",
+    "pragma_user_version",
+    "pragma_writable_schema",
+    "rtree",
+    "rtree_i32",
+    "sqlite_dbpage"
+  ],
+  "pragmas": [
+    "analysis_limit",
+    "application_id",
+    "auto_vacuum",
+    "automatic_index",
+    "busy_timeout",
+    "cache_size",
+    "cache_spill",
+    "case_sensitive_like",
+    "cell_size_check",
+    "checkpoint_fullfsync",
+    "collation_list",
+    "compile_options",
+    "count_changes",
+    "data_version",
+    "database_list",
+    "default_cache_size",
+    "defer_foreign_keys",
+    "empty_result_callbacks",
+    "encoding",
+    "foreign_key_check",
+    "foreign_key_list",
+    "foreign_keys",
+    "freelist_count",
+    "full_column_names",
+    "fullfsync",
+    "function_list",
+    "hard_heap_limit",
+    "ignore_check_constraints",
+    "incremental_vacuum",
+    "index_info",
+    "index_list",
+    "index_xinfo",
+    "integrity_check",
+    "journal_mode",
+    "journal_size_limit",
+    "legacy_alter_table",
+    "lock_proxy_file",
+    "locking_mode",
+    "max_page_count",
+    "mmap_size",
+    "module_list",
+    "optimize",
+    "page_count",
+    "page_size",
+    "pragma_list",
+    "query_only",
+    "quick_check",
+    "read_uncommitted",
+    "recursive_triggers",
+    "reverse_unordered_selects",
+    "schema_version",
+    "secure_delete",
+    "short_column_names",
+    "shrink_memory",
+    "soft_heap_limit",
+    "synchronous",
+    "table_info",
+    "table_list",
+    "table_xinfo",
+    "temp_store",
+    "temp_store_directory",
+    "threads",
+    "trusted_schema",
+    "user_version",
+    "wal_autocheckpoint",
+    "wal_checkpoint",
+    "writable_schema"
+  ],
+  "collations": [
+    "BINARY",
+    "NOCASE",
+    "RTRIM"
+  ],
+  "docsReviewed": {
+    "sqliteDocsVersion": "3.55.0",
+    "retrieved": "2026-12-17",
+    "site": "https://www.sqlite.org/",
+    "pages": [
+      "https://www.sqlite.org/bytecodevtab.html",
+      "https://www.sqlite.org/c3ref/log.html",
+      "https://www.sqlite.org/c3ref/result_subtype.html",
+      "https://www.sqlite.org/carray.html",
+      "https://www.sqlite.org/csv.html",
+      "https://www.sqlite.org/datatype3.html",
+      "https://www.sqlite.org/dbpage.html",
+      "https://www.sqlite.org/dbstat.html",
+      "https://www.sqlite.org/fts3.html",
+      "https://www.sqlite.org/fts5.html",
+      "https://www.sqlite.org/geopoly.html",
+      "https://www.sqlite.org/json1.html",
+      "https://www.sqlite.org/lang.html",
+      "https://www.sqlite.org/lang_aggfunc.html",
+      "https://www.sqlite.org/lang_corefunc.html",
+      "https://www.sqlite.org/lang_datefunc.html",
+      "https://www.sqlite.org/lang_expr.html",
+      "https://www.sqlite.org/lang_mathfunc.html",
+      "https://www.sqlite.org/memstat.html",
+      "https://www.sqlite.org/pragma.html",
+      "https://www.sqlite.org/printf.html",
+      "https://www.sqlite.org/rtree.html",
+      "https://www.sqlite.org/series.html",
+      "https://www.sqlite.org/spellfix1.html",
+      "https://www.sqlite.org/stmt.html",
+      "https://www.sqlite.org/swarmvtab.html",
+      "https://www.sqlite.org/syntax.html",
+      "https://www.sqlite.org/unionvtab.html",
+      "https://www.sqlite.org/vtablist.html",
+      "https://www.sqlite.org/windowfunctions.html",
+      "https://www.sqlite.org/zipfile.html"
+    ]
+  },
+  "probes": {
+    "syntax.aggregate-function-invocation.args": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.aggregate-function-invocation.distinct": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.aggregate-function-invocation.star": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.aggregate-function-invocation.order-by": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.aggregate-function-invocation.filter": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.alter-table-stmt.rename-table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.alter-table-stmt.rename-column": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.alter-table-stmt.add-column": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.alter-table-stmt.drop-column": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.alter-table-stmt.add-constraint-check": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.alter-table-stmt.drop-constraint": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.alter-table-stmt.alter-column-set-not-null": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.alter-table-stmt.alter-column-drop-not-null": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.alter-table-stmt.schema-qualified": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.analyze-stmt.all": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.analyze-stmt.schema": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.analyze-stmt.table-or-index": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.attach-stmt.attach": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.attach-stmt.database-keyword": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.begin-stmt.begin": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: cannot start a transaction within a transaction (1)",
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.begin-stmt.transaction-keyword": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: cannot start a transaction within a transaction (1)",
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.begin-stmt.deferred": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: cannot start a transaction within a transaction (1)",
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.begin-stmt.immediate": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: cannot start a transaction within a transaction (1)",
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.begin-stmt.exclusive": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: cannot start a transaction within a transaction (1)",
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.column-constraint.named": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-constraint.primary-key": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-constraint.primary-key-order": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-constraint.primary-key-conflict": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-constraint.autoincrement": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-constraint.not-null": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-constraint.null": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-constraint.unique": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-constraint.check": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-constraint.default-literal": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-constraint.default-signed-number": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-constraint.default-expr": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-constraint.collate": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-constraint.references": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-constraint.generated-virtual": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-constraint.generated-stored": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-def.name-only": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-def.typed": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-def.constraints": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.column-name-list.row-assignment": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.comment-syntax.line": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.comment-syntax.block": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.commit-stmt.commit": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": false,
+        "error": "GoError: SQL logic error: cannot commit - no transaction is active (1)"
+      }
+    },
+    "syntax.commit-stmt.end": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": false,
+        "error": "GoError: SQL logic error: cannot commit - no transaction is active (1)"
+      }
+    },
+    "syntax.commit-stmt.transaction-keyword": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": false,
+        "error": "GoError: SQL logic error: cannot commit - no transaction is active (1)"
+      }
+    },
+    "syntax.common-table-expression.basic": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.common-table-expression.column-list": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.common-table-expression.materialized": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.common-table-expression.not-materialized": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.common-table-expression.multiple": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.compound-operator.union": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.compound-operator.union-all": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.compound-operator.intersect": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.compound-operator.except": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.compound-select-stmt.with": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.compound-select-stmt.order-by": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.compound-select-stmt.limit": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.compound-select-stmt.limit-offset": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.compound-select-stmt.limit-comma": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.compound-select-stmt.branch-limit": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.compound-select-stmt.values-branch": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.conflict-clause.rollback": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.conflict-clause.abort": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.conflict-clause.fail": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.conflict-clause.ignore": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.conflict-clause.replace": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-index-stmt.index": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-index-stmt.unique": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-index-stmt.if-not-exists": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-index-stmt.schema-qualified": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-index-stmt.multi-column": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-index-stmt.expression": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-index-stmt.partial": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-table-stmt.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-table-stmt.temp": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.create-table-stmt.temporary": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.create-table-stmt.if-not-exists": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-table-stmt.schema-qualified": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-table-stmt.table-constraints": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-table-stmt.table-options": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-table-stmt.as-select": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.trigger": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.temp": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.create-trigger-stmt.temporary": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.create-trigger-stmt.if-not-exists": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.schema-qualified": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.before": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.after": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.instead-of": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.delete": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.insert": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.update": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.update-of": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.for-each-row": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.when": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.body-update": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.body-insert": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.body-delete": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.body-select": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-trigger-stmt.new-old": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-view-stmt.view": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-view-stmt.temp": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.create-view-stmt.temporary": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.create-view-stmt.if-not-exists": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-view-stmt.schema-qualified": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-view-stmt.column-list": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-virtual-table-stmt.virtual-table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-virtual-table-stmt.if-not-exists": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-virtual-table-stmt.schema-qualified": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-virtual-table-stmt.module-arguments": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.create-virtual-table-stmt.no-arguments": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.cte-table-name.name": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.cte-table-name.column-list": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.delete-stmt.delete": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.delete-stmt.where": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.delete-stmt.with": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.delete-stmt.recursive": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.delete-stmt.returning": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.delete-stmt.qualified-name": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.delete-stmt-limited.order-by-limit": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: near \"ORDER\": syntax error (1)"
+    },
+    "syntax.delete-stmt-limited.limit": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: near \"LIMIT\": syntax error (1)"
+    },
+    "syntax.delete-stmt-limited.limit-offset": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: near \"LIMIT\": syntax error (1)"
+    },
+    "syntax.detach-stmt.detach": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.detach-stmt.database-keyword": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.drop-index-stmt.drop": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.drop-index-stmt.if-exists": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.drop-index-stmt.schema-qualified": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.drop-table-stmt.drop": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.drop-table-stmt.if-exists": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.drop-table-stmt.schema-qualified": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.drop-trigger-stmt.drop": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.drop-trigger-stmt.if-exists": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.drop-trigger-stmt.schema-qualified": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.drop-view-stmt.drop": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.drop-view-stmt.if-exists": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.drop-view-stmt.schema-qualified": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.literal": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.bind-parameter-question": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.bind-parameter-numbered": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: missing named argument \"1\""
+    },
+    "syntax.expr.bind-parameter-colon": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: missing named argument \"pq\""
+    },
+    "syntax.expr.bind-parameter-at": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: missing named argument \"pq\""
+    },
+    "syntax.expr.bind-parameter-dollar": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: missing named argument \"pq\""
+    },
+    "syntax.expr.column": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.table-column": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.schema-table-column": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.unary-minus": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.unary-plus": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.bitwise-not": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.not": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.concat": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.json-extract-arrow": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.json-extract-arrow2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.multiply": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.divide": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.modulo": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.add": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.subtract": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.bit-and": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.bit-or": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.shift-left": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.shift-right": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.less": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.less-equal": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.greater": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.greater-equal": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.equal": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.equal-double": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.not-equal": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.not-equal-ansi": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.is": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.is-not": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.is-distinct-from": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.is-not-distinct-from": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.and": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.or": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.function-call": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.function-filter": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.function-over": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.parenthesized": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.row-value": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.cast": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.collate": {
+      "path": "recordQuery",
+      "ok": true
+    },
+    "syntax.expr.like": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.not-like": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.like-escape": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.glob": {
+      "path": "recordQuery",
+      "ok": true
+    },
+    "syntax.expr.not-glob": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.regexp": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such function: REGEXP (1)"
+    },
+    "syntax.expr.not-regexp": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such function: REGEXP (1)"
+    },
+    "syntax.expr.match": {
+      "path": "recordQuery",
+      "ok": true
+    },
+    "syntax.expr.not-match": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: unable to use function MATCH in the requested context (1)"
+    },
+    "syntax.expr.isnull": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.notnull": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.not-null": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.between": {
+      "path": "dbx",
+      "ok": true
+    },
+    "syntax.expr.not-between": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.in-list": {
+      "path": "dbx",
+      "ok": true
+    },
+    "syntax.expr.in-empty": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.not-in-list": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.in-select": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.not-in-select": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.in-table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.in-table-function": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.exists": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.not-exists": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.scalar-subquery": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.case-simple": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.case-searched": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.case-else": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.expr.raise": {
+      "path": "trigger",
+      "ok": true
+    },
+    "syntax.factored-select-stmt.compound": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.factored-select-stmt.with-recursive": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.filter-clause.filter": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.filter-clause.window-filter": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.references": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.references-columns": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.on-delete-set-null": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.on-delete-set-default": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.on-delete-cascade": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.on-delete-restrict": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.on-delete-no-action": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.on-update-set-null": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.on-update-set-default": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.on-update-cascade": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.on-update-restrict": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.on-update-no-action": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.match": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.deferrable": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.deferrable-initially-deferred": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.deferrable-initially-immediate": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.foreign-key-clause.not-deferrable": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.frame-spec.rows": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.frame-spec.range": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.frame-spec.groups": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.frame-spec.between": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.frame-spec.unbounded-preceding": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.frame-spec.expr-preceding": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.frame-spec.current-row": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.frame-spec.expr-following": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.frame-spec.unbounded-following": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.frame-spec.range-offset": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.frame-spec.exclude-no-others": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.frame-spec.exclude-current-row": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.frame-spec.exclude-group": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.frame-spec.exclude-ties": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.function-arguments.none": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.function-arguments.exprs": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.function-arguments.distinct": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.function-arguments.star": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.function-arguments.order-by": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.indexed-column.column": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.indexed-column.expr": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.indexed-column.collate": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.indexed-column.asc": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.indexed-column.desc": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.insert-values": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.multi-row-values": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.no-column-list": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.select": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.default-values": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.replace": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.or-rollback": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.or-abort": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.or-fail": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.or-ignore": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.or-replace": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.with": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.recursive": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.schema-qualified": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.alias": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.values-upsert": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.select-upsert": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.insert-stmt.returning": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-clause.single": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-clause.chain": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-clause.nested": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-constraint.on": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-constraint.using": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-constraint.none": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-operator.comma": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-operator.join": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-operator.inner": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-operator.left": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-operator.left-outer": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-operator.right": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-operator.right-outer": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-operator.full": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-operator.full-outer": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-operator.cross": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-operator.natural": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-operator.natural-inner": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-operator.natural-left": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-operator.natural-right": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.join-operator.natural-full": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.literal-value.numeric": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.literal-value.string": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.literal-value.blob": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.literal-value.null": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.literal-value.true": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.literal-value.false": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.literal-value.current-time": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.literal-value.current-date": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.literal-value.current-timestamp": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.numeric-literal.integer": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.numeric-literal.decimal": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.numeric-literal.exponent": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.numeric-literal.hex": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.numeric-literal.digit-separator": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.ordering-term.expr": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.ordering-term.asc": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.ordering-term.desc": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.ordering-term.collate": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.ordering-term.nulls-first": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.ordering-term.nulls-last": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.over-clause.window-name": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.over-clause.empty": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.over-clause.base-window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.over-clause.partition-by": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.over-clause.order-by": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.over-clause.frame": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.pragma-stmt.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.pragma-stmt.schema-qualified": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.pragma-stmt.assign": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.pragma-stmt.call": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.pragma-value.signed-number": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.pragma-value.name": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.pragma-value.signed-literal": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.qualified-table-name.schema": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.qualified-table-name.alias": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.qualified-table-name.indexed-by": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.qualified-table-name.not-indexed": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.raise-function.ignore": {
+      "path": "trigger",
+      "ok": true
+    },
+    "syntax.raise-function.rollback": {
+      "path": "trigger",
+      "ok": true
+    },
+    "syntax.raise-function.abort": {
+      "path": "trigger",
+      "ok": true
+    },
+    "syntax.raise-function.fail": {
+      "path": "trigger",
+      "ok": true
+    },
+    "syntax.raise-function.message-expr": {
+      "path": "trigger",
+      "ok": true
+    },
+    "syntax.recursive-cte.union-all": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.recursive-cte.union": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.recursive-cte.order-limit": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.recursive-cte.multiple-recursive-selects": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.reindex-stmt.all": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.reindex-stmt.collation": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.reindex-stmt.table-or-index": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.reindex-stmt.expressions": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.release-stmt.release": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.release-stmt.savepoint-keyword": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.savepoint-stmt.savepoint": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.rollback-stmt.rollback": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": false,
+        "error": "GoError: SQL logic error: cannot commit - no transaction is active (1)"
+      }
+    },
+    "syntax.rollback-stmt.transaction-keyword": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": false,
+        "error": "GoError: SQL logic error: cannot commit - no transaction is active (1)"
+      }
+    },
+    "syntax.rollback-stmt.to-savepoint": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.rollback-stmt.to-savepoint-keyword": {
+      "path": "newQuery",
+      "ok": true,
+      "transaction": {
+        "ok": true
+      }
+    },
+    "syntax.result-column.expr": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.result-column.alias": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.result-column.star": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.result-column.table-star": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.returning-clause.expr": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.returning-clause.alias": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.returning-clause.star": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-core.no-from": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-core.distinct": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-core.all": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-core.from-table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-core.from-multiple": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-core.from-join": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-core.where": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-core.group-by": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-core.group-by-expr": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-core.having": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-core.having-without-group": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-core.window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-core.values": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-stmt.with": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-stmt.with-recursive": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-stmt.compound": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-stmt.order-by": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-stmt.limit": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-stmt.limit-offset": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-stmt.limit-comma": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.select-stmt.limit-expr": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.signed-number.plus": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.signed-number.minus": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.simple-function-invocation.args": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.simple-function-invocation.star": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.simple-function-invocation.no-args": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.simple-select-stmt.with": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.simple-select-stmt.order-limit": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.sql-stmt.explain": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.sql-stmt.explain-query-plan": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.sql-stmt-list.multiple": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.sql-stmt-list.empty": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-constraint.named": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-constraint.primary-key": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-constraint.primary-key-autoincrement": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-constraint.primary-key-conflict": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-constraint.unique": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-constraint.unique-conflict": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-constraint.check": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-constraint.foreign-key": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-options.without-rowid": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-options.strict": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-options.combined": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-or-subquery.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-or-subquery.schema-table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-or-subquery.alias": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-or-subquery.indexed-by": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-or-subquery.not-indexed": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-or-subquery.table-function": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-or-subquery.table-function-alias": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-or-subquery.table-function-correlated": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-or-subquery.subquery": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-or-subquery.subquery-alias": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-or-subquery.parenthesized": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.table-or-subquery.parenthesized-join": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.type-name.name": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.type-name.multi-word": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.type-name.one-number": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.type-name.two-numbers": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.type-name.cast": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.update-stmt.update": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.update-stmt.where": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.update-stmt.expression": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.update-stmt.row-value": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.update-stmt.from": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.update-stmt.from-join": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.update-stmt.with": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.update-stmt.recursive": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.update-stmt.or-rollback": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.update-stmt.or-abort": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.update-stmt.or-fail": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.update-stmt.or-ignore": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.update-stmt.or-replace": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.update-stmt.returning": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.update-stmt-limited.order-by-limit": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: near \"ORDER\": syntax error (1)"
+    },
+    "syntax.update-stmt-limited.limit": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: near \"LIMIT\": syntax error (1)"
+    },
+    "syntax.update-stmt-limited.limit-offset": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: near \"LIMIT\": syntax error (1)"
+    },
+    "syntax.upsert-clause.do-nothing": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.upsert-clause.target-do-nothing": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.upsert-clause.target-where": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.upsert-clause.do-update": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.upsert-clause.do-update-where": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.upsert-clause.excluded": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.upsert-clause.row-value-set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.upsert-clause.multiple-clauses": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.upsert-clause.last-without-target": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.vacuum-stmt.vacuum": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.vacuum-stmt.schema": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.vacuum-stmt.into": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.window-defn.partition-by": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.window-defn.order-by": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.window-defn.frame": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.window-defn.base-window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.window-function-invocation.over-defn": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.window-function-invocation.over-name": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.window-function-invocation.star": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.window-function-invocation.filter": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.with-clause.with": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.with-clause.recursive": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.with-clause.materialized": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.with-clause.not-materialized": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "syntax.with-clause.multiple": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.->/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.->>/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.abs/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.acos/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.acosh/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.asin/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.asinh/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.atan/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.atan2/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.atanh/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.avg/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.avg/1.window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.bm25/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.ceil/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.ceiling/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.changes/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.char/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.coalesce/-4": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.concat/-3": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.concat_ws/-4": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.cos/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.cosh/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.count/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.count/0.window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.count/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.count/1.window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.cume_dist/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.current_date/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.current_time/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.current_timestamp/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.date/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.degrees/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.dense_rank/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.exp/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.first_value/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.floor/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.fts5/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.fts5_get_locale/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.fts5_insttoken/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.fts5_locale/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.fts5_source_id/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.geopoly_area/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.geopoly_bbox/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.geopoly_blob/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.geopoly_ccw/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.geopoly_contains_point/3": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.geopoly_debug/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.geopoly_group_bbox/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.geopoly_json/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.geopoly_overlap/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.geopoly_regular/4": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.geopoly_svg/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.geopoly_within/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.geopoly_xform/7": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.glob/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.group_concat/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.group_concat/1.window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.group_concat/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.group_concat/2.window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.hex/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.highlight/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.if/-4": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.ifnull/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.iif/-4": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.instr/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_array/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_array_insert/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_array_length/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_array_length/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_each/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_each/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_error_position/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_extract/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_group_array/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_group_array/1.window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_group_object/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_group_object/2.window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_insert/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_object/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_patch/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_pretty/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_pretty/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_quote/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_remove/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_replace/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_set/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_tree/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_tree/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_type/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_type/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_valid/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_valid/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_array/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_array_insert/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_each/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_each/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_extract/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_group_array/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_group_array/1.window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_group_object/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_group_object/2.window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_insert/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_object/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_patch/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_remove/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_replace/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_set/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_tree/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_tree/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.julianday/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.lag/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.lag/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.lag/3": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.last_insert_rowid/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.last_value/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.lead/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.lead/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.lead/3": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.length/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.like/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.like/3": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.likelihood/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.likely/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.ln/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.load_extension/1": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: not authorized (1)"
+    },
+    "fn.load_extension/2": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: not authorized (1)"
+    },
+    "fn.log/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.log/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.log10/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.log2/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.lower/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.ltrim/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.ltrim/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.match/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.max/-3": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.max/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.max/1.window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.median/1": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such function: median (1)"
+    },
+    "fn.min/-3": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.min/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.min/1.window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.mod/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.nth_value/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.ntile/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.nullif/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.octet_length/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.percent_rank/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.percentile/2": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such function: percentile (1)"
+    },
+    "fn.percentile_cont/2": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such function: percentile_cont (1)"
+    },
+    "fn.percentile_disc/2": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such function: percentile_disc (1)"
+    },
+    "fn.pi/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.pow/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.power/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.printf/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.quote/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.radians/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.random/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.randomblob/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.rank/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.regexp/2": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such function: regexp (1)"
+    },
+    "fn.replace/3": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.round/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.round/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.row_number/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.rtreecheck/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.rtreedepth/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.rtreenode/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.rtrim/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.rtrim/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.sign/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.sin/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.sinh/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.snippet/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.soundex/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.sqlite_compileoption_get/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.sqlite_compileoption_used/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.sqlite_log/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.sqlite_offset/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.sqlite_source_id/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.sqlite_version/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.sqrt/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.string_agg/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.string_agg/2.window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.substr/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.substr/3": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.substring/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.substring/3": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.subtype/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.sum/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.sum/1.window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.tan/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.tanh/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.time/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.timediff/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.total/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.total/1.window": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.total_changes/0": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.trim/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.trim/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.trunc/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.typeof/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.unhex/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.unhex/2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.unicode/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.unistr/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.unistr_quote/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.unixepoch/-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.unlikely/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.upper/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.zeroblob/1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.iif/-4.two-arg": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.iif/-4.multi-arg": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.if/-4.two-arg": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.if/-4.multi-arg": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_extract/-1.multi-path": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_extract/-1.multi-path": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.->/2.label": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.->/2.index": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.->>/2.label": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.->>/2.index": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_valid/2.flags-1": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_valid/2.flags-2": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_valid/2.flags-4": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_valid/2.flags-8": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_remove/-1.no-path": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.jsonb_remove/-1.no-path": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_object/-1.empty": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.json_array/-1.empty": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.date/-1.no-args": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.time/-1.no-args": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.no-args": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.julianday/-1.no-args": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.unixepoch/-1.no-args": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.tv-date": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.tv-date-hm": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.tv-date-hms": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.tv-date-hms-frac": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.tv-t-hm": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.tv-t-hms": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.tv-t-hms-frac": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.tv-hm": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.tv-hms": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.tv-hms-frac": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.tv-now": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.tv-number": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.tv-timezone": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-days": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-hours": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-minutes": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-seconds": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-months": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-years": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-shift-hm": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-shift-hms": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-shift-hms-frac": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-shift-date": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-shift-date-hm": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-shift-date-hms": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-shift-date-hms-frac": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-ceiling": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-floor": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-start-of-month": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-start-of-year": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-start-of-day": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-end-of-month": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-end-of-year": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-end-of-day": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-weekday": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-weekday-negative": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-unixepoch": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-julianday": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-auto": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-localtime": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-utc": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-subsec": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.datetime/-1.mod-subsecond": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-d": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-e": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-f": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-upper-f": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-upper-g": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-g": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-upper-h": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-upper-i": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-j": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-upper-j": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-k": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-l": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-m": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-upper-m": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-p": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-upper-p": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-upper-r": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-s": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-upper-s": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-upper-t": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-upper-u": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-u": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-upper-v": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-w": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-upper-w": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-upper-y": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.strftime/-1.fmt-percent": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-d": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-i": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-u": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-f": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-e": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-upper-e": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-g": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-upper-g": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-x": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-upper-x": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-o": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-s": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-z": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-c": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-p": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-n": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-q": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-upper-q": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-w": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-j": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-upper-j": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.conv-percent": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.flag-minus": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.flag-plus": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.flag-space": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.flag-zero": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.flag-hash": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.flag-comma": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.flag-bang": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.width": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.width-star": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.precision": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.precision-star": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "fn.format/-1.length": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.analysis_limit.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.analysis_limit.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.analysis_limit.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.application_id.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.application_id.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.application_id.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.auto_vacuum.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.auto_vacuum.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.auto_vacuum.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.automatic_index.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.automatic_index.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.automatic_index.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.busy_timeout.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.busy_timeout.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.busy_timeout.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.cache_size.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.cache_size.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.cache_size.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.cache_spill.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.cache_spill.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.cache_spill.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.case_sensitive_like.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.cell_size_check.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.cell_size_check.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.cell_size_check.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.checkpoint_fullfsync.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.checkpoint_fullfsync.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.checkpoint_fullfsync.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.collation_list.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.collation_list.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.compile_options.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.compile_options.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.count_changes.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.count_changes.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.count_changes.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.data_store_directory.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.data_store_directory.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.data_version.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.data_version.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.database_list.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.database_list.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.default_cache_size.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.default_cache_size.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.default_cache_size.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.defer_foreign_keys.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.defer_foreign_keys.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.defer_foreign_keys.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.empty_result_callbacks.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.empty_result_callbacks.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.empty_result_callbacks.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.encoding.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.encoding.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.encoding.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.foreign_key_check.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.foreign_key_check.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.foreign_key_list.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.foreign_key_list.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.foreign_keys.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.foreign_keys.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.foreign_keys.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.freelist_count.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.freelist_count.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.full_column_names.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.full_column_names.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.full_column_names.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.fullfsync.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.fullfsync.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.fullfsync.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.function_list.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.function_list.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.hard_heap_limit.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.hard_heap_limit.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.hard_heap_limit.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.ignore_check_constraints.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.ignore_check_constraints.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.incremental_vacuum.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.index_info.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.index_info.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.index_list.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.index_list.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.index_xinfo.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.index_xinfo.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.integrity_check.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.integrity_check.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.journal_mode.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.journal_mode.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.journal_mode.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.journal_size_limit.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.journal_size_limit.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.journal_size_limit.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.legacy_alter_table.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.legacy_alter_table.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.legacy_alter_table.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.legacy_file_format.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.legacy_file_format.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.lock_proxy_file.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.locking_mode.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.locking_mode.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.locking_mode.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.max_page_count.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.max_page_count.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.max_page_count.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.mmap_size.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.mmap_size.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.module_list.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.module_list.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.optimize.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.optimize.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.optimize.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.page_count.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.page_count.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.page_size.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.page_size.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.page_size.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.parser_trace.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.pragma_list.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.pragma_list.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.query_only.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.query_only.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.query_only.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.quick_check.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.quick_check.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.read_uncommitted.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.read_uncommitted.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.read_uncommitted.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.recursive_triggers.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.recursive_triggers.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.recursive_triggers.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.reverse_unordered_selects.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.reverse_unordered_selects.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.reverse_unordered_selects.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.schema_version.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.schema_version.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.secure_delete.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.secure_delete.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.secure_delete.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.short_column_names.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.short_column_names.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.short_column_names.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.shrink_memory.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.soft_heap_limit.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.soft_heap_limit.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.soft_heap_limit.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.stats.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.synchronous.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.synchronous.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.synchronous.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.table_info.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.table_info.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.table_list.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.table_list.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.table_xinfo.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.table_xinfo.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.temp_store.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.temp_store.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.temp_store.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.temp_store_directory.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.temp_store_directory.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.threads.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.threads.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.threads.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.trusted_schema.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.trusted_schema.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.trusted_schema.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.user_version.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.user_version.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.user_version.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.vdbe_addoptrace.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.vdbe_debug.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.vdbe_listing.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.vdbe_trace.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.wal_autocheckpoint.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.wal_autocheckpoint.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.wal_checkpoint.read": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.writable_schema.set": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "pragma.writable_schema.table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.unindexed": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.prefix": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.tokenize-unicode61": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.tokenize-ascii": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.tokenize-porter": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.tokenize-trigram": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.content-external": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.contentless": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.contentless-delete": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.contentless-unindexed": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.columnsize": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.detail": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.tokendata": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.locale": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.insert": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.match-table": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.match-column": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.equals-query": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.table-function-query": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.query-phrase": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.query-prefix": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.query-initial-token": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.query-near": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.query-column-filter": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.query-boolean": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.rank-order": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.aux-bm25": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.aux-highlight": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.aux-snippet": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.cmd-optimize": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.cmd-merge": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.cmd-rebuild": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.cmd-delete-all": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.cmd-delete": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.cmd-integrity-check": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.cfg-automerge": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.cfg-crisismerge": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.cfg-usermerge": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.cfg-pgsz": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.cfg-rank": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.cfg-secure-delete": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.cfg-deletemerge": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.cfg-insttoken": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5.shadow-tables": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5vocab": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5vocab.row": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5vocab.col": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts5vocab.instance": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.rtree": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.rtree.auxiliary-columns": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.rtree.range-query": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.rtree.typed-columns": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.rtree.shadow-tables": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.rtree_i32": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.geopoly": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.geopoly.overlap-query": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.geopoly.within-query": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.dbstat": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.dbstat.aggregate": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.dbstat.schema": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.sqlite_dbpage": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.pragma": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "module.fts3": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such module: fts3 (1)"
+    },
+    "module.fts4": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such module: fts4 (1)"
+    },
+    "module.fts4aux": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such module: fts4aux (1)"
+    },
+    "module.generate_series": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such table: generate_series (1)"
+    },
+    "module.carray": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such table: carray (1)"
+    },
+    "module.bytecode": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such table: bytecode (1)"
+    },
+    "module.tables_used": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such table: tables_used (1)"
+    },
+    "module.sqlite_stmt": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such table: sqlite_stmt (1)"
+    },
+    "module.sqlite_memstat": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such table: sqlite_memstat (1)"
+    },
+    "module.sqlite_btreeinfo": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such table: sqlite_btreeinfo (1)"
+    },
+    "module.csv": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such module: csv (1)",
+      "transaction": {
+        "ok": true
+      }
+    },
+    "module.closure": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such module: transitive_closure (1)"
+    },
+    "module.completion": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such table: completion (1)"
+    },
+    "module.fsdir": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such table: fsdir (1)"
+    },
+    "module.spellfix1": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such module: spellfix1 (1)"
+    },
+    "module.swarmvtab": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such module: swarmvtab (1)",
+      "transaction": {
+        "ok": true
+      }
+    },
+    "module.unionvtab": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such module: unionvtab (1)",
+      "transaction": {
+        "ok": true
+      }
+    },
+    "module.vfsstat": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such table: vfsstat (1)"
+    },
+    "module.wholenumber": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such module: wholenumber (1)"
+    },
+    "module.zipfile": {
+      "path": "newQuery",
+      "ok": false,
+      "error": "GoError: SQL logic error: no such table: zipfile (1)"
+    },
+    "collation.binary": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "collation.nocase": {
+      "path": "newQuery",
+      "ok": true
+    },
+    "collation.rtrim": {
+      "path": "newQuery",
+      "ok": true
+    }
+  }
+}
