@@ -34,7 +34,9 @@ function valueType(field: FieldModel): string {
 
 function recordValue(field: FieldModel): string {
   const value = valueType(field);
-  return field.multi ? (field.kind === "select" ? `(${value})[]` : `${value}[]`) : value;
+  if (field.kind !== "select") return field.multi ? `${value}[]` : value;
+  if (field.multi) return `(${value})[]`;
+  return field.required ? value : `${value} | ""`;
 }
 
 function objectType(entries: readonly string[]): string {
@@ -49,11 +51,11 @@ function options(field: FieldModel): { value: string; type: string } | undefined
     ["multi", field.multi],
     ["unique", field.unique],
   ];
-  const set = flags.filter(([, on]) => on).map(([key]) => key);
+  const set: [string, unknown][] = [...flags.filter(([, on]) => on), ...Object.entries(field.settings)];
   if (set.length === 0) return undefined;
   return {
-    value: `{ ${set.map((key) => `${key}: true`).join(", ")} }`,
-    type: `{ ${set.map((key) => `readonly ${key}: true`).join("; ")} }`,
+    value: `{ ${set.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(", ")} }`,
+    type: `{ ${set.map(([key, value]) => `readonly ${key}: ${JSON.stringify(value)}`).join("; ")} }`,
   };
 }
 
@@ -86,6 +88,7 @@ function defType(field: FieldModel, collections: readonly CollectionModel[]): st
     target,
     targetRecord,
     String(field.autogenerate),
+    ...(field.kind === "file" ? ["false", (field.settings.thumbs ?? []).map(q).join(" | ") || "never", String(field.settings.protected === true)] : []),
     ...(field.unique ? ["true"] : []),
   ];
   return `pbq.FieldDef<pbq.DefInfo<${args.join(", ")}>>`;
@@ -120,7 +123,7 @@ function emitCollection(c: CollectionModel, collections: readonly CollectionMode
   const fieldTypes = c.fields.map((f) => `  readonly ${q(f.name)}: ${defType(f, collections)};\n`).join("");
   const fieldValues = c.fields.map((f) => `  ${q(f.name)}: ${constructor(f, collections)},\n`).join("");
   blocks.push(
-    `export const ${c.exportName}: pbq.RecordCollection<${q(c.name)}, ${q(c.kind)}, {\n${fieldTypes}}> = pbq.collection(${q(c.name)}, ${q(c.kind)}, {\n${fieldValues}});\n`,
+    `export const ${c.exportName}: pbq.RecordCollection<${q(c.name)}, ${q(c.kind)}, {\n${fieldTypes}}, string> = pbq.collection(${q(c.name)}, ${q(c.kind)}, {\n${fieldValues}}, { id: ${q(c.id)}${c.system ? ", system: true" : ""} });\n`,
   );
   return blocks.join("\n");
 }

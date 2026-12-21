@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The new pb-query factories are recognised in every form of loading them: `createAuthRecords`, `createCollections` and
+  `createUnsafeRecords` of `pb-query/jsvm`, and `createAuth`, `createBatch`, `createFiles`, `createRealtime` and
+  `createCollections` of `pb-query/sdk`, with the new methods of both `createRecords`. Compatibility: code that uses them can
+  get new reports.
+  - `no-query-in-loop` reports their reads, and their writes with `includeWrites`. `send()` of a batch in a loop is reported
+    as `sendInLoop`; queueing items is not. A batch in a `let` binding is followed when the binding only holds batches.
+  - `no-unbounded-query` reports `findAll()`, `findByFilter()` without a `limit`, the `findAll...ByCollection()` methods of
+    `createAuthRecords` and `fetchAll()` of the SDK's `createCollections`.
+  - `layer-boundaries` counts their reads, writes and requests as database access.
+  - `no-global-app-in-transaction` covers the new `pb-query/jsvm` adapters, and finders of a `select()` step built outside.
+  - `no-unsafe-query-interpolation` checks the rule of `canAccess()` and the filters of the SDK's `createCollections`.
+- With type information, parameters typed `JsvmAuthRecordsApp`, `JsvmCollectionsApp` and `JsvmUnsafeRecordsApp` are apps.
+
+### Changed
+
+- `no-global-app-in-transaction` exempts a hoisted function only where every use of its name comes after the transaction
+  app is in place, and treats `e["app"]` as `e.app`.
+- `no-unbounded-query` reports `findByFilter` with a `limit` of 0 or less or `undefined`, and with `undefined` or `void 0`
+  as its options.
+- A static member name written as a template literal, such as ``e[`app`]``, counts as that name.
+
+- `no-global-app-in-transaction` accepts `e.app = txApp` inside an `if` branch, loop body, `switch` case or `try` statement for
+  the rest of that block, so a hook that assigns it and calls `e.next()` there needs no disable comment. The assignment
+  itself is no longer reported. After the block `e.app` is reported again unless every path assigns the transaction app.
+  Nested functions are judged as before.
+
 ## 0.4.0
 
 ### Added

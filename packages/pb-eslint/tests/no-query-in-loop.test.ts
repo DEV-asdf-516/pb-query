@@ -66,3 +66,63 @@ jsvmTester.run("no-query-in-loop", asRule(rule), {
     },
   ],
 });
+
+const loop = (body: string) => `for (const id of ids) { ${body} }`;
+const jsvm = 'import { createAuthRecords, createCollections, createRecords, createUnsafeRecords } from "pb-query/jsvm"; const records = createRecords($app);\n';
+const remote = 'import { createAuth, createBatch, createCollections, createFiles, createRealtime, createRecords } from "pb-query/sdk";\n';
+const writes = [{ includeWrites: true }];
+const reads = (method: string, column: number) => ({ messageId: "queryInLoop", data: { method }, line: 2, column });
+
+jsvmTester.run("no-query-in-loop (pb-query entries)", asRule(rule), {
+  valid: [
+    // Building a query, a batch, a Record or a URL runs nothing.
+    jsvm + loop("queries.push(records.from(POSTS).expand(POSTS.author, { select: [USERS.name] }).where(POSTS.id.eq(id)));"),
+    { code: jsvm + loop("const post = records.build(POSTS, { id }); records.load(POSTS, post, data); createUnsafeRecords($app).setRaw(POSTS, post, POSTS.title, id);"), options: writes },
+    { code: `${remote}let batch = createBatch(pb); ${loop("batch = batch.create(POSTS, { id }).update(POSTS, id, data).upsert(POSTS, { id }).delete(POSTS, id);")} await batch.send();`, options: writes },
+    { code: remote + loop("urls.push(createFiles(pb).url(POSTS, id, POSTS.cover, name));"), options: writes },
+    // Writes are reported with includeWrites only.
+    jsvm + loop("records.save(POSTS, post); createUnsafeRecords($app).saveNoValidate(POSTS, post); createAuthRecords($app).deleteAllOTPsByRecord(USERS, user);"),
+    remote + loop("createAuth(pb).requestVerification(USERS, id); createRecords(pb).deleteWithResult(POSTS, id); createRealtime(pb).unsubscribe(POSTS, id);"),
+    // A let that can hold something else than a batch is not followed.
+    `${remote}let batch = createBatch(pb); batch = other; ${loop("batch.send();")}`,
+    `${remote}let batch = retry ? createBatch(pb) : other; ${loop("batch.send();")}`,
+    // The iterable runs once.
+    `${jsvm}for (const post of records.findByFilter(POSTS, condition, { limit: 10 })) { use(post); }`,
+  ],
+  invalid: [
+    ...[
+      "findById(POSTS, id)",
+      "findByIds(POSTS, [id])",
+      "findAll(POSTS, POSTS.id.eq(id))",
+      "findFirstByData(POSTS, POSTS.slug, id)",
+      "findFirstByFilter(POSTS, condition)",
+      "findByFilter(POSTS, condition)",
+      "count(POSTS)",
+      "findByViewFile(STATS, STATS.cover, id)",
+      "findByEmail(USERS, id)",
+      "findByToken(USERS, id)",
+      "canAccess(post, info, rule)",
+      "expand(POSTS, post, [POSTS.author])",
+    ].map((call) => ({ code: jsvm + loop(`records.${call};`), errors: [reads(call.slice(0, call.indexOf("(")), 25)] })),
+    { code: jsvm + loop("records.select(POSTS.id).findById(POSTS, id);"), errors: [reads("findById", 25)] },
+    { code: `${jsvm}ids.map((id) => createAuthRecords($app).findMFAById(id));`, errors: [reads("findMFAById", 17)] },
+    { code: jsvm + loop("createCollections($app).rules(POSTS); createCollections($app).get(POSTS);"), errors: [reads("rules", 25), reads("get", 63)] },
+    {
+      code: jsvm + loop("records.save(POSTS, post); createUnsafeRecords($app).saveNoValidate(POSTS, post); createUnsafeRecords($app).truncate(POSTS); createAuthRecords($app).deleteExpiredOTPs();"),
+      options: writes,
+      errors: ["save", "saveNoValidate", "truncate", "deleteExpiredOTPs"].map((method) => ({ messageId: "writeInLoop", data: { method } })),
+    },
+    { code: remote + loop("createRecords(pb).from(POSTS).getFirstListItem(); createAuth(pb).listExternalAuths(USERS, id); createFiles(pb).token();"), errors: [{ messageId: "queryInLoop", data: { method: "getFirstListItem" } }, { messageId: "queryInLoop", data: { method: "listExternalAuths" } }, { messageId: "queryInLoop", data: { method: "token" } }] },
+    { code: remote + loop("createRealtime(pb).subscribe(POSTS, id, callback);"), errors: [reads("subscribe", 25)] },
+    { code: remote + loop("createCollections(pb).rules(POSTS); createCollections(pb).fetchPage(id, 20);"), errors: [reads("rules", 25), reads("fetchPage", 61)] },
+    {
+      code: remote + loop("createAuth(pb).authRefresh(USERS); createRecords(pb).deleteWithResult(POSTS, id); createRealtime(pb).unsubscribe(POSTS, id);"),
+      options: writes,
+      errors: ["authRefresh", "deleteWithResult", "unsubscribe"].map((method) => ({ messageId: "writeInLoop", data: { method } })),
+    },
+    // send() is reported without includeWrites, also on a batch that is filled through a let binding.
+    { code: remote + loop("createBatch(pb).create(POSTS, { id }).send();"), errors: [{ messageId: "sendInLoop", line: 2, column: 25 }] },
+    { code: `${remote}for (const part of parts) { let batch = createBatch(pb); for (const id of part) batch = batch.delete(POSTS, id); await batch.send(); }`, errors: [{ messageId: "sendInLoop" }] },
+    { code: `${remote}let batch = createBatch(pb); ${loop("batch = batch.create(POSTS, { id }); if (full) { await batch.send(); batch = createBatch(pb); }")}`, errors: [{ messageId: "sendInLoop" }] },
+  ],
+});

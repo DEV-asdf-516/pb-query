@@ -42,6 +42,7 @@ import {
   type Fixture,
   type Fixtures,
 } from "./shared.js";
+import { vanillaDataApi } from "./vanilla-data-api.js";
 
 declare const DynamicModel: new (shape: Record<string, unknown>) => Model;
 declare const arrayOf: <T>(model: T) => ArrayLike<T>;
@@ -65,6 +66,7 @@ interface Query {
 interface NativeRecord {
   collection(): { id: string; name: string };
   set(name: string, value: unknown): void;
+  ignoreUnchangedFields(state: boolean): unknown;
   getString(name: string): string;
   getFloat(name: string): number;
   getBool(name: string): boolean;
@@ -351,13 +353,14 @@ export function createVanilla(plain: boolean): Fixtures {
         target.save(record);
         return result(record);
       };
+      const saveExisting = (target: App, record: NativeRecord, data: Record<string, unknown>) => save(target, record, data);
       const existing = { reset: schema.resets.updated, verify: (ctx: Ctx, i: number) => writtenRecord(ctx, collection, existingId(ctx, i)) };
       recordWrites[`record-create${schema.suffix}${mode}`] = {
         run: (ctx, i) => save(app(ctx), new Record(app(ctx).findCachedCollectionByNameOrId(collection)), schema.full(i)),
         reset: schema.resets.created,
         verify: (ctx, i) => writtenRecord(ctx, collection, schema.createdId(i)),
       };
-      recordWrites[`record-update${schema.suffix}${mode}`] = { run: (ctx, i) => save(app(ctx), app(ctx).findRecordById(collection, existingId(ctx, i)), schema.patch(i)), ...existing };
+      recordWrites[`record-update${schema.suffix}${mode}`] = { run: (ctx, i) => saveExisting(app(ctx), app(ctx).findRecordById(collection, existingId(ctx, i)), schema.patch(i)), ...existing };
       recordWrites[`record-save${schema.suffix}${mode}`] = {
         prepare: (ctx, from, to) => {
           const loaded: NativeRecord[] = [];
@@ -366,7 +369,7 @@ export function createVanilla(plain: boolean): Fixtures {
         },
         run: (ctx, i, state) => {
           const { from, loaded } = state as { from: number; loaded: NativeRecord[] };
-          return save(app(ctx), loaded[i - from] as NativeRecord, schema.patch(i));
+          return saveExisting(app(ctx), loaded[i - from] as NativeRecord, schema.patch(i));
         },
         ...existing,
       };
@@ -374,7 +377,7 @@ export function createVanilla(plain: boolean): Fixtures {
         run: (ctx, i) => {
           let saved: unknown;
           app(ctx).runInTransaction((txApp) => {
-            saved = save(txApp, txApp.findRecordById(collection, existingId(ctx, i)), schema.patch(i));
+            saved = saveExisting(txApp, txApp.findRecordById(collection, existingId(ctx, i)), schema.patch(i));
           });
           return saved;
         },
@@ -389,6 +392,7 @@ export function createVanilla(plain: boolean): Fixtures {
 
   return {
     ...recordWrites,
+    ...vanillaDataApi(plain),
     "record-find-1": { run: (ctx, i) => firstOf(find(ctx, "pf_owners", "id = {:id}", "", 1, { id: ownerId(ownerNumber(ctx.scale, i)) }), ownerOf) },
     "record-find-1-wide": { run: (ctx, i) => firstOf(find(ctx, "pf_items", "id = {:id}", "", 1, { id: itemId(itemNumber(ctx.scale, i)) }), itemOf) },
     "record-find-100": { run: (ctx) => converted(find(ctx, "pf_owners", "", "id", 100, {}), ownerOf) },

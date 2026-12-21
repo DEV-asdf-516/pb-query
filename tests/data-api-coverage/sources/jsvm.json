@@ -1,0 +1,1442 @@
+[
+  {
+    "id": "jsvm.App.unsafeWithoutHooks",
+    "signature": "unsafeWithoutHooks(): App;"
+  },
+  {
+    "id": "jsvm.App.logger",
+    "signature": "logger(): (slog.Logger);"
+  },
+  {
+    "id": "jsvm.App.isBootstrapped",
+    "signature": "isBootstrapped(): boolean;"
+  },
+  {
+    "id": "jsvm.App.isTransactional",
+    "signature": "isTransactional(): boolean;"
+  },
+  {
+    "id": "jsvm.App.txInfo",
+    "signature": "txInfo(): (TxAppInfo);"
+  },
+  {
+    "id": "jsvm.App.bootstrap",
+    "signature": "bootstrap(): void;"
+  },
+  {
+    "id": "jsvm.App.clearBootstrap",
+    "signature": "clearBootstrap(): void;"
+  },
+  {
+    "id": "jsvm.App.resetBootstrapState",
+    "signature": "resetBootstrapState(): void;"
+  },
+  {
+    "id": "jsvm.App.dataDir",
+    "signature": "dataDir(): string;"
+  },
+  {
+    "id": "jsvm.App.encryptionEnv",
+    "signature": "encryptionEnv(): string;"
+  },
+  {
+    "id": "jsvm.App.isDev",
+    "signature": "isDev(): boolean;"
+  },
+  {
+    "id": "jsvm.App.settings",
+    "signature": "settings(): (Settings);"
+  },
+  {
+    "id": "jsvm.App.store",
+    "signature": "store(): (store.Store<string, any>);"
+  },
+  {
+    "id": "jsvm.App.cron",
+    "signature": "cron(): (cron.Cron);"
+  },
+  {
+    "id": "jsvm.App.subscriptionsBroker",
+    "signature": "subscriptionsBroker(): (subscriptions.Broker);"
+  },
+  {
+    "id": "jsvm.App.newMailClient",
+    "signature": "newMailClient(): mailer.Mailer;"
+  },
+  {
+    "id": "jsvm.App.newFilesystem",
+    "signature": "newFilesystem(): (filesystem.System);"
+  },
+  {
+    "id": "jsvm.App.newBackupsFilesystem",
+    "signature": "newBackupsFilesystem(): (filesystem.System);"
+  },
+  {
+    "id": "jsvm.App.reloadSettings",
+    "signature": "reloadSettings(): void;"
+  },
+  {
+    "id": "jsvm.App.createBackup",
+    "signature": "createBackup(ctx: context.Context, name: string): void;"
+  },
+  {
+    "id": "jsvm.App.restoreBackup",
+    "signature": "restoreBackup(ctx: context.Context, name: string): void;"
+  },
+  {
+    "id": "jsvm.App.restart",
+    "signature": "restart(): void;"
+  },
+  {
+    "id": "jsvm.App.runSystemMigrations",
+    "signature": "runSystemMigrations(): void;"
+  },
+  {
+    "id": "jsvm.App.runAppMigrations",
+    "signature": "runAppMigrations(): void;"
+  },
+  {
+    "id": "jsvm.App.runAllMigrations",
+    "signature": "runAllMigrations(): void;"
+  },
+  {
+    "id": "jsvm.App.db",
+    "signature": "db(): dbx.Builder;"
+  },
+  {
+    "id": "jsvm.App.concurrentDB",
+    "signature": "concurrentDB(): dbx.Builder;"
+  },
+  {
+    "id": "jsvm.App.nonconcurrentDB",
+    "signature": "nonconcurrentDB(): dbx.Builder;"
+  },
+  {
+    "id": "jsvm.App.auxDB",
+    "signature": "auxDB(): dbx.Builder;"
+  },
+  {
+    "id": "jsvm.App.auxConcurrentDB",
+    "signature": "auxConcurrentDB(): dbx.Builder;"
+  },
+  {
+    "id": "jsvm.App.auxNonconcurrentDB",
+    "signature": "auxNonconcurrentDB(): dbx.Builder;"
+  },
+  {
+    "id": "jsvm.App.hasTable",
+    "signature": "hasTable(tableName: string): boolean;"
+  },
+  {
+    "id": "jsvm.App.auxHasTable",
+    "signature": "auxHasTable(tableName: string): boolean;"
+  },
+  {
+    "id": "jsvm.App.tableColumns",
+    "signature": "tableColumns(tableName: string): Array<string>;"
+  },
+  {
+    "id": "jsvm.App.tableInfo",
+    "signature": "tableInfo(tableName: string): Array<(TableInfoRow | undefined)>;"
+  },
+  {
+    "id": "jsvm.App.tableIndexes",
+    "signature": "tableIndexes(tableName: string): _TygojaDict;"
+  },
+  {
+    "id": "jsvm.App.deleteTable",
+    "signature": "deleteTable(dangerousTableName: string): void;"
+  },
+  {
+    "id": "jsvm.App.deleteView",
+    "signature": "deleteView(dangerousViewName: string): void;"
+  },
+  {
+    "id": "jsvm.App.saveView",
+    "signature": "saveView(dangerousViewName: string, dangerousSelectQuery: string): void;"
+  },
+  {
+    "id": "jsvm.App.createViewFields",
+    "signature": "createViewFields(dangerousSelectQuery: string): FieldsList;"
+  },
+  {
+    "id": "jsvm.App.dryRunView",
+    "signature": "dryRunView(dangerousSelectQuery: string, sampleSize: number): (DryRunViewResult);"
+  },
+  {
+    "id": "jsvm.App.findRecordByViewFile",
+    "signature": "findRecordByViewFile(viewCollectionModelOrIdentifier: any, fileFieldName: string, filename: string): (Record);"
+  },
+  {
+    "id": "jsvm.App.vacuum",
+    "signature": "vacuum(): void;"
+  },
+  {
+    "id": "jsvm.App.auxVacuum",
+    "signature": "auxVacuum(): void;"
+  },
+  {
+    "id": "jsvm.App.modelQuery",
+    "signature": "modelQuery(model: Model): (dbx.SelectQuery);"
+  },
+  {
+    "id": "jsvm.App.auxModelQuery",
+    "signature": "auxModelQuery(model: Model): (dbx.SelectQuery);"
+  },
+  {
+    "id": "jsvm.App.delete",
+    "signature": "delete(model: Model): void;"
+  },
+  {
+    "id": "jsvm.App.deleteWithContext",
+    "signature": "deleteWithContext(ctx: context.Context, model: Model): void;"
+  },
+  {
+    "id": "jsvm.App.auxDelete",
+    "signature": "auxDelete(model: Model): void;"
+  },
+  {
+    "id": "jsvm.App.auxDeleteWithContext",
+    "signature": "auxDeleteWithContext(ctx: context.Context, model: Model): void;"
+  },
+  {
+    "id": "jsvm.App.save",
+    "signature": "save(model: Model): void;"
+  },
+  {
+    "id": "jsvm.App.saveWithContext",
+    "signature": "saveWithContext(ctx: context.Context, model: Model): void;"
+  },
+  {
+    "id": "jsvm.App.saveNoValidate",
+    "signature": "saveNoValidate(model: Model): void;"
+  },
+  {
+    "id": "jsvm.App.saveNoValidateWithContext",
+    "signature": "saveNoValidateWithContext(ctx: context.Context, model: Model): void;"
+  },
+  {
+    "id": "jsvm.App.auxSave",
+    "signature": "auxSave(model: Model): void;"
+  },
+  {
+    "id": "jsvm.App.auxSaveWithContext",
+    "signature": "auxSaveWithContext(ctx: context.Context, model: Model): void;"
+  },
+  {
+    "id": "jsvm.App.auxSaveNoValidate",
+    "signature": "auxSaveNoValidate(model: Model): void;"
+  },
+  {
+    "id": "jsvm.App.auxSaveNoValidateWithContext",
+    "signature": "auxSaveNoValidateWithContext(ctx: context.Context, model: Model): void;"
+  },
+  {
+    "id": "jsvm.App.validate",
+    "signature": "validate(model: Model): void;"
+  },
+  {
+    "id": "jsvm.App.validateWithContext",
+    "signature": "validateWithContext(ctx: context.Context, model: Model): void;"
+  },
+  {
+    "id": "jsvm.App.runInTransaction",
+    "signature": "runInTransaction(fn: (txApp: App) => void): void;"
+  },
+  {
+    "id": "jsvm.App.auxRunInTransaction",
+    "signature": "auxRunInTransaction(fn: (txApp: App) => void): void;"
+  },
+  {
+    "id": "jsvm.App.logQuery",
+    "signature": "logQuery(): (dbx.SelectQuery);"
+  },
+  {
+    "id": "jsvm.App.findLogById",
+    "signature": "findLogById(id: string): (Log);"
+  },
+  {
+    "id": "jsvm.App.logsStats",
+    "signature": "logsStats(expr: dbx.Expression): Array<(LogsStatsItem | undefined)>;"
+  },
+  {
+    "id": "jsvm.App.deleteOldLogs",
+    "signature": "deleteOldLogs(createdBefore: time.Time): void;"
+  },
+  {
+    "id": "jsvm.App.collectionQuery",
+    "signature": "collectionQuery(): (dbx.SelectQuery);"
+  },
+  {
+    "id": "jsvm.App.findAllCollections",
+    "signature": "findAllCollections(...collectionTypes: string[]): Array<(Collection | undefined)>;"
+  },
+  {
+    "id": "jsvm.App.reloadCachedCollections",
+    "signature": "reloadCachedCollections(): void;"
+  },
+  {
+    "id": "jsvm.App.findCollectionByNameOrId",
+    "signature": "findCollectionByNameOrId(nameOrId: string): (Collection);"
+  },
+  {
+    "id": "jsvm.App.findCachedCollectionByNameOrId",
+    "signature": "findCachedCollectionByNameOrId(nameOrId: string): (Collection);"
+  },
+  {
+    "id": "jsvm.App.findCollectionReferences",
+    "signature": "findCollectionReferences(collection: Collection, ...excludeIds: string[]): _TygojaDict;"
+  },
+  {
+    "id": "jsvm.App.findCachedCollectionReferences",
+    "signature": "findCachedCollectionReferences(collection: Collection, ...excludeIds: string[]): _TygojaDict;"
+  },
+  {
+    "id": "jsvm.App.isCollectionNameUnique",
+    "signature": "isCollectionNameUnique(name: string, ...excludeIds: string[]): boolean;"
+  },
+  {
+    "id": "jsvm.App.truncateCollection",
+    "signature": "truncateCollection(collection: Collection): void;"
+  },
+  {
+    "id": "jsvm.App.importCollections",
+    "signature": "importCollections(toImport: Array<_TygojaDict>, deleteMissing: boolean): void;"
+  },
+  {
+    "id": "jsvm.App.importCollectionsByMarshaledJSON",
+    "signature": "importCollectionsByMarshaledJSON(rawSliceOfMaps: string | Array<number>, deleteMissing: boolean): void;"
+  },
+  {
+    "id": "jsvm.App.syncRecordTableSchema",
+    "signature": "syncRecordTableSchema(newCollection: Collection, oldCollection: Collection): void;"
+  },
+  {
+    "id": "jsvm.App.findAllExternalAuthsByRecord",
+    "signature": "findAllExternalAuthsByRecord(authRecord: Record): Array<(ExternalAuth | undefined)>;"
+  },
+  {
+    "id": "jsvm.App.findAllExternalAuthsByCollection",
+    "signature": "findAllExternalAuthsByCollection(collection: Collection): Array<(ExternalAuth | undefined)>;"
+  },
+  {
+    "id": "jsvm.App.findFirstExternalAuthByExpr",
+    "signature": "findFirstExternalAuthByExpr(expr: dbx.Expression): (ExternalAuth);"
+  },
+  {
+    "id": "jsvm.App.deleteAllExternalAuthsByRecord",
+    "signature": "deleteAllExternalAuthsByRecord(authRecord: Record): void;"
+  },
+  {
+    "id": "jsvm.App.findAllMFAsByRecord",
+    "signature": "findAllMFAsByRecord(authRecord: Record): Array<(MFA | undefined)>;"
+  },
+  {
+    "id": "jsvm.App.findAllMFAsByCollection",
+    "signature": "findAllMFAsByCollection(collection: Collection): Array<(MFA | undefined)>;"
+  },
+  {
+    "id": "jsvm.App.findMFAById",
+    "signature": "findMFAById(id: string): (MFA);"
+  },
+  {
+    "id": "jsvm.App.deleteAllMFAsByRecord",
+    "signature": "deleteAllMFAsByRecord(authRecord: Record): void;"
+  },
+  {
+    "id": "jsvm.App.deleteExpiredMFAs",
+    "signature": "deleteExpiredMFAs(): void;"
+  },
+  {
+    "id": "jsvm.App.findAllOTPsByRecord",
+    "signature": "findAllOTPsByRecord(authRecord: Record): Array<(OTP | undefined)>;"
+  },
+  {
+    "id": "jsvm.App.findAllOTPsByCollection",
+    "signature": "findAllOTPsByCollection(collection: Collection): Array<(OTP | undefined)>;"
+  },
+  {
+    "id": "jsvm.App.findOTPById",
+    "signature": "findOTPById(id: string): (OTP);"
+  },
+  {
+    "id": "jsvm.App.deleteAllOTPsByRecord",
+    "signature": "deleteAllOTPsByRecord(authRecord: Record): void;"
+  },
+  {
+    "id": "jsvm.App.deleteExpiredOTPs",
+    "signature": "deleteExpiredOTPs(): void;"
+  },
+  {
+    "id": "jsvm.App.findAllAuthOriginsByRecord",
+    "signature": "findAllAuthOriginsByRecord(authRecord: Record): Array<(AuthOrigin | undefined)>;"
+  },
+  {
+    "id": "jsvm.App.findAllAuthOriginsByCollection",
+    "signature": "findAllAuthOriginsByCollection(collection: Collection): Array<(AuthOrigin | undefined)>;"
+  },
+  {
+    "id": "jsvm.App.findAuthOriginById",
+    "signature": "findAuthOriginById(id: string): (AuthOrigin);"
+  },
+  {
+    "id": "jsvm.App.findAuthOriginByRecordAndFingerprint",
+    "signature": "findAuthOriginByRecordAndFingerprint(authRecord: Record, fingerprint: string): (AuthOrigin);"
+  },
+  {
+    "id": "jsvm.App.deleteAllAuthOriginsByRecord",
+    "signature": "deleteAllAuthOriginsByRecord(authRecord: Record): void;"
+  },
+  {
+    "id": "jsvm.App.recordQuery",
+    "signature": "recordQuery(collectionModelOrIdentifier: any): (dbx.SelectQuery);"
+  },
+  {
+    "id": "jsvm.App.findRecordById",
+    "signature": "findRecordById(collectionModelOrIdentifier: any, recordId: string, ...optFilters: ((q: dbx.SelectQuery) => void)[]): (Record);"
+  },
+  {
+    "id": "jsvm.App.findRecordsByIds",
+    "signature": "findRecordsByIds(collectionModelOrIdentifier: any, recordIds: Array<string>, ...optFilters: ((q: dbx.SelectQuery) => void)[]): Array<(Record | undefined)>;"
+  },
+  {
+    "id": "jsvm.App.findAllRecords",
+    "signature": "findAllRecords(collectionModelOrIdentifier: any, ...exprs: dbx.Expression[]): Array<(Record | undefined)>;"
+  },
+  {
+    "id": "jsvm.App.findFirstRecordByData",
+    "signature": "findFirstRecordByData(collectionModelOrIdentifier: any, key: string, value: any): (Record);"
+  },
+  {
+    "id": "jsvm.App.findRecordsByFilter",
+    "signature": "findRecordsByFilter(collectionModelOrIdentifier: any, filter: string, sort: string, limit: number, offset: number, ...params: dbx.Params[]): Array<(Record | undefined)>;"
+  },
+  {
+    "id": "jsvm.App.findFirstRecordByFilter",
+    "signature": "findFirstRecordByFilter(collectionModelOrIdentifier: any, filter: string, ...params: dbx.Params[]): (Record);"
+  },
+  {
+    "id": "jsvm.App.countRecords",
+    "signature": "countRecords(collectionModelOrIdentifier: any, ...exprs: dbx.Expression[]): number;"
+  },
+  {
+    "id": "jsvm.App.findAuthRecordByToken",
+    "signature": "findAuthRecordByToken(token: string, ...validTypes: string[]): (Record);"
+  },
+  {
+    "id": "jsvm.App.findAuthRecordByEmail",
+    "signature": "findAuthRecordByEmail(collectionModelOrIdentifier: any, email: string): (Record);"
+  },
+  {
+    "id": "jsvm.App.canAccessRecord",
+    "signature": "canAccessRecord(record: Record, requestInfo: RequestInfo, accessRule: string): boolean;"
+  },
+  {
+    "id": "jsvm.App.expandRecord",
+    "signature": "expandRecord(record: Record, expands: Array<string>, optFetchFunc: ExpandFetchFunc): _TygojaDict;"
+  },
+  {
+    "id": "jsvm.App.expandRecords",
+    "signature": "expandRecords(records: Array<(Record | undefined)>, expands: Array<string>, optFetchFunc: ExpandFetchFunc): _TygojaDict;"
+  },
+  {
+    "id": "jsvm.App.onBootstrap",
+    "signature": "onBootstrap(): (hook.Hook<BootstrapEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onBootstrapClear",
+    "signature": "onBootstrapClear(): (hook.Hook<BootstrapEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onServe",
+    "signature": "onServe(): (hook.Hook<ServeEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onTerminate",
+    "signature": "onTerminate(): (hook.Hook<TerminateEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onBackupCreate",
+    "signature": "onBackupCreate(): (hook.Hook<BackupEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onBackupRestore",
+    "signature": "onBackupRestore(): (hook.Hook<BackupEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onModelValidate",
+    "signature": "onModelValidate(...tags: string[]): (hook.TaggedHook<ModelEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onModelCreate",
+    "signature": "onModelCreate(...tags: string[]): (hook.TaggedHook<ModelEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onModelCreateExecute",
+    "signature": "onModelCreateExecute(...tags: string[]): (hook.TaggedHook<ModelEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onModelAfterCreateSuccess",
+    "signature": "onModelAfterCreateSuccess(...tags: string[]): (hook.TaggedHook<ModelEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onModelAfterCreateError",
+    "signature": "onModelAfterCreateError(...tags: string[]): (hook.TaggedHook<ModelErrorEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onModelUpdate",
+    "signature": "onModelUpdate(...tags: string[]): (hook.TaggedHook<ModelEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onModelUpdateExecute",
+    "signature": "onModelUpdateExecute(...tags: string[]): (hook.TaggedHook<ModelEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onModelAfterUpdateSuccess",
+    "signature": "onModelAfterUpdateSuccess(...tags: string[]): (hook.TaggedHook<ModelEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onModelAfterUpdateError",
+    "signature": "onModelAfterUpdateError(...tags: string[]): (hook.TaggedHook<ModelErrorEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onModelDelete",
+    "signature": "onModelDelete(...tags: string[]): (hook.TaggedHook<ModelEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onModelDeleteExecute",
+    "signature": "onModelDeleteExecute(...tags: string[]): (hook.TaggedHook<ModelEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onModelAfterDeleteSuccess",
+    "signature": "onModelAfterDeleteSuccess(...tags: string[]): (hook.TaggedHook<ModelEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onModelAfterDeleteError",
+    "signature": "onModelAfterDeleteError(...tags: string[]): (hook.TaggedHook<ModelErrorEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordEnrich",
+    "signature": "onRecordEnrich(...tags: string[]): (hook.TaggedHook<RecordEnrichEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordValidate",
+    "signature": "onRecordValidate(...tags: string[]): (hook.TaggedHook<RecordEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordCreate",
+    "signature": "onRecordCreate(...tags: string[]): (hook.TaggedHook<RecordEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordCreateExecute",
+    "signature": "onRecordCreateExecute(...tags: string[]): (hook.TaggedHook<RecordEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordAfterCreateSuccess",
+    "signature": "onRecordAfterCreateSuccess(...tags: string[]): (hook.TaggedHook<RecordEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordAfterCreateError",
+    "signature": "onRecordAfterCreateError(...tags: string[]): (hook.TaggedHook<RecordErrorEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordUpdate",
+    "signature": "onRecordUpdate(...tags: string[]): (hook.TaggedHook<RecordEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordUpdateExecute",
+    "signature": "onRecordUpdateExecute(...tags: string[]): (hook.TaggedHook<RecordEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordAfterUpdateSuccess",
+    "signature": "onRecordAfterUpdateSuccess(...tags: string[]): (hook.TaggedHook<RecordEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordAfterUpdateError",
+    "signature": "onRecordAfterUpdateError(...tags: string[]): (hook.TaggedHook<RecordErrorEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordDelete",
+    "signature": "onRecordDelete(...tags: string[]): (hook.TaggedHook<RecordEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordDeleteExecute",
+    "signature": "onRecordDeleteExecute(...tags: string[]): (hook.TaggedHook<RecordEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordAfterDeleteSuccess",
+    "signature": "onRecordAfterDeleteSuccess(...tags: string[]): (hook.TaggedHook<RecordEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordAfterDeleteError",
+    "signature": "onRecordAfterDeleteError(...tags: string[]): (hook.TaggedHook<RecordErrorEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionValidate",
+    "signature": "onCollectionValidate(...tags: string[]): (hook.TaggedHook<CollectionEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionCreate",
+    "signature": "onCollectionCreate(...tags: string[]): (hook.TaggedHook<CollectionEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionCreateExecute",
+    "signature": "onCollectionCreateExecute(...tags: string[]): (hook.TaggedHook<CollectionEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionAfterCreateSuccess",
+    "signature": "onCollectionAfterCreateSuccess(...tags: string[]): (hook.TaggedHook<CollectionEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionAfterCreateError",
+    "signature": "onCollectionAfterCreateError(...tags: string[]): (hook.TaggedHook<CollectionErrorEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionUpdate",
+    "signature": "onCollectionUpdate(...tags: string[]): (hook.TaggedHook<CollectionEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionUpdateExecute",
+    "signature": "onCollectionUpdateExecute(...tags: string[]): (hook.TaggedHook<CollectionEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionAfterUpdateSuccess",
+    "signature": "onCollectionAfterUpdateSuccess(...tags: string[]): (hook.TaggedHook<CollectionEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionAfterUpdateError",
+    "signature": "onCollectionAfterUpdateError(...tags: string[]): (hook.TaggedHook<CollectionErrorEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionDelete",
+    "signature": "onCollectionDelete(...tags: string[]): (hook.TaggedHook<CollectionEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionDeleteExecute",
+    "signature": "onCollectionDeleteExecute(...tags: string[]): (hook.TaggedHook<CollectionEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionAfterDeleteSuccess",
+    "signature": "onCollectionAfterDeleteSuccess(...tags: string[]): (hook.TaggedHook<CollectionEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionAfterDeleteError",
+    "signature": "onCollectionAfterDeleteError(...tags: string[]): (hook.TaggedHook<CollectionErrorEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onMailerSend",
+    "signature": "onMailerSend(): (hook.Hook<MailerEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onMailerRecordAuthAlertSend",
+    "signature": "onMailerRecordAuthAlertSend(...tags: string[]): (hook.TaggedHook<MailerRecordEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onMailerRecordPasswordResetSend",
+    "signature": "onMailerRecordPasswordResetSend(...tags: string[]): (hook.TaggedHook<MailerRecordEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onMailerRecordVerificationSend",
+    "signature": "onMailerRecordVerificationSend(...tags: string[]): (hook.TaggedHook<MailerRecordEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onMailerRecordEmailChangeSend",
+    "signature": "onMailerRecordEmailChangeSend(...tags: string[]): (hook.TaggedHook<MailerRecordEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onMailerRecordOTPSend",
+    "signature": "onMailerRecordOTPSend(...tags: string[]): (hook.TaggedHook<MailerRecordEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRealtimeConnectRequest",
+    "signature": "onRealtimeConnectRequest(): (hook.Hook<RealtimeConnectRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRealtimeMessageSend",
+    "signature": "onRealtimeMessageSend(): (hook.Hook<RealtimeMessageEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRealtimeSubscribeRequest",
+    "signature": "onRealtimeSubscribeRequest(): (hook.Hook<RealtimeSubscribeRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onSettingsListRequest",
+    "signature": "onSettingsListRequest(): (hook.Hook<SettingsListRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onSettingsUpdateRequest",
+    "signature": "onSettingsUpdateRequest(): (hook.Hook<SettingsUpdateRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onSettingsReload",
+    "signature": "onSettingsReload(): (hook.Hook<SettingsReloadEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onFileDownloadRequest",
+    "signature": "onFileDownloadRequest(...tags: string[]): (hook.TaggedHook<FileDownloadRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onFileTokenRequest",
+    "signature": "onFileTokenRequest(...tags: string[]): (hook.TaggedHook<FileTokenRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordAuthRequest",
+    "signature": "onRecordAuthRequest(...tags: string[]): (hook.TaggedHook<RecordAuthRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordAuthWithPasswordRequest",
+    "signature": "onRecordAuthWithPasswordRequest(...tags: string[]): (hook.TaggedHook<RecordAuthWithPasswordRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordAuthWithOAuth2Request",
+    "signature": "onRecordAuthWithOAuth2Request(...tags: string[]): (hook.TaggedHook<RecordAuthWithOAuth2RequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordAuthRefreshRequest",
+    "signature": "onRecordAuthRefreshRequest(...tags: string[]): (hook.TaggedHook<RecordAuthRefreshRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordRequestPasswordResetRequest",
+    "signature": "onRecordRequestPasswordResetRequest(...tags: string[]): (hook.TaggedHook<RecordRequestPasswordResetRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordConfirmPasswordResetRequest",
+    "signature": "onRecordConfirmPasswordResetRequest(...tags: string[]): (hook.TaggedHook<RecordConfirmPasswordResetRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordRequestVerificationRequest",
+    "signature": "onRecordRequestVerificationRequest(...tags: string[]): (hook.TaggedHook<RecordRequestVerificationRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordConfirmVerificationRequest",
+    "signature": "onRecordConfirmVerificationRequest(...tags: string[]): (hook.TaggedHook<RecordConfirmVerificationRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordRequestEmailChangeRequest",
+    "signature": "onRecordRequestEmailChangeRequest(...tags: string[]): (hook.TaggedHook<RecordRequestEmailChangeRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordConfirmEmailChangeRequest",
+    "signature": "onRecordConfirmEmailChangeRequest(...tags: string[]): (hook.TaggedHook<RecordConfirmEmailChangeRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordRequestOTPRequest",
+    "signature": "onRecordRequestOTPRequest(...tags: string[]): (hook.TaggedHook<RecordCreateOTPRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordAuthWithOTPRequest",
+    "signature": "onRecordAuthWithOTPRequest(...tags: string[]): (hook.TaggedHook<RecordAuthWithOTPRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordsListRequest",
+    "signature": "onRecordsListRequest(...tags: string[]): (hook.TaggedHook<RecordsListRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordViewRequest",
+    "signature": "onRecordViewRequest(...tags: string[]): (hook.TaggedHook<RecordRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordCreateRequest",
+    "signature": "onRecordCreateRequest(...tags: string[]): (hook.TaggedHook<RecordRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordUpdateRequest",
+    "signature": "onRecordUpdateRequest(...tags: string[]): (hook.TaggedHook<RecordRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onRecordDeleteRequest",
+    "signature": "onRecordDeleteRequest(...tags: string[]): (hook.TaggedHook<RecordRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionsListRequest",
+    "signature": "onCollectionsListRequest(): (hook.Hook<CollectionsListRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionViewRequest",
+    "signature": "onCollectionViewRequest(): (hook.Hook<CollectionRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionCreateRequest",
+    "signature": "onCollectionCreateRequest(): (hook.Hook<CollectionRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionUpdateRequest",
+    "signature": "onCollectionUpdateRequest(): (hook.Hook<CollectionRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionDeleteRequest",
+    "signature": "onCollectionDeleteRequest(): (hook.Hook<CollectionRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onCollectionsImportRequest",
+    "signature": "onCollectionsImportRequest(): (hook.Hook<CollectionsImportRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.App.onBatchRequest",
+    "signature": "onBatchRequest(): (hook.Hook<BatchRequestEvent | undefined>);"
+  },
+  {
+    "id": "jsvm.Record.collection",
+    "signature": "collection(): (Collection);"
+  },
+  {
+    "id": "jsvm.Record.tableName",
+    "signature": "tableName(): string;"
+  },
+  {
+    "id": "jsvm.Record.postScan",
+    "signature": "postScan(): void;"
+  },
+  {
+    "id": "jsvm.Record.hookTags",
+    "signature": "hookTags(): Array<string>;"
+  },
+  {
+    "id": "jsvm.Record.baseFilesPath",
+    "signature": "baseFilesPath(): string;"
+  },
+  {
+    "id": "jsvm.Record.original",
+    "signature": "original(): (Record);"
+  },
+  {
+    "id": "jsvm.Record.fresh",
+    "signature": "fresh(): (Record);"
+  },
+  {
+    "id": "jsvm.Record.clone",
+    "signature": "clone(): (Record);"
+  },
+  {
+    "id": "jsvm.Record.expand",
+    "signature": "expand(): _TygojaDict;"
+  },
+  {
+    "id": "jsvm.Record.setExpand",
+    "signature": "setExpand(expand: _TygojaDict): void;"
+  },
+  {
+    "id": "jsvm.Record.mergeExpand",
+    "signature": "mergeExpand(expand: _TygojaDict): void;"
+  },
+  {
+    "id": "jsvm.Record.fieldsData",
+    "signature": "fieldsData(): _TygojaDict;"
+  },
+  {
+    "id": "jsvm.Record.customData",
+    "signature": "customData(): _TygojaDict;"
+  },
+  {
+    "id": "jsvm.Record.withCustomData",
+    "signature": "withCustomData(state: boolean): (Record);"
+  },
+  {
+    "id": "jsvm.Record.ignoreEmailVisibility",
+    "signature": "ignoreEmailVisibility(state: boolean): (Record);"
+  },
+  {
+    "id": "jsvm.Record.ignoreUnchangedFields",
+    "signature": "ignoreUnchangedFields(state: boolean): (Record);"
+  },
+  {
+    "id": "jsvm.Record.setRaw",
+    "signature": "setRaw(key: string, value: any): void;"
+  },
+  {
+    "id": "jsvm.Record.setIfFieldExists",
+    "signature": "setIfFieldExists(key: string, value: any): Field;"
+  },
+  {
+    "id": "jsvm.Record.set",
+    "signature": "set(key: string, value: any): void;"
+  },
+  {
+    "id": "jsvm.Record.getRaw",
+    "signature": "getRaw(key: string): any;"
+  },
+  {
+    "id": "jsvm.Record.get",
+    "signature": "get(key: string): any;"
+  },
+  {
+    "id": "jsvm.Record.load",
+    "signature": "load(data: _TygojaDict): void;"
+  },
+  {
+    "id": "jsvm.Record.getBool",
+    "signature": "getBool(key: string): boolean;"
+  },
+  {
+    "id": "jsvm.Record.getString",
+    "signature": "getString(key: string): string;"
+  },
+  {
+    "id": "jsvm.Record.getInt",
+    "signature": "getInt(key: string): number;"
+  },
+  {
+    "id": "jsvm.Record.getInt64",
+    "signature": "getInt64(key: string): number;"
+  },
+  {
+    "id": "jsvm.Record.getFloat",
+    "signature": "getFloat(key: string): number;"
+  },
+  {
+    "id": "jsvm.Record.getDateTime",
+    "signature": "getDateTime(key: string): types.DateTime;"
+  },
+  {
+    "id": "jsvm.Record.getGeoPoint",
+    "signature": "getGeoPoint(key: string): types.GeoPoint;"
+  },
+  {
+    "id": "jsvm.Record.getStringSlice",
+    "signature": "getStringSlice(key: string): Array<string>;"
+  },
+  {
+    "id": "jsvm.Record.getUnsavedFiles",
+    "signature": "getUnsavedFiles(key: string): Array<(filesystem.File | undefined)>;"
+  },
+  {
+    "id": "jsvm.Record.getUploadedFiles",
+    "signature": "getUploadedFiles(key: string): Array<(filesystem.File | undefined)>;"
+  },
+  {
+    "id": "jsvm.Record.unmarshalJSONField",
+    "signature": "unmarshalJSONField(key: string, result: any): void;"
+  },
+  {
+    "id": "jsvm.Record.expandedOne",
+    "signature": "expandedOne(relField: string): (Record);"
+  },
+  {
+    "id": "jsvm.Record.expandedAll",
+    "signature": "expandedAll(relField: string): Array<(Record | undefined)>;"
+  },
+  {
+    "id": "jsvm.Record.findFileFieldByFile",
+    "signature": "findFileFieldByFile(filename: string): (FileField);"
+  },
+  {
+    "id": "jsvm.Record.dbExport",
+    "signature": "dbExport(app: App): _TygojaDict;"
+  },
+  {
+    "id": "jsvm.Record.hide",
+    "signature": "hide(...fieldNames: string[]): (Record);"
+  },
+  {
+    "id": "jsvm.Record.unhide",
+    "signature": "unhide(...fieldNames: string[]): (Record);"
+  },
+  {
+    "id": "jsvm.Record.publicExport",
+    "signature": "publicExport(): _TygojaDict;"
+  },
+  {
+    "id": "jsvm.Record.marshalJSON",
+    "signature": "marshalJSON(): string | Array<number>;"
+  },
+  {
+    "id": "jsvm.Record.unmarshalJSON",
+    "signature": "unmarshalJSON(data: string | Array<number>): void;"
+  },
+  {
+    "id": "jsvm.Record.replaceModifiers",
+    "signature": "replaceModifiers(data: _TygojaDict): _TygojaDict;"
+  },
+  {
+    "id": "jsvm.Record.email",
+    "signature": "email(): string;"
+  },
+  {
+    "id": "jsvm.Record.setEmail",
+    "signature": "setEmail(email: string): void;"
+  },
+  {
+    "id": "jsvm.Record.emailVisibility",
+    "signature": "emailVisibility(): boolean;"
+  },
+  {
+    "id": "jsvm.Record.setEmailVisibility",
+    "signature": "setEmailVisibility(visible: boolean): void;"
+  },
+  {
+    "id": "jsvm.Record.verified",
+    "signature": "verified(): boolean;"
+  },
+  {
+    "id": "jsvm.Record.setVerified",
+    "signature": "setVerified(verified: boolean): void;"
+  },
+  {
+    "id": "jsvm.Record.tokenKey",
+    "signature": "tokenKey(): string;"
+  },
+  {
+    "id": "jsvm.Record.setTokenKey",
+    "signature": "setTokenKey(key: string): void;"
+  },
+  {
+    "id": "jsvm.Record.refreshTokenKey",
+    "signature": "refreshTokenKey(): void;"
+  },
+  {
+    "id": "jsvm.Record.setPassword",
+    "signature": "setPassword(password: string): void;"
+  },
+  {
+    "id": "jsvm.Record.setRandomPassword",
+    "signature": "setRandomPassword(): string;"
+  },
+  {
+    "id": "jsvm.Record.validatePassword",
+    "signature": "validatePassword(password: string): boolean;"
+  },
+  {
+    "id": "jsvm.Record.isSuperuser",
+    "signature": "isSuperuser(): boolean;"
+  },
+  {
+    "id": "jsvm.Record.newStaticAuthToken",
+    "signature": "newStaticAuthToken(duration: time.Duration): string;"
+  },
+  {
+    "id": "jsvm.Record.newAuthToken",
+    "signature": "newAuthToken(): string;"
+  },
+  {
+    "id": "jsvm.Record.newVerificationToken",
+    "signature": "newVerificationToken(): string;"
+  },
+  {
+    "id": "jsvm.Record.newPasswordResetToken",
+    "signature": "newPasswordResetToken(): string;"
+  },
+  {
+    "id": "jsvm.Record.newEmailChangeToken",
+    "signature": "newEmailChangeToken(newEmail: string): string;"
+  },
+  {
+    "id": "jsvm.Record.newFileToken",
+    "signature": "newFileToken(): string;"
+  },
+  {
+    "id": "jsvm.Record.id",
+    "signature": "id: string;"
+  },
+  {
+    "id": "jsvm.Record.lastSavedPK",
+    "signature": "lastSavedPK(): any;"
+  },
+  {
+    "id": "jsvm.Record.pk",
+    "signature": "pk(): any;"
+  },
+  {
+    "id": "jsvm.Record.isNew",
+    "signature": "isNew(): boolean;"
+  },
+  {
+    "id": "jsvm.Record.markAsNew",
+    "signature": "markAsNew(): void;"
+  },
+  {
+    "id": "jsvm.Record.markAsNotNew",
+    "signature": "markAsNotNew(): void;"
+  },
+  {
+    "id": "jsvm.Collection.tableName",
+    "signature": "tableName(): string;"
+  },
+  {
+    "id": "jsvm.Collection.baseFilesPath",
+    "signature": "baseFilesPath(): string;"
+  },
+  {
+    "id": "jsvm.Collection.isBase",
+    "signature": "isBase(): boolean;"
+  },
+  {
+    "id": "jsvm.Collection.isAuth",
+    "signature": "isAuth(): boolean;"
+  },
+  {
+    "id": "jsvm.Collection.isView",
+    "signature": "isView(): boolean;"
+  },
+  {
+    "id": "jsvm.Collection.integrityChecks",
+    "signature": "integrityChecks(enable: boolean): void;"
+  },
+  {
+    "id": "jsvm.Collection.postScan",
+    "signature": "postScan(): void;"
+  },
+  {
+    "id": "jsvm.Collection.unmarshalJSON",
+    "signature": "unmarshalJSON(b: string | Array<number>): void;"
+  },
+  {
+    "id": "jsvm.Collection.marshalJSON",
+    "signature": "marshalJSON(): string | Array<number>;"
+  },
+  {
+    "id": "jsvm.Collection.string",
+    "signature": "string(): string;"
+  },
+  {
+    "id": "jsvm.Collection.dbExport",
+    "signature": "dbExport(app: App): _TygojaDict;"
+  },
+  {
+    "id": "jsvm.Collection.getIndex",
+    "signature": "getIndex(name: string): string;"
+  },
+  {
+    "id": "jsvm.Collection.addIndex",
+    "signature": "addIndex(name: string, unique: boolean, columnsExpr: string, optWhereExpr: string): void;"
+  },
+  {
+    "id": "jsvm.Collection.removeIndex",
+    "signature": "removeIndex(name: string): void;"
+  },
+  {
+    "id": "jsvm.Collection.listRule",
+    "signature": "listRule?: string;"
+  },
+  {
+    "id": "jsvm.Collection.viewRule",
+    "signature": "viewRule?: string;"
+  },
+  {
+    "id": "jsvm.Collection.createRule",
+    "signature": "createRule?: string;"
+  },
+  {
+    "id": "jsvm.Collection.updateRule",
+    "signature": "updateRule?: string;"
+  },
+  {
+    "id": "jsvm.Collection.deleteRule",
+    "signature": "deleteRule?: string;"
+  },
+  {
+    "id": "jsvm.Collection.rawOptions",
+    "signature": "rawOptions: types.JSONRaw;"
+  },
+  {
+    "id": "jsvm.Collection.name",
+    "signature": "name: string;"
+  },
+  {
+    "id": "jsvm.Collection.type",
+    "signature": "type: string;"
+  },
+  {
+    "id": "jsvm.Collection.fields",
+    "signature": "fields: FieldsList;"
+  },
+  {
+    "id": "jsvm.Collection.indexes",
+    "signature": "indexes: types.JSONArray<string>;"
+  },
+  {
+    "id": "jsvm.Collection.created",
+    "signature": "created: types.DateTime;"
+  },
+  {
+    "id": "jsvm.Collection.updated",
+    "signature": "updated: types.DateTime;"
+  },
+  {
+    "id": "jsvm.Collection.system",
+    "signature": "system: boolean;"
+  },
+  {
+    "id": "jsvm.Collection.id",
+    "signature": "id: string;"
+  },
+  {
+    "id": "jsvm.Collection.lastSavedPK",
+    "signature": "lastSavedPK(): any;"
+  },
+  {
+    "id": "jsvm.Collection.pk",
+    "signature": "pk(): any;"
+  },
+  {
+    "id": "jsvm.Collection.isNew",
+    "signature": "isNew(): boolean;"
+  },
+  {
+    "id": "jsvm.Collection.markAsNew",
+    "signature": "markAsNew(): void;"
+  },
+  {
+    "id": "jsvm.Collection.markAsNotNew",
+    "signature": "markAsNotNew(): void;"
+  },
+  {
+    "id": "jsvm.Collection.authRule",
+    "signature": "authRule?: string;"
+  },
+  {
+    "id": "jsvm.Collection.manageRule",
+    "signature": "manageRule?: string;"
+  },
+  {
+    "id": "jsvm.Collection.authAlert",
+    "signature": "authAlert: AuthAlertConfig;"
+  },
+  {
+    "id": "jsvm.Collection.oauth2",
+    "signature": "oauth2: OAuth2Config;"
+  },
+  {
+    "id": "jsvm.Collection.passwordAuth",
+    "signature": "passwordAuth: PasswordAuthConfig;"
+  },
+  {
+    "id": "jsvm.Collection.mfa",
+    "signature": "mfa: MFAConfig;"
+  },
+  {
+    "id": "jsvm.Collection.otp",
+    "signature": "otp: OTPConfig;"
+  },
+  {
+    "id": "jsvm.Collection.authToken",
+    "signature": "authToken: TokenConfig;"
+  },
+  {
+    "id": "jsvm.Collection.passwordResetToken",
+    "signature": "passwordResetToken: TokenConfig;"
+  },
+  {
+    "id": "jsvm.Collection.emailChangeToken",
+    "signature": "emailChangeToken: TokenConfig;"
+  },
+  {
+    "id": "jsvm.Collection.verificationToken",
+    "signature": "verificationToken: TokenConfig;"
+  },
+  {
+    "id": "jsvm.Collection.fileToken",
+    "signature": "fileToken: TokenConfig;"
+  },
+  {
+    "id": "jsvm.Collection.verificationTemplate",
+    "signature": "verificationTemplate: EmailTemplate;"
+  },
+  {
+    "id": "jsvm.Collection.resetPasswordTemplate",
+    "signature": "resetPasswordTemplate: EmailTemplate;"
+  },
+  {
+    "id": "jsvm.Collection.confirmEmailChangeTemplate",
+    "signature": "confirmEmailChangeTemplate: EmailTemplate;"
+  },
+  {
+    "id": "jsvm.Collection.viewQuery",
+    "signature": "viewQuery: string;"
+  },
+  {
+    "id": "jsvm.ExternalAuth.preValidate",
+    "signature": "preValidate(ctx: context.Context, app: App): void;"
+  },
+  {
+    "id": "jsvm.ExternalAuth.proxyRecord",
+    "signature": "proxyRecord(): (Record);"
+  },
+  {
+    "id": "jsvm.ExternalAuth.setProxyRecord",
+    "signature": "setProxyRecord(record: Record): void;"
+  },
+  {
+    "id": "jsvm.ExternalAuth.collectionRef",
+    "signature": "collectionRef(): string;"
+  },
+  {
+    "id": "jsvm.ExternalAuth.setCollectionRef",
+    "signature": "setCollectionRef(collectionId: string): void;"
+  },
+  {
+    "id": "jsvm.ExternalAuth.recordRef",
+    "signature": "recordRef(): string;"
+  },
+  {
+    "id": "jsvm.ExternalAuth.setRecordRef",
+    "signature": "setRecordRef(recordId: string): void;"
+  },
+  {
+    "id": "jsvm.ExternalAuth.provider",
+    "signature": "provider(): string;"
+  },
+  {
+    "id": "jsvm.ExternalAuth.setProvider",
+    "signature": "setProvider(provider: string): void;"
+  },
+  {
+    "id": "jsvm.ExternalAuth.providerId",
+    "signature": "providerId(): string;"
+  },
+  {
+    "id": "jsvm.ExternalAuth.setProviderId",
+    "signature": "setProviderId(providerId: string): void;"
+  },
+  {
+    "id": "jsvm.ExternalAuth.created",
+    "signature": "created(): types.DateTime;"
+  },
+  {
+    "id": "jsvm.ExternalAuth.updated",
+    "signature": "updated(): types.DateTime;"
+  },
+  {
+    "id": "jsvm.MFA.preValidate",
+    "signature": "preValidate(ctx: context.Context, app: App): void;"
+  },
+  {
+    "id": "jsvm.MFA.proxyRecord",
+    "signature": "proxyRecord(): (Record);"
+  },
+  {
+    "id": "jsvm.MFA.setProxyRecord",
+    "signature": "setProxyRecord(record: Record): void;"
+  },
+  {
+    "id": "jsvm.MFA.collectionRef",
+    "signature": "collectionRef(): string;"
+  },
+  {
+    "id": "jsvm.MFA.setCollectionRef",
+    "signature": "setCollectionRef(collectionId: string): void;"
+  },
+  {
+    "id": "jsvm.MFA.recordRef",
+    "signature": "recordRef(): string;"
+  },
+  {
+    "id": "jsvm.MFA.setRecordRef",
+    "signature": "setRecordRef(recordId: string): void;"
+  },
+  {
+    "id": "jsvm.MFA.method",
+    "signature": "method(): string;"
+  },
+  {
+    "id": "jsvm.MFA.setMethod",
+    "signature": "setMethod(method: string): void;"
+  },
+  {
+    "id": "jsvm.MFA.created",
+    "signature": "created(): types.DateTime;"
+  },
+  {
+    "id": "jsvm.MFA.updated",
+    "signature": "updated(): types.DateTime;"
+  },
+  {
+    "id": "jsvm.MFA.hasExpired",
+    "signature": "hasExpired(maxElapsed: time.Duration): boolean;"
+  },
+  {
+    "id": "jsvm.OTP.preValidate",
+    "signature": "preValidate(ctx: context.Context, app: App): void;"
+  },
+  {
+    "id": "jsvm.OTP.proxyRecord",
+    "signature": "proxyRecord(): (Record);"
+  },
+  {
+    "id": "jsvm.OTP.setProxyRecord",
+    "signature": "setProxyRecord(record: Record): void;"
+  },
+  {
+    "id": "jsvm.OTP.collectionRef",
+    "signature": "collectionRef(): string;"
+  },
+  {
+    "id": "jsvm.OTP.setCollectionRef",
+    "signature": "setCollectionRef(collectionId: string): void;"
+  },
+  {
+    "id": "jsvm.OTP.recordRef",
+    "signature": "recordRef(): string;"
+  },
+  {
+    "id": "jsvm.OTP.setRecordRef",
+    "signature": "setRecordRef(recordId: string): void;"
+  },
+  {
+    "id": "jsvm.OTP.sentTo",
+    "signature": "sentTo(): string;"
+  },
+  {
+    "id": "jsvm.OTP.setSentTo",
+    "signature": "setSentTo(val: string): void;"
+  },
+  {
+    "id": "jsvm.OTP.created",
+    "signature": "created(): types.DateTime;"
+  },
+  {
+    "id": "jsvm.OTP.updated",
+    "signature": "updated(): types.DateTime;"
+  },
+  {
+    "id": "jsvm.OTP.hasExpired",
+    "signature": "hasExpired(maxElapsed: time.Duration): boolean;"
+  },
+  {
+    "id": "jsvm.AuthOrigin.preValidate",
+    "signature": "preValidate(ctx: context.Context, app: App): void;"
+  },
+  {
+    "id": "jsvm.AuthOrigin.proxyRecord",
+    "signature": "proxyRecord(): (Record);"
+  },
+  {
+    "id": "jsvm.AuthOrigin.setProxyRecord",
+    "signature": "setProxyRecord(record: Record): void;"
+  },
+  {
+    "id": "jsvm.AuthOrigin.collectionRef",
+    "signature": "collectionRef(): string;"
+  },
+  {
+    "id": "jsvm.AuthOrigin.setCollectionRef",
+    "signature": "setCollectionRef(collectionId: string): void;"
+  },
+  {
+    "id": "jsvm.AuthOrigin.recordRef",
+    "signature": "recordRef(): string;"
+  },
+  {
+    "id": "jsvm.AuthOrigin.setRecordRef",
+    "signature": "setRecordRef(recordId: string): void;"
+  },
+  {
+    "id": "jsvm.AuthOrigin.fingerprint",
+    "signature": "fingerprint(): string;"
+  },
+  {
+    "id": "jsvm.AuthOrigin.setFingerprint",
+    "signature": "setFingerprint(fingerprint: string): void;"
+  },
+  {
+    "id": "jsvm.AuthOrigin.created",
+    "signature": "created(): types.DateTime;"
+  },
+  {
+    "id": "jsvm.AuthOrigin.updated",
+    "signature": "updated(): types.DateTime;"
+  },
+  {
+    "id": "jsvm.Record.new",
+    "signature": "new (collection?: core.Collection, data?: { [key: string]: any; }): core.Record;"
+  }
+]

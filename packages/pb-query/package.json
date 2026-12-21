@@ -48,8 +48,8 @@
   ],
   "dependencies": {},
   "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test:unit": "tsc --noEmit -p tsconfig.json && vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.consumer.json",
+    "test:unit": "npm run typecheck && vitest run",
     "build": "tsc -p tsconfig.build.json",
     "prepublishOnly": "rm -rf dist && npm run build"
   }

@@ -16,13 +16,38 @@ npm install pb-query
 
 | Entry | Contents |
 | --- | --- |
-| `pb-query` | Schema declarations (`collection`, `table`, `alias`, `f`), conditions (`and`, `or`, `not`), `nameOf`, `dateToMs`, shared types and errors |
-| `pb-query/filter` | Record filter builder and compiler: `recordQuery`, `path`, `via`, `filter` tag, `compileFilter`, `compileRecordQuery` |
+| `pb-query` | Schema declarations (`collection`, `table`, `alias`, `dynamicCollection`, `f`), conditions (`and`, `or`, `not`), `nameOf`, `collectionIdOf`, `dateToMs`, Record sorts and projections (`asc`, `desc`, `randomSort`, `rowidSort`, `allFields`, `excerpt`, `pick`), shared types and errors |
+| `pb-query/filter` | Record filter and rule builder and compiler: `recordQuery`, `path`, `via`, comparison functions (`eq` ... `anyNotLike`), `macro`, filter functions and modifiers, `collectionRef`, `request`, `compileRule`, `filter` tag, `compileFilter`, `compileRecordQuery` |
 | `pb-query/sql` | SQL builder and compiler: `select`, `selectDistinct`, aggregates, `fn.*`, `add`/`sub`/`mul`/`div`/`neg`, `caseWhen`, subqueries, derived tables, `jsonRows`, `keyset`, `sql` tag |
-| `pb-query/sdk` | `createRecords(pb)`: async Record API adapter over your JS SDK client |
-| `pb-query/jsvm` | `createRecords(app)`, `createDbx(app)`, `createContext(app)`, `createRecordSql(app)`, `dbxExp(...)` and `prepareDbxExp(...)`: synchronous adapters for server hooks |
+| `pb-query/sdk` | `createRecords(pb)`, `createAuth(pb)`, `createBatch(pb)`, `createFiles(pb)`, `createRealtime(pb)` and `createCollections(pb)`: async adapters over your JS SDK client |
+| `pb-query/jsvm` | `createRecords(app)`, `createDbx(app)`, `createContext(app)`, `createRecordSql(app)`, `createCollections(app)`, `createAuthRecords(app)`, `createUnsafeRecords(app)`, `getField`, `setField`, `dbxExp(...)` and `prepareDbxExp(...)`: synchronous adapters for server hooks |
 | `pb-query/codegen` | Node-only `generateSchemaModule` / `checkSchemaModule` / `normalizeSchema` |
 | `pb-query` (bin) | CLI: `pb-query generate` / `pb-query check` / `pb-query normalize` |
+
+Coming from native PocketBase calls: [docs/porting-from-native.md](docs/porting-from-native.md) lists each call next to its pb-query
+form. Runnable code is in [examples/pb-query](../../examples/pb-query). After an update from 0.6.0 read
+[Behavior changes after 0.6.0](#behavior-changes-after-060).
+
+### What runs where
+
+pb-query never emulates a feature in a runtime that lacks it. "-" is a type error, a missing method or a `PbQueryError`.
+
+| Feature | JS SDK (`pb-query/sdk`) | Hooks (`pb-query/jsvm`) |
+| --- | --- | --- |
+| Record queries, filters, expand, sort | `createRecords(pb)` | `createRecords(app)` |
+| Parts of fields: `allFields`, `excerpt`, `pick` | yes | - |
+| `@collection` references | superusers, inside `superuserFilter()` | yes |
+| `@request` operands | superusers, inside `superuserFilter()` | in `canAccess()` and `compileRule()`, not in queries |
+| Create, update, delete, field modifiers, files | by ID | by ID or with a loaded native Record |
+| Native Records, `build`, `load`, `validate`, `save`, finders | - | `createRecords(app)`, `createRecordSql(app)` |
+| Sign-in and the other auth requests | `createAuth(pb)` | - |
+| External auths, MFAs, OTPs, auth origins | external auths of a user: `createAuth(pb)` | `createAuthRecords(app)` |
+| Several writes as one unit | `createBatch(pb)` | PocketBase's `app.runInTransaction()` |
+| File URLs and tokens, record realtime | `createFiles(pb)`, `createRealtime(pb)` | - |
+| Live collection metadata and rules | `createCollections(pb)`, superusers | `createCollections(app)` |
+| Rule text: `compileRule()` | no runtime needed | no runtime needed |
+| SQL through dbx | - | `createDbx(app)`, `createSchemaSql(app)` |
+| Bypasses and secrets | - | `createUnsafeRecords(app)` |
 
 ## Schema generation
 
@@ -46,6 +71,11 @@ Relation fields type as record ids (`string` or `string[]`), file fields as stor
 expanded records live in the separate expand type. Record API requiredness and SQLite `NOT NULL` are tracked
 separately; the per-field-kind storage mapping was checked against `PRAGMA table_info` on PocketBase 0.40.6. A
 relation field is marked `unique` when a single-column `CREATE UNIQUE INDEX` covers it (see back-relation expand).
+
+A field definition also holds the field's settings from the schema file under PocketBase's names, for example
+`POSTS.cover.node.spec.maxSize`, as they are in the file: `false`, `0`, `""` and `[]` included. Such a value is PocketBase's way to say that
+the setting is not set, except for `min` and `max` of a number field, where `0` is a limit of zero. A limit that the file gives as
+`null` is not set and is left out. pb-query enforces none of them. Rules, secrets and other server options are never copied.
 
 ### Reproducible export
 
@@ -100,6 +130,27 @@ name, each typed as its exact literal (`"posts"`, `"title"`). Use it where nativ
 `record.set(nameOf(POSTS.title), value)`, instead of reading the field's `node`. Relation `path()` and `via()` fields
 are type errors there because they name a path, not a column.
 
+### Collection IDs
+
+`collectionIdOf(POSTS)` returns the collection ID of the `pb_schema.json` the module was generated from, for file URLs and
+`_externalAuths` conditions. It is a snapshot: another environment can have another ID for the same collection, so generate a
+module there or read the live one with `createCollections(app).get(POSTS).id`. A declaration without an ID, such as a module
+generated by 0.6.0 or a manual one, is a type error and throws `PbQueryError`; the name is never returned instead.
+
+### Collections known at run time only
+
+`dynamicCollection(name, kind, fieldNames)` declares a collection whose schema you do not know when you write the code. All
+values except `id` are `unknown`. Its fields sort with `asc()` and `desc()` and compare with the functions of `pb-query/filter`:
+
+```ts
+const TARGET = dynamicCollection("notes", "base", ["label"]);
+const notes = await createRecords(pb).from(TARGET).where(eq(TARGET.label, "a")).fetchAll();
+```
+
+It works in hooks too. There `select()`, the `select` of an expand and `getField()` read a field by the kind the live collection
+gives it, so the text `"123"` stays a text. Hidden, password and missing fields throw `PbQueryError`. Where the fields are known,
+use a generated module or `collection()`.
+
 ## Conditions
 
 ```ts
@@ -116,10 +167,53 @@ const visible = and(POSTS.published.eq(true), keyword ? POSTS.title.contains(key
 - Operators per field kind: `eq`, `ne`, `in`, `notIn` on every scalar kind; `lt`, `lte`, `gt`, `gte` on number,
   text-like, date and autodate; `contains`, `startsWith`, `endsWith` on text-like kinds; `bool` has `eq`/`ne` only.
   Multi-value fields (multi select, relation, file) use `.any()` / `.all()` element operators. `json` fields have
-  no typed operators; use the raw escape hatch. Using an operator a kind does not support is a type error.
+  no operator methods: in Record filters compare `jsonPath()`, in SQL use the JSON functions. Using an operator a kind does not support is a type error.
 - Field methods are called on their field (`POSTS.title.eq(x)`); a method detached from its field is not supported. The
   same holds for select and union builders (`query.where(...)`, `query.fetch()`): a detached call throws `TypeError`.
   The methods of `createDbx(...)` itself can be destructured (`const { select, insertInto } = createDbx(app)`).
+
+### Record filters: the whole grammar
+
+The field methods above work in Record filters and in SQL. `pb-query/filter` adds the rest of PocketBase's filter language as
+functions for Record queries. Both sides take a field, a `path()` or `via()` field, a value or another operand:
+
+```ts
+import { anyEq, collectionRef, each, eq, geoDistance, gte, jsonPath, lat, like, lon, lower, lt, macro, via } from "pb-query/filter";
+
+eq(POSTS.title, POSTS.body); // field with field
+gte(POSTS.created, macro.todayStart); // date macros, in UTC
+eq(lower(POSTS.title), "hello"); // also length() and each() of select, relation and file fields
+eq(jsonPath(POSTS.meta, "list", 0, "name"), "a"); // a key of a JSON field
+lt(geoDistance(lon(POSTS.location), lat(POSTS.location), 127, 37.5), 10); // kilometres
+anyEq(via(COMMENTS.post, COMMENTS.message), "hi"); // one of several values
+anyEq(collectionRef(TEAMS)(TEAMS.title), POSTS.title); // @collection.teams.title
+```
+
+- `eq`, `ne`, `lt`, `lte`, `gt`, `gte`, `like` and `notLike` need every value to match when an operand has several; `anyEq` ...
+  `anyNotLike` need one. Also `strftime()`, and `comment(condition, text)` for a `//` comment.
+- `null`, `true` and `false` are written as literals and other values are bound, so no value becomes syntax. `like` passes `%` and `_`
+  on as wildcards; `contains`, `startsWith` and `endsWith` escape them.
+- `@collection` references work in hooks. PocketBase lets only superusers send them over HTTP, so an SDK query needs
+  `superuserFilter(condition)`. Without it the query is a type error and throws before the request.
+- A bound text with a control character such as U+0001 matches nothing, in hooks and through the SDK. One with U+2028 matches nothing in
+  hooks. Native `app.findRecordsByFilter` and `pb.filter` behave the same, because of how PocketBase quotes a parameter.
+
+### Collection rules
+
+`compileRule(COLLECTION, kind, rule)` returns the text of a rule for a migration or the dashboard. It saves nothing:
+
+```ts
+import { compileRule, eq, isset, publicRule, request } from "pb-query/filter";
+
+compileRule(POSTS, "update", and(eq(POSTS.author, request.auth.id), not(isset(request.body(POSTS.published)))));
+compileRule(POSTS, "list", publicRule); // "": everyone
+compileRule(POSTS, "delete", null); // null: superusers only
+```
+
+- `request` has `context`, `method`, `query(name)`, `headers(name)`, `auth.id`, `auth(USERS)(USERS.name)` and `body(field)`. `isset()` and
+  `changed()` are conditions.
+- An empty condition such as `and()` throws, so a dropped operand cannot open a rule by accident. `publicRule` says it on purpose.
+- `null` is refused for the `"mfa"` rule: PocketBase stores it as the empty rule, which asks everyone for MFA.
 
 ## Record API: JS SDK
 
@@ -151,6 +245,16 @@ const commented = await records.from(POSTS).where(via(COMMENTS.post, COMMENTS.me
   `getOne(id)` reads one record by id with `fields` and `expand` only: it rejects `where()`/`orderBy()` with
   `PbQueryError`, and a missing id rejects with the SDK's 404 error. SDK errors propagate unchanged.
 - Expanded relations are optional in the result type because API rules can omit them.
+- Every terminal takes the request options of your client last: `headers`, `query`, `fetch`, `requestKey`, `signal` and so on, for example
+  `getFirstListItem({ requestKey: null })` or `fetchAll({ batch: 200 })`. `filter`, `sort`, `fields` and `expand` are type errors there,
+  because the query compiles them. Your option objects are copied, not changed.
+- `getFirstListItem()` gives the first match or rejects with the SDK's 404 error, next to `fetchFirst()` and `fetchOne()`.
+- `select()` and the `select` of an expand also take `allFields(POSTS)`, `excerpt(POSTS.body, 200, true)` and
+  `pick(POSTS.location, "lon")`. `orderBy()` also takes `randomSort`, `rowidSort.desc()` and `asc()` or `desc()` of a `jsonPath()`, `length()`
+  and the like.
+- A write can answer with selected fields and relations:
+  `records.select(POSTS.id).from(POSTS).expand(POSTS.author).create({ title })`, and `.update(id, data)`.
+- `deleteWithResult(POSTS, id)` resolves to the SDK's boolean; `delete` resolves to nothing.
 - Writes: `records.create(POSTS, data, options?)`, `records.update(POSTS, id, data, options?)` and
   `records.delete(POSTS, id)` call the SDK's `create`/`update`/`delete`, so validation, hooks and API rules apply.
   `options.extra` sends request-only body fields that your hooks read (for example `{ extra: { baseRevision } }`);
@@ -186,9 +290,88 @@ const commented = await records.from(POSTS).where(via(COMMENTS.post, COMMENTS.me
   - Validation errors such as a missing required file or more files than the field allows reject with the same
     `ClientResponseError` as the native SDK.
 
-  Other combinations and versions are not verified. The modifier keys `field+`, `+field` and `field-` are not typed.
+  Other combinations and versions are not verified. `create` and `update` also take a `FormData`, which is passed on unchecked.
   `Blob` and `File` are global types: compile SDK code with the DOM lib or `@types/node`, as the `pocketbase`
   package's own declarations require. JSVM and SQL code need neither.
+
+- Field modifiers are typed keys of create and update data in both runtimes: `"tags+"`, `"+tags"` and `"tags-"` for multiple fields,
+  `"score+"` and `"score-"` for numbers, `"slug:autogenerate"` for text with a pattern. PocketBase applies shorter keys first, but does not
+  fix the order of keys of equal length on one field in one payload: `{ "tags+": "a", "tags-": "a" }` can store either result.
+
+### Sign-in: createAuth
+
+```ts
+const auth = createAuth(pb);
+const { record, token, meta } = await auth.authWithOAuth2(USERS, { provider: "google" });
+await auth.authRefresh(USERS);
+```
+
+`createAuth(pb)` has the auth methods of the SDK's record service with the auth collection as first argument. Each call is the one SDK call:
+tokens, `pb.authStore`, callbacks, cancellation and errors stay the SDK's. `record` is typed by the collection, with `email` and hidden
+fields optional. Base and view collections and `table()` are type errors and throw `PbQueryError`.
+
+### Several writes in one request: createBatch
+
+```ts
+const [post, comment] = await createBatch(pb)
+  .update(POSTS, id, { published: true }, { returning: recordQuery().select(POSTS.id, POSTS.title).from(POSTS) })
+  .create(COMMENTS, { post: id, message })
+  .send(); // post.body.title, comment.body.id
+```
+
+Each step returns a new batch, only `send()` makes a request, and one failing item rejects with the SDK's error and stores nothing. The
+server's settings must allow batch requests. Each step also changes the type of the batch, so a batch that is filled in a loop needs a
+variable with an array type:
+
+```ts
+let batch: SdkBatch<SdkBatchResult<ReadOf<typeof POSTS>>[], PocketBase> = createBatch(pb);
+for (const title of titles) batch = batch.create(POSTS, { title });
+const created = await batch.send();
+```
+
+PocketBase adds the random suffix of a file name twice to files uploaded in a batch (`first_<10>_<10>.txt`), in native batches too. Read
+the stored name from the response.
+
+### File URLs and tokens: createFiles
+
+```ts
+const files = createFiles(pb);
+files.url(POSTS, post, POSTS.cover, post.cover, { thumb: "100x100", token: await files.token() });
+```
+
+`url()` sends no request. It uses the `collectionId` of the response, else the ID of the schema snapshot, never the collection name. `thumb`
+takes the sizes the field is configured with and `100x100`.
+
+### Realtime: createRealtime
+
+```ts
+const returning = recordQuery().select(POSTS.title).from(POSTS).where(POSTS.status.eq("live"));
+const stop = await createRealtime(pb).subscribe(POSTS, "*", ({ action, record }) => show(action, record.title), { returning });
+await stop(); // removes this listener
+```
+
+PocketBase and its SDK behave in these ways with and without pb-query:
+
+- `unsubscribe(POSTS)` without a topic also ends subscriptions of collections whose names start with the same text, such as
+  `posts_archive`. Use the function `subscribe()` resolves to, or name the topic.
+- A subscription to a view succeeds but gets no events.
+- A filter that refers to a collection whose list rule is `null` gets no events and no error, for superusers too.
+
+### Live collection metadata
+
+`createCollections(pb)` of `pb-query/sdk`, for superusers, and `createCollections(app)` of `pb-query/jsvm` read the collection as it is now:
+`get(POSTS)` gives ID, name, kind and fields, `rules(POSTS)` the rules as `null` (superusers only), `""` (everyone) or the stored text.
+Reading a rule decides no access; in hooks `createRecords(app).canAccess(record, info, rule)` does.
+
+The SDK lists filter and sort by the fields of `COLLECTION_METADATA` (`id`, `name`, `type`, `system`, `created`, `updated`), with
+their values bound: `fetchPage(1, 20, { where: eq(COLLECTION_METADATA.system, false), orderBy: [COLLECTION_METADATA.name.asc()] })`,
+`fetchAll({ where })` and `getFirstListItem(eq(COLLECTION_METADATA.name, "posts"))`. Options with `where` or `orderBy` take no `filter`
+or `sort` text, at the top, in `query` or in `params`, and `orderBy` takes field sorts only. `COLLECTION_METADATA` holds the fields alone: it is
+no collection, so record reads and writes refuse it.
+
+The hook version makes one lookup in PocketBase's collection cache per call and keeps nothing itself. Inside `runInTransaction` create it from
+`txApp`. Measured on 0.40.6: a collection saved in a transaction shows in that cache at once, for the outer app too and before the commit,
+and the old one is back after a rollback.
 
 ### Back-relation expand
 
@@ -235,6 +418,22 @@ routerAdd("GET", "/api/report", (e) => {
   `JsvmRecordsApp`, `createRecordSql` a `JsvmRecordSqlApp` (`recordQuery()` only). `JsvmApp` extends them and adds
   `findCollectionByNameOrId` and `runInTransaction(fn: (txApp: JsvmApp) => void)`, so transaction callbacks need no
   cast. Your own app type works wherever it has these members.
+- PocketBase's own declarations work too, with and without `strict`: every factory takes `core.App` (`e.app`, a `txApp`),
+  and every method, `getField` and `setField` take `core.Record` (`e.record`, `e.auth`), without a cast. Put
+  `/// <reference path="../pb_data/types.d.ts" />` into the hook source, with the path to the file PocketBase writes, and type the
+  parameter as `app: core.App`. Field types of results need `strict`.
+
+  ```ts
+  /// <reference path="../pb_data/types.d.ts" />
+  export function publish(app: core.App, post: core.Record) {
+    createContext(app).records.update(POSTS, post, { published: true }, { returning: "none" });
+  }
+  ```
+
+  Your own functions can take `JsvmRecordsAppInput`, `JsvmRecordInput` and `JsvmWritableRecordInput`, which both kinds of types fit.
+  Without PocketBase's file, type the parameter as `app: JsvmApp` from `pb-query/jsvm`, as above.
+- A native Record of pb-query (`NativeRecord<C>`) fits an application's own Record interface without a cast only if that interface does not
+  require auth members, such as `email()`, of Records of base collections or of expanded ones. Only Records of auth collections have them.
 - Transactions: the library never opens one and never reads the global `$app`. Inside
   `app.runInTransaction((txApp) => { ... })` create the adapters from `txApp`.
 - JSVM helpers: `createDbx(app, { helpers })` and `createRecords(app, { helpers: { Record } })` accept the JSVM
@@ -277,16 +476,18 @@ export function addTeam(app: JsvmApp, title: string) {
 - `update(C, id, data)` reads the record with `findRecordById` and saves it. `update(C, record, data)` saves a Record
   you already hold (`e.record`, `e.auth`, a `createRecordSql` result) without reading it again. It throws
   `PbQueryError` before `set`/`save` when the record's collection is not `C`, then runs `app.save` with validation and
-  hooks on the app you passed (`txApp` inside a transaction). File fields stay excluded from writes:
-  `JsvmCreateOf<C>` and `JsvmUpdateOf<C>` have no file keys, and file uploads and the modifier keys `field+`,
-  `+field` and `field-` are not supported in JSVM.
+  hooks on the app you passed (`txApp` inside a transaction).
+- Data takes the modifier keys (`"tags+"`, `"score-"`) and, for file fields, stored names and native files such as
+  `$filesystem.fileFromPath(path)` or `e.findUploadedFiles(key)`. Keys whose value is `undefined` are skipped; `null` and empty values clear.
+- `update` and `save` save as a plain `app.save` does. See [Which columns a save writes](#which-columns-a-save-writes).
+- `delete(C, id)` reads the record and deletes it. `delete(C, record)` passes the loaded Record itself to `app.delete`, without a re-read.
 - `create` and `update` take an optional last argument `{ returning }` that chooses the result. The save itself is the
   same in every mode: same `set` calls, one `app.save`, same validation, hooks, SQL and rollback.
 
 | `returning` | result | use it when |
 | --- | --- | --- |
 | `"plain"` (default) | plain object, `ReadOf<C>`: JSON parsed, multi values as arrays, no hidden fields | you read the saved values or send them as JSON |
-| `"native"` | the saved native Record itself, `JsvmWritableRecord` | you pass the Record on to PocketBase (another save, `e.json`) |
+| `"native"` | the saved native Record itself, `NativeRecord<C>` | you pass the Record on to PocketBase (another save, `e.json`) |
 | `"none"` | `undefined` | you ignore the result |
 
 ```ts
@@ -307,6 +508,53 @@ records.update(POSTS, native, { published: true }, { returning: "none" }); // no
   too, and what `e.json` shows follows PocketBase's rules. Do not use it to hide fields.
 - The result type follows a literal mode. A mode known only at runtime gives the union of the possible results. An
   unknown mode or option is a type error and throws `PbQueryError` before anything is read, set or saved.
+
+### Native Records step by step
+
+```ts
+const records = createRecords(app);
+const post = records.findById(POSTS, id); // throws the native error when it is missing
+if (getField(post, POSTS.status) === "review") {
+  setField(post, POSTS.status, "live");
+  setField(post, POSTS.tags, "news", "append");
+  records.save(POSTS, post); // the same object, no second read
+}
+```
+
+- Finders: `findById`, `findByIds`, `findAll`, `findFirstByData`, `findFirstByFilter`, `findByFilter`, `findByViewFile`, `count`, and for
+  auth collections `findByEmail` and `findByToken`. Each is one native call with native Records, order and errors. `findAll` and `count` take SQL
+  conditions, the `...ByFilter` ones Record conditions.
+- `select(POSTS.id, POSTS.title).findById(POSTS, id)` and `.findByIds(POSTS, ids)` read those columns only. They return frozen plain objects,
+  which `update`, `save` and `delete` refuse.
+- `build(POSTS, data)` makes a new Record, `load` sets data on one, `validate` runs PocketBase's validation and `save` stores it.
+- `getField` and `setField` read and write by field object with plain values: JSON decoded, dates as text.
+- `select()`, the column-subset finders and `getField()` refuse a password and the token key of an auth collection. Other hidden fields can be
+  selected by name, because hooks run with full access: do not send them on.
+- `expand(POSTS, recordOrRecords, [POSTS.author])` loads relations into native Records. The map it returns holds the paths that failed and no
+  others, so read an entry with `?.`: `failed.author?.error()`. Only projects with `noUncheckedIndexedAccess` get a type error without it;
+  in others `failed.author.error()` compiles and throws when nothing failed.
+- `canAccess(record, e.requestInfo(), rule)` is PocketBase's own decision for a rule value or a condition.
+- `createAuthRecords(app)` reads and deletes the external auths, MFAs, OTPs and auth origins of a user under PocketBase's method names.
+- A nested `txApp.runInTransaction()` has no savepoint: an error of the inner call that you catch does not undo its writes.
+
+#### Which columns a save writes
+
+`update` and `save` of `createRecords(app)` save a stored Record as a plain `app.save` does: every column, so a value set back is written inside
+a transaction, after its commit and after a rollback, without a re-read. A Record that your own query read with a column subset has no values for
+the columns it did not read, and a full save clears them. pb-query cannot recognize such a Record, so mark it yourself: call PocketBase's
+`record.ignoreUnchangedFields(true)` before the save, and only the changed columns are written. Columns the subset did not read, and those another
+writer changed after your read, then keep their values.
+
+#### Bypasses and secrets: createUnsafeRecords
+
+What skips validation or visibility, or gives a secret, is in `createUnsafeRecords(app)` only. `createContext` and `NativeRecord` have none of it.
+
+- `tokenKey(USERS, user)`, `passwordHash(USERS, user, USERS.password)` and `getRaw(USERS, user, field)` read what `select()` and `getField()`
+  refuse. `fieldsData(POSTS, record)` is here too, because it holds hidden fields and the token key. Never send these values.
+- `saveNoValidate(POSTS, record)` writes every column by default, as native does, so it clears the columns a Record read with a column subset does
+  not have. On a Record on which you set `ignoreUnchangedFields(true)`, it writes the changed columns
+  only and unread columns keep their values. In neither case does it refresh the values that later changes are compared with.
+- `truncate(POSTS)` deletes every record of the collection and cannot be undone after the commit.
 
 ### Native Records: createRecordSql and dbxExp
 
@@ -338,8 +586,8 @@ app
   `andWhere($dbx.exp(sql, params))` and returns native Records, with no plain conversion and no re-read. Measured on
   PocketBase 0.40.6 its response is byte-identical to the hand-written `recordQuery`.
 - It always reads full rows; there is no projection. A Record loaded from a column subset serializes every
-  unselected field as a zero value, and `app.save()` on it overwrites those columns with zero values (measured on
-  0.40.6). Read a projection as plain objects through `createDbx` instead.
+  unselected field as a zero value, and a plain `app.save()` on it overwrites those columns with zero values (measured on
+  0.40.6; `createRecords(app).save()` does not, see above). Read a projection as plain objects through `createDbx` instead.
 - `dbxExp(dbx, C, condition, prefix)` compiles a SQL condition on `C` into a `$dbx.exp` value for native queries
   that choose their own projection and sorting (`app.recordQuery(...)`, `app.db().select(...)`). Values are bound,
   and parameters are named `<prefix>_p<N>`; `prefix` must be an identifier (checked by type and at runtime). Give
@@ -1265,11 +1513,27 @@ const hits = createDbx(e.app)
 - Native queries: `dbxExp` compiles a pb-query condition into a `$dbx.exp` value for your own `app.recordQuery()` or
   `app.db()` queries. A complete raw statement still goes through `app.db().newQuery(...)`; bind its values.
 
+## Behavior changes after 0.6.0
+
+Code written for 0.6.0 can behave differently in these cases. The [CHANGELOG](CHANGELOG.md) has the details.
+
+1. **`undefined` in hook data leaves the stored value**, where 0.6.0 cleared the field. Pass `null` or the empty value to clear it.
+2. **`update` and `delete` in hooks refuse wrong targets** before any call: plain and partial objects, unsaved Records, Records of another
+   collection, views and SQL tables. `update` used to insert an unsaved Record.
+3. **Optional single selects include `""`** in the read, create and update types, because that is what PocketBase stores for "no value". Results
+   without a `select()` also have `collectionId` and `collectionName` in their types. Regenerate modules.
+4. **A `Uint8Array` in a Record filter throws** `PbQueryError`. It is an SQL value only.
+5. **`select()` in hooks no longer reads a password or the token key of an auth collection**: a type error and a `PbQueryError`. 0.6.0 allowed both.
+   Use `getRaw()`, `tokenKey()` and `passwordHash()` of `createUnsafeRecords(app)`.
+6. **`select()` refuses `path()` and `via()` fields.** PocketBase returned the relation's ID for them; use `expand(relation, { select })`.
+7. **Hook data with modifiers sets shorter keys first** instead of in the order of the object, so a field is set before its modifiers.
+
 ## Limits
 
 - **Types are not runtime validation.** The generated types describe the export you generated from. Responses,
   values omitted by API rules and schema drift are not validated at runtime; regenerate (and run `pb-query check`
   in CI) when the schema changes.
+- SQL reads of an optional single `select` can return `""`, although the SQL row type does not list it. Record reads have it in their type.
 - Unsupported behavior is a type error or a documented runtime error, never emulated: for example negating a
   `filter\`...\`` condition throws `PbQueryError`.
 - Performance: [tests/perf/RESULTS.md](../../tests/perf/RESULTS.md) has the measured overhead of the JSVM adapters
@@ -1277,6 +1541,11 @@ const hits = createDbx(e.app)
   it and why); `npm run perf` in the repository reproduces it. Statement counts, SQL meaning and plans equal the
   hand-written queries for every measured shape.
 
+- The calls added after 0.6.0 meet the same time budget in hooks. The SDK adapters add at most 3.6 microseconds to a call at p50 (`data-api-reviewed` in
+  [tests/perf/RESULTS.md](../../tests/perf/RESULTS.md), one machine). Where a timed call that 0.6.0 already had is slower
+  beyond the measurement noise, it takes at most 6.0 microseconds longer (5.1 % at most), saving an already loaded Record included. Memory was not measured.
+- PocketBase data API coverage: [tests/data-api-coverage/REPORT.md](../../tests/data-api-coverage/REPORT.md) lists every filter construct, method,
+  overload and option of PocketBase 0.40.6 and SDK 0.29.0 with its status, and names what is out of scope.
 - SQLite coverage: [tests/sqlite-coverage/REPORT.md](../../tests/sqlite-coverage/REPORT.md) gives every SQLite grammar
   branch, function signature, module feature, pragma and collation of the official PocketBase 0.40.6 binaries its own ID
   and lists each ID's status per runtime. Full support is not claimed. Restricted IDs run only on their stated path (for
@@ -1288,5 +1557,15 @@ const hits = createDbx(e.app)
 - The feature_006 performance comparisons (per-request context, package change, consumer porting and the FTS path)
   have no recorded measurement yet. [tests/perf/RESULTS.md](../../tests/perf/RESULTS.md) marks them as pending, and the
   consumer-porting comparison uses synthetic fixtures only.
+
+### Not verified
+
+- PocketBase versions other than 0.40.6 and SDK versions other than 0.29.0. With SDK 0.28.1 only the types of `createAuth` and runs of
+  `authWithOAuth2` and `authRefresh` without a server were checked.
+- OAuth2 with external providers other than Google. Sign-in and refresh with Google ran once by hand in Chrome on 2026-12-21, with the same results and
+  requests as the SDK alone; the automated tests use a local OpenID Connect test provider.
+- The SDK adapters in a browser, except `authWithOAuth2` and `authRefresh` in that Google run: the others ran in Node.js only.
+- The two consumer projects this release was made for: their ports are not part of this repository's tests
+  ([traceability](../../docs/consumer-compat-traceability.md)).
 
 See the [repository README](../../README.md) for the verified versions and unverified environments.

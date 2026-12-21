@@ -171,3 +171,24 @@ typedTester.run("no-unsafe-query-interpolation (type-aware)", asRule(rule), {
     },
   ],
 });
+
+const jsvmEntries = 'import { createAuthRecords, createCollections, createRecords, createUnsafeRecords } from "pb-query/jsvm";\n';
+const sdkEntries = 'import { createAuth, createBatch, createCollections as remoteCollections, createFiles, createRealtime } from "pb-query/sdk";\n';
+const spliced = (column: number) => ({ messageId: "unsafeInterpolation", data: { target: "filter" }, line: 2, column });
+
+jsvmTester.run("no-unsafe-query-interpolation (pb-query entries)", asRule(rule), {
+  valid: [
+    `${jsvmEntries}createRecords($app).canAccess(post, info, createCollections($app).rules(POSTS).viewRule); createRecords($app).canAccess(post, info, "owner = @request.auth.id");`,
+    `${sdkEntries}remoteCollections(pb).getFirstListItem('name = "posts"'); remoteCollections(pb).getFirstListItem(pb.filter("name = {:name}", { name })); remoteCollections(pb).fetchPage(1, 20, { filter: "system = false" });`,
+    // Values, IDs, file names and topics are no filter text.
+    `${jsvmEntries}createRecords($app).findById(POSTS, \`id\${id}\`); createUnsafeRecords($app).setRaw(POSTS, post, POSTS.title, "a" + id); createAuthRecords($app).findOTPById("o" + id);`,
+    `${sdkEntries}createFiles(pb).url(POSTS, id, POSTS.cover, \`\${name}.png\`); createRealtime(pb).subscribe(POSTS, "p" + id, callback); createBatch(pb).create(POSTS, { title: "a" + id }); createAuth(pb).requestOTP(USERS, name + "@example.com");`,
+    "repository.canAccess(post, info, `owner = ${id}`);",
+  ],
+  invalid: [
+    { code: `${jsvmEntries}createRecords($app).canAccess(post, info, \`owner = "\${id}"\`);`, errors: [spliced(55)] },
+    { code: `${sdkEntries}remoteCollections(pb).getFirstListItem("name = " + name);`, errors: [spliced(52)] },
+    { code: `${sdkEntries}remoteCollections(pb).fetchPage(1, 20, { filter: \`name = "\${name}"\` });`, errors: [spliced(61)] },
+    { code: `${sdkEntries}remoteCollections(pb).fetchAll({ filter: "name = " + name }); remoteCollections(pb).fetchAll(50, { filter: "name = " + name });`, errors: [{ messageId: "unsafeInterpolation" }, { messageId: "unsafeInterpolation" }] },
+  ],
+});

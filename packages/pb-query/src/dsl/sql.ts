@@ -372,14 +372,14 @@ export type SelectJoinMethod =
 export interface SelectOf<R, F extends string = string, C = unknown> {
   readonly node: SqlSelectNode;
   readonly row?: R;
-  readonly outer?: F;
-  readonly columns?: C;
+  readonly outer?: { readonly tables: F };
+  readonly columns?: { readonly types: C };
 }
 
 /** A VALUES compound member: its column value types by position must fit C, the first member's. */
 export interface ValuesMember<C> {
   readonly node: SqlValuesNode;
-  readonly columns?: C;
+  readonly columns?: { readonly types: C };
 }
 
 /** Column value types of a select list by position; never with a star item, whose columns have no position in the type. */
@@ -399,8 +399,8 @@ export type CompoundOrderTerm<R> =
 export interface SqlCompound<R, Free extends string = never, C = never> {
   readonly node: SqlCompoundNode;
   readonly row?: R;
-  readonly outer?: Free;
-  readonly columns?: C;
+  readonly outer?: { readonly tables: Free };
+  readonly columns?: { readonly types: C };
   union<F extends string = never>(query: SelectOf<R, F> | ValuesMember<C>): SqlCompound<R, Free | F, C>;
   unionAll<F extends string = never>(query: SelectOf<R, F> | ValuesMember<C>): SqlCompound<R, Free | F, C>;
   intersect<F extends string = never>(query: SelectOf<R, F> | ValuesMember<C>): SqlCompound<R, Free | F, C>;
@@ -419,8 +419,8 @@ export type JoinableSource = AnyTable | AnyDerivedTable | IndexedTable | AnyJoin
 export interface SqlSelect<S extends readonly SelectItem[], Scope extends string, Left extends string, Refs extends string = never, Cols = unknown> {
   readonly node: SqlSelectNode;
   readonly row?: SqlRow<S, Left, Cols>;
-  readonly outer?: Exclude<Refs, Scope>;
-  readonly columns?: SelectColumns<S, Left>;
+  readonly outer?: { readonly tables: Exclude<Refs, Scope> };
+  readonly columns?: { readonly types: SelectColumns<S, Left> };
   innerJoin<T extends JoinableSource>(
     table: JoinSource<T, Scope>,
   ): SqlJoinStep<S, Scope | SourceAlias<T>, Left | LeftOf<T>, Refs | OuterOf<T>, Cols & ColsOf<T>, JoinSidesOf<"inner", Cols, Left, T>>;
@@ -563,7 +563,7 @@ export type SameArity<R extends readonly unknown[][] | readonly (readonly unknow
 export interface SqlValues<R, C = unknown> {
   readonly node: SqlValuesNode;
   readonly row?: R;
-  readonly columns?: C;
+  readonly columns?: { readonly types: C };
   compile(): CompiledSql;
   as<const A extends string>(alias: A): DerivedTable<A, R, never>;
 }

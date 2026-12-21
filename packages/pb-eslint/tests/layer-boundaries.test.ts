@@ -150,3 +150,42 @@ describe("layer-boundaries transactionControl with no-global-app-in-transaction"
     expect(messages.map((message) => [message.ruleId, message.messageId])).toEqual([["pb/no-global-app-in-transaction", "outerAdapter"]]);
   });
 });
+
+const jsvmEntries = 'import { createAuthRecords, createCollections, createRecords, createUnsafeRecords } from "pb-query/jsvm";\n';
+const sdkEntries = 'import { createAuth, createBatch, createCollections, createFiles, createRealtime, createRecords } from "pb-query/sdk";\n';
+const inService = { filename: file("app/service/posts.js"), options };
+const access = (method: string) => ({ messageId: "dbAccess", data: { layer: "service", method, allowed: "data" }, line: 2, column: 1 });
+
+plainTester.run("layer-boundaries (pb-query entries)", asRule(rule), {
+  valid: [
+    { filename: file("app/data/posts.js"), options, code: `${jsvmEntries}createRecords($app).findAll(POSTS); createUnsafeRecords($app).truncate(POSTS); createAuthRecords($app).deleteExpiredMFAs(); createCollections($app).rules(POSTS);` },
+    { filename: file("app/data/posts.js"), options, code: `${sdkEntries}createBatch(pb).delete(POSTS, id).send(); createAuth(pb).authRefresh(USERS); createFiles(pb).token(); createRealtime(pb).unsubscribe(POSTS); createCollections(pb).fetchAll();` },
+    // Creating an adapter, building a query, a batch or a Record, and changing a Record in memory access nothing.
+    { ...inService, code: `${jsvmEntries}const records = createRecords($app); records.from(POSTS).expand(POSTS.author, options); records.load(POSTS, records.build(POSTS, data), data); createUnsafeRecords($app).hide(POSTS, post, POSTS.title); createAuthRecords($app); createCollections($app);` },
+    { ...inService, code: `${sdkEntries}createBatch(pb).create(POSTS, data).update(POSTS, id, data).upsert(POSTS, data).delete(POSTS, id); createFiles(pb).url(POSTS, id, POSTS.cover, name); createAuth(pb); createRealtime(pb); createCollections(pb);` },
+  ],
+  invalid: [
+    ...[
+      ["createRecords", "findById(POSTS, id)"],
+      ["createRecords", "expand(POSTS, post, [POSTS.author])"],
+      ["createRecords", "canAccess(post, info, rule)"],
+      ["createRecords", "save(POSTS, post)"],
+      ["createAuthRecords", "findAllOTPsByRecord(USERS, user)"],
+      ["createAuthRecords", "deleteAllAuthOriginsByRecord(USERS, user)"],
+      ["createCollections", "get(POSTS)"],
+      ["createUnsafeRecords", "saveNoValidate(POSTS, post)"],
+      ["createUnsafeRecords", "truncate(POSTS)"],
+    ].map(([factory, call = ""]) => ({ ...inService, code: `${jsvmEntries}${factory}($app).${call};`, errors: [access(call.slice(0, call.indexOf("(")))] })),
+    ...[
+      ["createRecords", "deleteWithResult(POSTS, id)"],
+      ["createAuth", "authWithPassword(USERS, email, password)"],
+      ["createAuth", "listAuthMethods(USERS)"],
+      ["createBatch", "send()"],
+      ["createFiles", "token()"],
+      ["createRealtime", "subscribe(POSTS, id, callback)"],
+      ["createRealtime", "unsubscribe(POSTS)"],
+      ["createCollections", "rules(POSTS)"],
+      ["createCollections", "getFirstListItem(filter)"],
+    ].map(([factory, call = ""]) => ({ ...inService, code: `${sdkEntries}${factory}(pb).${call};`, errors: [access(call.slice(0, call.indexOf("(")))] })),
+  ],
+});

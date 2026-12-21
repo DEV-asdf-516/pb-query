@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { PbQueryError, alias, type RecordCondition } from "../src/index.js";
-import { compileFilter, compileRecordQuery, path, recordQuery } from "../src/filter.js";
+import { PbQueryError, alias, asc, randomSort, rowidSort, type RecordCondition } from "../src/index.js";
+import { compileFilter, compileRecordQuery, lower, path, recordQuery } from "../src/filter.js";
 import {
   createRecords as createJsvmRecords,
   createRecordSql,
@@ -54,6 +54,15 @@ describe("Record API isolation", () => {
     expect(compileRecordQuery(recordQuery().from(POSTS).orderBy(path(POSTS.author, MEMBERS.nickname).asc(), POSTS.score.desc())).sort).toBe(
       "author.nickname,-score",
     );
+  });
+
+  it.each([
+    ["randomSort", randomSort],
+    ["rowidSort", rowidSort.desc()],
+    ["asc", asc(lower(POSTS.title))],
+  ] as const)("keeps the Record sort %s out of createRecordSql", (_, sort) => {
+    const native = { recordQuery: notCalled } as never;
+    expect(() => createRecordSql(native, { exp: notCalled }, {}).from(POSTS).orderBy(sort as never)).toThrow("createRecordSql orderBy() takes field sorts");
   });
 
   it("compiles the new conditions in createRecordSql.where", () => {

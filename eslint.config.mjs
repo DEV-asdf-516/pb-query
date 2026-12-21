@@ -5,6 +5,7 @@ import tseslint from "typescript-eslint";
 const pocketBaseJsvmGlobals = {
   migrate: "readonly",
   Collection: "readonly",
+  RelationField: "readonly",
   routerAdd: "readonly",
   $app: "readonly",
 };
@@ -31,7 +32,11 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ["tests/integration/pb_migrations/**/*.js", "tests/integration/pb_hooks/**/*.js"],
+    files: [
+      "tests/integration/pb_migrations/**/*.js",
+      "tests/integration/data-api/pb_migrations/**/*.js",
+      "tests/integration/pb_hooks/**/*.js",
+    ],
     languageOptions: { sourceType: "script", globals: pocketBaseJsvmGlobals },
   },
   {

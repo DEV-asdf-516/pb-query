@@ -32,14 +32,14 @@ export const AUTH_ORIGINS: pbq.RecordCollection<"_authOrigins", "base", {
   readonly "fingerprint": pbq.FieldDef<pbq.DefInfo<"text", string, false, false, true, false, never, never, false>>;
   readonly "created": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
   readonly "updated": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
-}> = pbq.collection("_authOrigins", "base", {
-  "id": pbq.f.text({ required: true, autogenerate: true }),
-  "collectionRef": pbq.f.text({ required: true }),
-  "recordRef": pbq.f.text({ required: true }),
-  "fingerprint": pbq.f.text({ required: true }),
-  "created": pbq.f.autodate(),
-  "updated": pbq.f.autodate(),
-});
+}, string> = pbq.collection("_authOrigins", "base", {
+  "id": pbq.f.text({ required: true, autogenerate: true, system: true, presentable: false, primaryKey: true, min: 15, max: 15, pattern: "^[a-z0-9]+$", autogeneratePattern: "[a-z0-9]{15}" }),
+  "collectionRef": pbq.f.text({ required: true, system: true, presentable: false, primaryKey: false, min: 0, max: 0, pattern: "", autogeneratePattern: "" }),
+  "recordRef": pbq.f.text({ required: true, system: true, presentable: false, primaryKey: false, min: 0, max: 0, pattern: "", autogeneratePattern: "" }),
+  "fingerprint": pbq.f.text({ required: true, system: true, presentable: false, primaryKey: false, min: 0, max: 0, pattern: "", autogeneratePattern: "" }),
+  "created": pbq.f.autodate({ system: true, presentable: false, onCreate: true, onUpdate: false }),
+  "updated": pbq.f.autodate({ system: true, presentable: false, onCreate: true, onUpdate: true }),
+}, { id: "pbc_4275539003", system: true });
 
 export type ExternalAuthsRecord = {
   "id": string;
@@ -76,15 +76,15 @@ export const EXTERNAL_AUTHS: pbq.RecordCollection<"_externalAuths", "base", {
   readonly "providerId": pbq.FieldDef<pbq.DefInfo<"text", string, false, false, true, false, never, never, false>>;
   readonly "created": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
   readonly "updated": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
-}> = pbq.collection("_externalAuths", "base", {
-  "id": pbq.f.text({ required: true, autogenerate: true }),
-  "collectionRef": pbq.f.text({ required: true }),
-  "recordRef": pbq.f.text({ required: true }),
-  "provider": pbq.f.text({ required: true }),
-  "providerId": pbq.f.text({ required: true }),
-  "created": pbq.f.autodate(),
-  "updated": pbq.f.autodate(),
-});
+}, string> = pbq.collection("_externalAuths", "base", {
+  "id": pbq.f.text({ required: true, autogenerate: true, system: true, presentable: false, primaryKey: true, min: 15, max: 15, pattern: "^[a-z0-9]+$", autogeneratePattern: "[a-z0-9]{15}" }),
+  "collectionRef": pbq.f.text({ required: true, system: true, presentable: false, primaryKey: false, min: 0, max: 0, pattern: "", autogeneratePattern: "" }),
+  "recordRef": pbq.f.text({ required: true, system: true, presentable: false, primaryKey: false, min: 0, max: 0, pattern: "", autogeneratePattern: "" }),
+  "provider": pbq.f.text({ required: true, system: true, presentable: false, primaryKey: false, min: 0, max: 0, pattern: "", autogeneratePattern: "" }),
+  "providerId": pbq.f.text({ required: true, system: true, presentable: false, primaryKey: false, min: 0, max: 0, pattern: "", autogeneratePattern: "" }),
+  "created": pbq.f.autodate({ system: true, presentable: false, onCreate: true, onUpdate: false }),
+  "updated": pbq.f.autodate({ system: true, presentable: false, onCreate: true, onUpdate: true }),
+}, { id: "pbc_2281828961", system: true });
 
 export type MfasRecord = {
   "id": string;
@@ -117,14 +117,14 @@ export const MFAS: pbq.RecordCollection<"_mfas", "base", {
   readonly "method": pbq.FieldDef<pbq.DefInfo<"text", string, false, false, true, false, never, never, false>>;
   readonly "created": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
   readonly "updated": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
-}> = pbq.collection("_mfas", "base", {
-  "id": pbq.f.text({ required: true, autogenerate: true }),
-  "collectionRef": pbq.f.text({ required: true }),
-  "recordRef": pbq.f.text({ required: true }),
-  "method": pbq.f.text({ required: true }),
-  "created": pbq.f.autodate(),
-  "updated": pbq.f.autodate(),
-});
+}, string> = pbq.collection("_mfas", "base", {
+  "id": pbq.f.text({ required: true, autogenerate: true, system: true, presentable: false, primaryKey: true, min: 15, max: 15, pattern: "^[a-z0-9]+$", autogeneratePattern: "[a-z0-9]{15}" }),
+  "collectionRef": pbq.f.text({ required: true, system: true, presentable: false, primaryKey: false, min: 0, max: 0, pattern: "", autogeneratePattern: "" }),
+  "recordRef": pbq.f.text({ required: true, system: true, presentable: false, primaryKey: false, min: 0, max: 0, pattern: "", autogeneratePattern: "" }),
+  "method": pbq.f.text({ required: true, system: true, presentable: false, primaryKey: false, min: 0, max: 0, pattern: "", autogeneratePattern: "" }),
+  "created": pbq.f.autodate({ system: true, presentable: false, onCreate: true, onUpdate: false }),
+  "updated": pbq.f.autodate({ system: true, presentable: false, onCreate: true, onUpdate: true }),
+}, { id: "pbc_2279338944", system: true });
 
 export type OtpsRecord = {
   "id": string;
@@ -160,15 +160,15 @@ export const OTPS: pbq.RecordCollection<"_otps", "base", {
   readonly "sentTo": pbq.FieldDef<pbq.DefInfo<"text", string, false, false, false, true, never, never, false>>;
   readonly "created": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
   readonly "updated": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
-}> = pbq.collection("_otps", "base", {
-  "id": pbq.f.text({ required: true, autogenerate: true }),
-  "collectionRef": pbq.f.text({ required: true }),
-  "recordRef": pbq.f.text({ required: true }),
-  "password": pbq.f.password({ required: true, hidden: true }),
-  "sentTo": pbq.f.text({ hidden: true }),
-  "created": pbq.f.autodate(),
-  "updated": pbq.f.autodate(),
-});
+}, string> = pbq.collection("_otps", "base", {
+  "id": pbq.f.text({ required: true, autogenerate: true, system: true, presentable: false, primaryKey: true, min: 15, max: 15, pattern: "^[a-z0-9]+$", autogeneratePattern: "[a-z0-9]{15}" }),
+  "collectionRef": pbq.f.text({ required: true, system: true, presentable: false, primaryKey: false, min: 0, max: 0, pattern: "", autogeneratePattern: "" }),
+  "recordRef": pbq.f.text({ required: true, system: true, presentable: false, primaryKey: false, min: 0, max: 0, pattern: "", autogeneratePattern: "" }),
+  "password": pbq.f.password({ required: true, hidden: true, system: true, presentable: false, min: 0, max: 0, pattern: "", cost: 8 }),
+  "sentTo": pbq.f.text({ hidden: true, system: true, presentable: false, primaryKey: false, min: 0, max: 0, pattern: "", autogeneratePattern: "" }),
+  "created": pbq.f.autodate({ system: true, presentable: false, onCreate: true, onUpdate: false }),
+  "updated": pbq.f.autodate({ system: true, presentable: false, onCreate: true, onUpdate: true }),
+}, { id: "pbc_1638494021", system: true });
 
 export type SuperusersRecord = {
   "id": string;
@@ -208,16 +208,16 @@ export const SUPERUSERS: pbq.RecordCollection<"_superusers", "auth", {
   readonly "verified": pbq.FieldDef<pbq.DefInfo<"bool", boolean, false, false, false, false, never, never, false>>;
   readonly "created": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
   readonly "updated": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
-}> = pbq.collection("_superusers", "auth", {
-  "id": pbq.f.text({ required: true, autogenerate: true }),
-  "password": pbq.f.password({ required: true, hidden: true }),
-  "tokenKey": pbq.f.text({ required: true, hidden: true, autogenerate: true }),
-  "email": pbq.f.email({ required: true }),
-  "emailVisibility": pbq.f.bool(),
-  "verified": pbq.f.bool(),
-  "created": pbq.f.autodate(),
-  "updated": pbq.f.autodate(),
-});
+}, string> = pbq.collection("_superusers", "auth", {
+  "id": pbq.f.text({ required: true, autogenerate: true, system: true, presentable: false, primaryKey: true, min: 15, max: 15, pattern: "^[a-z0-9]+$", autogeneratePattern: "[a-z0-9]{15}" }),
+  "password": pbq.f.password({ required: true, hidden: true, system: true, presentable: false, min: 8, max: 0, pattern: "", cost: 0 }),
+  "tokenKey": pbq.f.text({ required: true, hidden: true, autogenerate: true, system: true, presentable: false, primaryKey: false, min: 30, max: 60, pattern: "", autogeneratePattern: "[a-zA-Z0-9]{50}" }),
+  "email": pbq.f.email({ required: true, system: true, presentable: false, exceptDomains: [], onlyDomains: [] }),
+  "emailVisibility": pbq.f.bool({ system: true, presentable: false }),
+  "verified": pbq.f.bool({ system: true, presentable: false }),
+  "created": pbq.f.autodate({ system: true, presentable: false, onCreate: true, onUpdate: false }),
+  "updated": pbq.f.autodate({ system: true, presentable: false, onCreate: true, onUpdate: true }),
+}, { id: "pbc_3142635823", system: true });
 
 export type CommentsRecord = {
   "id": string;
@@ -253,14 +253,14 @@ export const COMMENTS: pbq.RecordCollection<"comments", "base", {
   readonly "message": pbq.FieldDef<pbq.DefInfo<"text", string, false, false, true, false, never, never, false>>;
   readonly "created": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
   readonly "updated": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
-}> = pbq.collection("comments", "base", {
-  "id": pbq.f.text({ required: true, autogenerate: true }),
-  "post": pbq.f.relation<PostsRecord, "posts", { readonly required: true }>("posts", { required: true }),
-  "author": pbq.f.relation<MembersRecord, "members">("members"),
-  "message": pbq.f.text({ required: true }),
-  "created": pbq.f.autodate(),
-  "updated": pbq.f.autodate(),
-});
+}, string> = pbq.collection("comments", "base", {
+  "id": pbq.f.text({ required: true, autogenerate: true, system: true, presentable: false, primaryKey: true, min: 15, max: 15, pattern: "^[a-z0-9]+$", autogeneratePattern: "[a-z0-9]{15}" }),
+  "post": pbq.f.relation<PostsRecord, "posts", { readonly required: true; readonly system: false; readonly presentable: false; readonly collectionId: "pbc_1125843985"; readonly cascadeDelete: true; readonly minSelect: 0; readonly maxSelect: 1 }>("posts", { required: true, system: false, presentable: false, collectionId: "pbc_1125843985", cascadeDelete: true, minSelect: 0, maxSelect: 1 }),
+  "author": pbq.f.relation<MembersRecord, "members", { readonly system: false; readonly presentable: false; readonly collectionId: "pbc_2620428958"; readonly cascadeDelete: false; readonly minSelect: 0; readonly maxSelect: 1 }>("members", { system: false, presentable: false, collectionId: "pbc_2620428958", cascadeDelete: false, minSelect: 0, maxSelect: 1 }),
+  "message": pbq.f.text({ required: true, system: false, presentable: false, primaryKey: false, min: 0, max: 0, pattern: "", autogeneratePattern: "" }),
+  "created": pbq.f.autodate({ system: false, presentable: false, onCreate: true, onUpdate: false }),
+  "updated": pbq.f.autodate({ system: false, presentable: false, onCreate: true, onUpdate: true }),
+}, { id: "pbc_533777971" });
 
 export type MembersRecord = {
   "id": string;
@@ -304,7 +304,7 @@ export const MEMBERS: pbq.RecordCollection<"members", "auth", {
   readonly "id": pbq.FieldDef<pbq.DefInfo<"text", string, false, false, true, false, never, never, true>>;
   readonly "nickname": pbq.FieldDef<pbq.DefInfo<"text", string, false, false, true, false, never, never, false>>;
   readonly "level": pbq.FieldDef<pbq.DefInfo<"number", number, false, false, false, false, never, never, false>>;
-  readonly "avatar": pbq.FieldDef<pbq.DefInfo<"file", string, false, false, false, false, never, never, false>>;
+  readonly "avatar": pbq.FieldDef<pbq.DefInfo<"file", string, false, false, false, false, never, never, false, false, never, false>>;
   readonly "created": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
   readonly "updated": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
   readonly "password": pbq.FieldDef<pbq.DefInfo<"password", never, false, false, true, true, never, never, false>>;
@@ -312,19 +312,19 @@ export const MEMBERS: pbq.RecordCollection<"members", "auth", {
   readonly "email": pbq.FieldDef<pbq.DefInfo<"email", string, false, false, true, false, never, never, false>>;
   readonly "emailVisibility": pbq.FieldDef<pbq.DefInfo<"bool", boolean, false, false, false, false, never, never, false>>;
   readonly "verified": pbq.FieldDef<pbq.DefInfo<"bool", boolean, false, false, false, false, never, never, false>>;
-}> = pbq.collection("members", "auth", {
-  "id": pbq.f.text({ required: true, autogenerate: true }),
-  "nickname": pbq.f.text({ required: true }),
-  "level": pbq.f.number(),
-  "avatar": pbq.f.file(),
-  "created": pbq.f.autodate(),
-  "updated": pbq.f.autodate(),
-  "password": pbq.f.password({ required: true, hidden: true }),
-  "tokenKey": pbq.f.text({ required: true, hidden: true, autogenerate: true }),
-  "email": pbq.f.email({ required: true }),
-  "emailVisibility": pbq.f.bool(),
-  "verified": pbq.f.bool(),
-});
+}, string> = pbq.collection("members", "auth", {
+  "id": pbq.f.text({ required: true, autogenerate: true, system: true, presentable: false, primaryKey: true, min: 15, max: 15, pattern: "^[a-z0-9]+$", autogeneratePattern: "[a-z0-9]{15}" }),
+  "nickname": pbq.f.text({ required: true, system: false, presentable: false, primaryKey: false, min: 0, max: 64, pattern: "", autogeneratePattern: "" }),
+  "level": pbq.f.number({ system: false, presentable: false, onlyInt: true }),
+  "avatar": pbq.f.file({ system: false, presentable: false, maxSelect: 1, maxSize: 1048576, mimeTypes: [], thumbs: [], protected: false }),
+  "created": pbq.f.autodate({ system: false, presentable: false, onCreate: true, onUpdate: false }),
+  "updated": pbq.f.autodate({ system: false, presentable: false, onCreate: true, onUpdate: true }),
+  "password": pbq.f.password({ required: true, hidden: true, system: true, presentable: false, min: 8, max: 0, pattern: "", cost: 0 }),
+  "tokenKey": pbq.f.text({ required: true, hidden: true, autogenerate: true, system: true, presentable: false, primaryKey: false, min: 30, max: 60, pattern: "", autogeneratePattern: "[a-zA-Z0-9]{50}" }),
+  "email": pbq.f.email({ required: true, system: true, presentable: false, exceptDomains: [], onlyDomains: [] }),
+  "emailVisibility": pbq.f.bool({ system: true, presentable: false }),
+  "verified": pbq.f.bool({ system: true, presentable: false }),
+}, { id: "pbc_2620428958" });
 
 export type PostStatsRecord = {
   "id": string;
@@ -340,11 +340,11 @@ export const POST_STATS: pbq.RecordCollection<"post_stats", "view", {
   readonly "id": pbq.FieldDef<pbq.DefInfo<"text", string, false, false, true, false, never, never, false>>;
   readonly "author": pbq.FieldDef<pbq.DefInfo<"relation", string, false, false, false, false, "members", MembersRecord, false>>;
   readonly "comment_count": pbq.FieldDef<pbq.DefInfo<"number", number, false, false, false, false, never, never, false>>;
-}> = pbq.collection("post_stats", "view", {
-  "id": pbq.f.text({ required: true }),
-  "author": pbq.f.relation<MembersRecord, "members">("members"),
-  "comment_count": pbq.f.number(),
-});
+}, string> = pbq.collection("post_stats", "view", {
+  "id": pbq.f.text({ required: true, system: true, presentable: false, primaryKey: true, min: 0, max: 0, pattern: "^[a-z0-9]+$", autogeneratePattern: "" }),
+  "author": pbq.f.relation<MembersRecord, "members", { readonly system: false; readonly presentable: false; readonly collectionId: "pbc_2620428958"; readonly cascadeDelete: false; readonly minSelect: 0; readonly maxSelect: 1 }>("members", { system: false, presentable: false, collectionId: "pbc_2620428958", cascadeDelete: false, minSelect: 0, maxSelect: 1 }),
+  "comment_count": pbq.f.number({ system: false, presentable: false, onlyInt: true }),
+}, { id: "pbc_240029401" });
 
 export type PostsRecord = {
   "id": string;
@@ -355,7 +355,7 @@ export type PostsRecord = {
   "score": number;
   "published": boolean;
   "publish_at": string;
-  "status": "draft" | "review" | "live";
+  "status": "draft" | "review" | "live" | "";
   "tags": ("news" | "guide" | "release" | "misc")[];
   "author": string;
   "team": string;
@@ -377,7 +377,7 @@ export type PostsCreate = {
   "score"?: number;
   "published"?: boolean;
   "publish_at"?: string;
-  "status"?: "draft" | "review" | "live";
+  "status"?: "draft" | "review" | "live" | "";
   "tags"?: ("news" | "guide" | "release" | "misc")[];
   "author"?: string;
   "team"?: string;
@@ -396,7 +396,7 @@ export type PostsUpdate = {
   "score"?: number;
   "published"?: boolean;
   "publish_at"?: string;
-  "status"?: "draft" | "review" | "live";
+  "status"?: "draft" | "review" | "live" | "";
   "tags"?: ("news" | "guide" | "release" | "misc")[];
   "author"?: string;
   "team"?: string;
@@ -427,33 +427,33 @@ export const POSTS: pbq.RecordCollection<"posts", "base", {
   readonly "author": pbq.FieldDef<pbq.DefInfo<"relation", string, false, false, false, false, "members", MembersRecord, false>>;
   readonly "team": pbq.FieldDef<pbq.DefInfo<"relation", string, false, false, false, false, "teams", TeamsRecord, false>>;
   readonly "editors": pbq.FieldDef<pbq.DefInfo<"relation", string, true, false, false, false, "members", MembersRecord, false>>;
-  readonly "cover": pbq.FieldDef<pbq.DefInfo<"file", string, false, false, false, false, never, never, false>>;
-  readonly "attachments": pbq.FieldDef<pbq.DefInfo<"file", string, true, false, false, false, never, never, false>>;
+  readonly "cover": pbq.FieldDef<pbq.DefInfo<"file", string, false, false, false, false, never, never, false, false, never, false>>;
+  readonly "attachments": pbq.FieldDef<pbq.DefInfo<"file", string, true, false, false, false, never, never, false, false, never, false>>;
   readonly "meta": pbq.FieldDef<pbq.DefInfo<"json", unknown, false, true, false, false, never, never, false>>;
   readonly "location": pbq.FieldDef<pbq.DefInfo<"geoPoint", pbq.GeoPoint, false, false, false, false, never, never, false>>;
   readonly "created": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
   readonly "updated": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
-}> = pbq.collection("posts", "base", {
-  "id": pbq.f.text({ required: true, autogenerate: true }),
-  "title": pbq.f.text({ required: true }),
-  "body": pbq.f.editor(),
-  "contact": pbq.f.email(),
-  "link": pbq.f.url(),
-  "score": pbq.f.number(),
-  "published": pbq.f.bool(),
-  "publish_at": pbq.f.date(),
-  "status": pbq.f.select(["draft", "review", "live"]),
-  "tags": pbq.f.select(["news", "guide", "release", "misc"], { multi: true }),
-  "author": pbq.f.relation<MembersRecord, "members">("members"),
-  "team": pbq.f.relation<TeamsRecord, "teams">("teams"),
-  "editors": pbq.f.relation<MembersRecord, "members", { readonly multi: true }>("members", { multi: true }),
-  "cover": pbq.f.file(),
-  "attachments": pbq.f.file({ multi: true }),
-  "meta": pbq.f.json(),
-  "location": pbq.f.geoPoint(),
-  "created": pbq.f.autodate(),
-  "updated": pbq.f.autodate(),
-});
+}, string> = pbq.collection("posts", "base", {
+  "id": pbq.f.text({ required: true, autogenerate: true, system: true, presentable: false, primaryKey: true, min: 15, max: 15, pattern: "^[a-z0-9]+$", autogeneratePattern: "[a-z0-9]{15}" }),
+  "title": pbq.f.text({ required: true, system: false, presentable: false, primaryKey: false, min: 0, max: 0, pattern: "", autogeneratePattern: "" }),
+  "body": pbq.f.editor({ system: false, presentable: false, maxSize: 0, convertURLs: false }),
+  "contact": pbq.f.email({ system: false, presentable: false, exceptDomains: [], onlyDomains: [] }),
+  "link": pbq.f.url({ system: false, presentable: false, exceptDomains: [], onlyDomains: [] }),
+  "score": pbq.f.number({ system: false, presentable: false, onlyInt: false }),
+  "published": pbq.f.bool({ system: false, presentable: false }),
+  "publish_at": pbq.f.date({ system: false, presentable: false, min: "", max: "" }),
+  "status": pbq.f.select(["draft", "review", "live"], { system: false, presentable: false, maxSelect: 1 }),
+  "tags": pbq.f.select(["news", "guide", "release", "misc"], { multi: true, system: false, presentable: false, maxSelect: 4 }),
+  "author": pbq.f.relation<MembersRecord, "members", { readonly system: false; readonly presentable: false; readonly collectionId: "pbc_2620428958"; readonly cascadeDelete: false; readonly minSelect: 0; readonly maxSelect: 1 }>("members", { system: false, presentable: false, collectionId: "pbc_2620428958", cascadeDelete: false, minSelect: 0, maxSelect: 1 }),
+  "team": pbq.f.relation<TeamsRecord, "teams", { readonly system: false; readonly presentable: false; readonly collectionId: "pbc_1568971955"; readonly cascadeDelete: false; readonly minSelect: 0; readonly maxSelect: 1 }>("teams", { system: false, presentable: false, collectionId: "pbc_1568971955", cascadeDelete: false, minSelect: 0, maxSelect: 1 }),
+  "editors": pbq.f.relation<MembersRecord, "members", { readonly multi: true; readonly system: false; readonly presentable: false; readonly collectionId: "pbc_2620428958"; readonly cascadeDelete: false; readonly minSelect: 0; readonly maxSelect: 10 }>("members", { multi: true, system: false, presentable: false, collectionId: "pbc_2620428958", cascadeDelete: false, minSelect: 0, maxSelect: 10 }),
+  "cover": pbq.f.file({ system: false, presentable: false, maxSelect: 1, maxSize: 1048576, mimeTypes: [], thumbs: [], protected: false }),
+  "attachments": pbq.f.file({ multi: true, system: false, presentable: false, maxSelect: 5, maxSize: 1048576, mimeTypes: [], thumbs: [], protected: false }),
+  "meta": pbq.f.json<unknown, { readonly system: false; readonly presentable: false; readonly maxSize: 0 }>({ system: false, presentable: false, maxSize: 0 }),
+  "location": pbq.f.geoPoint({ system: false, presentable: false }),
+  "created": pbq.f.autodate({ system: false, presentable: false, onCreate: true, onUpdate: false }),
+  "updated": pbq.f.autodate({ system: false, presentable: false, onCreate: true, onUpdate: true }),
+}, { id: "pbc_1125843985" });
 
 export type TeamsRecord = {
   "id": string;
@@ -484,13 +484,13 @@ export const TEAMS: pbq.RecordCollection<"teams", "base", {
   readonly "members": pbq.FieldDef<pbq.DefInfo<"relation", string, true, false, false, false, "members", MembersRecord, false>>;
   readonly "created": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
   readonly "updated": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
-}> = pbq.collection("teams", "base", {
-  "id": pbq.f.text({ required: true, autogenerate: true }),
-  "title": pbq.f.text({ required: true }),
-  "members": pbq.f.relation<MembersRecord, "members", { readonly multi: true }>("members", { multi: true }),
-  "created": pbq.f.autodate(),
-  "updated": pbq.f.autodate(),
-});
+}, string> = pbq.collection("teams", "base", {
+  "id": pbq.f.text({ required: true, autogenerate: true, system: true, presentable: false, primaryKey: true, min: 15, max: 15, pattern: "^[a-z0-9]+$", autogeneratePattern: "[a-z0-9]{15}" }),
+  "title": pbq.f.text({ required: true, system: false, presentable: false, primaryKey: false, min: 0, max: 0, pattern: "", autogeneratePattern: "" }),
+  "members": pbq.f.relation<MembersRecord, "members", { readonly multi: true; readonly system: false; readonly presentable: false; readonly collectionId: "pbc_2620428958"; readonly cascadeDelete: false; readonly minSelect: 0; readonly maxSelect: 99 }>("members", { multi: true, system: false, presentable: false, collectionId: "pbc_2620428958", cascadeDelete: false, minSelect: 0, maxSelect: 99 }),
+  "created": pbq.f.autodate({ system: false, presentable: false, onCreate: true, onUpdate: false }),
+  "updated": pbq.f.autodate({ system: false, presentable: false, onCreate: true, onUpdate: true }),
+}, { id: "pbc_1568971955" });
 
 export type UsersRecord = {
   "id": string;
@@ -535,18 +535,18 @@ export const USERS: pbq.RecordCollection<"users", "auth", {
   readonly "emailVisibility": pbq.FieldDef<pbq.DefInfo<"bool", boolean, false, false, false, false, never, never, false>>;
   readonly "verified": pbq.FieldDef<pbq.DefInfo<"bool", boolean, false, false, false, false, never, never, false>>;
   readonly "name": pbq.FieldDef<pbq.DefInfo<"text", string, false, false, false, false, never, never, false>>;
-  readonly "avatar": pbq.FieldDef<pbq.DefInfo<"file", string, false, false, false, false, never, never, false>>;
+  readonly "avatar": pbq.FieldDef<pbq.DefInfo<"file", string, false, false, false, false, never, never, false, false, never, false>>;
   readonly "created": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
   readonly "updated": pbq.FieldDef<pbq.DefInfo<"autodate", string, false, false, false, false, never, never, false>>;
-}> = pbq.collection("users", "auth", {
-  "id": pbq.f.text({ required: true, autogenerate: true }),
-  "password": pbq.f.password({ required: true, hidden: true }),
-  "tokenKey": pbq.f.text({ required: true, hidden: true, autogenerate: true }),
-  "email": pbq.f.email({ required: true }),
-  "emailVisibility": pbq.f.bool(),
-  "verified": pbq.f.bool(),
-  "name": pbq.f.text(),
-  "avatar": pbq.f.file(),
-  "created": pbq.f.autodate(),
-  "updated": pbq.f.autodate(),
-});
+}, string> = pbq.collection("users", "auth", {
+  "id": pbq.f.text({ required: true, autogenerate: true, system: true, presentable: false, primaryKey: true, min: 15, max: 15, pattern: "^[a-z0-9]+$", autogeneratePattern: "[a-z0-9]{15}" }),
+  "password": pbq.f.password({ required: true, hidden: true, system: true, presentable: false, min: 8, max: 0, pattern: "", cost: 0 }),
+  "tokenKey": pbq.f.text({ required: true, hidden: true, autogenerate: true, system: true, presentable: false, primaryKey: false, min: 30, max: 60, pattern: "", autogeneratePattern: "[a-zA-Z0-9]{50}" }),
+  "email": pbq.f.email({ required: true, system: true, presentable: false, exceptDomains: [], onlyDomains: [] }),
+  "emailVisibility": pbq.f.bool({ system: true, presentable: false }),
+  "verified": pbq.f.bool({ system: true, presentable: false }),
+  "name": pbq.f.text({ system: false, presentable: false, primaryKey: false, min: 0, max: 255, pattern: "", autogeneratePattern: "" }),
+  "avatar": pbq.f.file({ system: false, presentable: false, maxSelect: 1, maxSize: 0, mimeTypes: ["image/jpeg","image/png","image/svg+xml","image/gif","image/webp"], thumbs: [], protected: false }),
+  "created": pbq.f.autodate({ system: false, presentable: false, onCreate: true, onUpdate: false }),
+  "updated": pbq.f.autodate({ system: false, presentable: false, onCreate: true, onUpdate: true }),
+}, { id: "_pb_users_auth_" });

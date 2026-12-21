@@ -1,4 +1,5 @@
-import { META, type AnyTable } from "../schema/tables.js";
+import { PbQueryError } from "../ast/errors.js";
+import { META, type AnyRecordCollection, type AnyTable, type CollectionKind, type FieldDefs, type TableMeta } from "../schema/tables.js";
 import type { FieldNode } from "../ast/nodes.js";
 import type { FieldInfoOf } from "./field.js";
 import type { BACK_RELATION } from "./record.js";
@@ -23,4 +24,17 @@ export function nameOf<T extends AnyTable>(table: T): T[typeof META]["name"];
 export function nameOf<F extends { readonly node: FieldNode }>(field: F & StoredColumn<F>): FieldInfoOf<F>["name"];
 export function nameOf(source: AnyTable | { readonly node: FieldNode }): string {
   return META in source ? source[META].name : source.node.name;
+}
+
+/**
+ * The collection ID of the schema snapshot a generated collection was declared from, also through alias(). A declaration
+ * without an ID is refused: its name is not an ID.
+ */
+export function collectionIdOf(collection: { readonly [META]: TableMeta<string, string, CollectionKind, FieldDefs, string> }): string;
+export function collectionIdOf(collection: AnyRecordCollection): string {
+  const { id, name } = collection[META];
+  if (id === undefined) {
+    throw new PbQueryError(`collectionIdOf(): ${name} is declared without a collection ID; regenerate its module with pb-query generate or read the live ID with createCollections(app).get()`);
+  }
+  return id;
 }

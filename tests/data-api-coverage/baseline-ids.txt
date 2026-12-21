@@ -1,0 +1,1171 @@
+filter.sign.eq
+filter.sign.any-eq
+filter.sign.neq
+filter.sign.any-neq
+filter.sign.like
+filter.sign.any-like
+filter.sign.not-like
+filter.sign.any-not-like
+filter.sign.lt
+filter.sign.any-lt
+filter.sign.lte
+filter.sign.any-lte
+filter.sign.gt
+filter.sign.any-gt
+filter.sign.gte
+filter.sign.any-gte
+filter.join.and
+filter.join.or
+filter.group
+filter.join.precedence
+filter.comment
+filter.literal.text-double
+filter.literal.text-single
+filter.literal.text-escape
+filter.literal.number
+filter.literal.null
+filter.literal.true
+filter.literal.false
+filter.parameter
+filter.parameter.null
+filter.operand.value-left
+filter.operand.field-field
+filter.like.auto-wildcard
+filter.like.explicit-wildcard
+filter.like.field-pattern
+filter.empty.equal
+filter.empty.not-equal
+filter.match.all
+filter.macro.now
+filter.macro.yesterday
+filter.macro.tomorrow
+filter.macro.second
+filter.macro.minute
+filter.macro.hour
+filter.macro.day
+filter.macro.month
+filter.macro.weekday
+filter.macro.year
+filter.macro.todayStart
+filter.macro.todayEnd
+filter.macro.monthStart
+filter.macro.monthEnd
+filter.macro.yearStart
+filter.macro.yearEnd
+filter.function.geoDistance
+filter.function.geoDistance.refused-text
+filter.function.geoDistance.refused-count
+filter.function.strftime.format
+filter.function.strftime.time-value
+filter.function.strftime.modifiers
+filter.function.strftime.refused-format
+filter.function.strftime.refused-count
+filter.function.refused-unknown
+filter.modifier.lower
+filter.modifier.length
+filter.modifier.each
+filter.modifier.refused-unknown
+filter.path.relation
+filter.path.nested-relation
+filter.path.refused-depth
+filter.path.back-relation
+filter.path.json-key
+filter.path.json-index
+filter.path.geo-point
+filter.path.json-root
+filter.field.refused-unknown
+filter.field.refused-hidden
+filter.field.email-visibility
+filter.collection.reference
+filter.collection.alias
+filter.collection.refused-shared-alias
+filter.collection.refused-client
+filter.request.refused-client
+filter.request.superuser
+filter.limit.length
+filter.limit.expressions
+rule.kind.list
+rule.kind.view
+rule.kind.create
+rule.kind.update
+rule.kind.delete
+rule.kind.auth
+rule.kind.manage
+rule.kind.mfa
+rule.value.null
+rule.value.empty
+rule.value.expression
+rule.request.context
+rule.request.context.default
+rule.request.context.expand
+rule.request.context.realtime
+rule.request.context.protectedFile
+rule.request.context.batch
+rule.request.context.oauth2
+rule.request.context.otp
+rule.request.context.password
+rule.request.method
+rule.request.query
+rule.request.headers
+rule.request.auth-field
+rule.request.auth-relation
+rule.request.body-field
+rule.request.body-relation
+rule.modifier.isset
+rule.modifier.changed
+rule.modifier.lower
+rule.modifier.length
+rule.modifier.each
+rule.modifier.static-lower
+rule.modifier.refused-static
+rule.collection-reference
+rule.refused-invalid
+query.sort.asc
+query.sort.desc
+query.sort.multiple
+query.sort.random
+query.sort.rowid
+query.sort.path
+query.sort.refused-value
+query.page
+query.per-page
+query.skip-total
+query.fields.root
+query.fields.nested
+query.fields.wildcard
+query.fields.nested-wildcard
+query.fields.excerpt
+query.fields.excerpt-ellipsis
+query.fields.refused-excerpt
+query.fields.refused-modifier
+query.expand.single
+query.expand.multiple
+query.expand.nested
+query.expand.back-relation
+query.expand.legacy-back-relation
+query.expand.depth
+schema.autodate.name
+schema.autodate.id
+schema.autodate.system
+schema.autodate.hidden
+schema.autodate.presentable
+schema.autodate.onCreate
+schema.autodate.onUpdate
+schema.bool.name
+schema.bool.id
+schema.bool.system
+schema.bool.hidden
+schema.bool.presentable
+schema.bool.help
+schema.bool.required
+schema.date.name
+schema.date.id
+schema.date.system
+schema.date.hidden
+schema.date.presentable
+schema.date.help
+schema.date.min
+schema.date.max
+schema.date.required
+schema.editor.name
+schema.editor.id
+schema.editor.system
+schema.editor.hidden
+schema.editor.presentable
+schema.editor.help
+schema.editor.maxSize
+schema.editor.convertURLs
+schema.editor.required
+schema.email.name
+schema.email.id
+schema.email.system
+schema.email.hidden
+schema.email.presentable
+schema.email.help
+schema.email.exceptDomains
+schema.email.onlyDomains
+schema.email.required
+schema.file.name
+schema.file.id
+schema.file.system
+schema.file.hidden
+schema.file.presentable
+schema.file.help
+schema.file.maxSize
+schema.file.maxSelect
+schema.file.mimeTypes
+schema.file.thumbs
+schema.file.protected
+schema.file.required
+schema.geoPoint.name
+schema.geoPoint.id
+schema.geoPoint.system
+schema.geoPoint.hidden
+schema.geoPoint.presentable
+schema.geoPoint.help
+schema.geoPoint.required
+schema.json.name
+schema.json.id
+schema.json.system
+schema.json.hidden
+schema.json.presentable
+schema.json.help
+schema.json.maxSize
+schema.json.required
+schema.number.name
+schema.number.id
+schema.number.system
+schema.number.hidden
+schema.number.presentable
+schema.number.help
+schema.number.min
+schema.number.max
+schema.number.onlyInt
+schema.number.required
+schema.password.name
+schema.password.id
+schema.password.system
+schema.password.hidden
+schema.password.presentable
+schema.password.help
+schema.password.pattern
+schema.password.min
+schema.password.max
+schema.password.cost
+schema.password.required
+schema.relation.name
+schema.relation.id
+schema.relation.system
+schema.relation.hidden
+schema.relation.presentable
+schema.relation.help
+schema.relation.collectionId
+schema.relation.cascadeDelete
+schema.relation.minSelect
+schema.relation.maxSelect
+schema.relation.required
+schema.select.name
+schema.select.id
+schema.select.system
+schema.select.hidden
+schema.select.presentable
+schema.select.help
+schema.select.values
+schema.select.maxSelect
+schema.select.required
+schema.text.name
+schema.text.id
+schema.text.system
+schema.text.hidden
+schema.text.presentable
+schema.text.help
+schema.text.min
+schema.text.max
+schema.text.pattern
+schema.text.autogeneratePattern
+schema.text.required
+schema.text.primaryKey
+schema.url.name
+schema.url.id
+schema.url.system
+schema.url.hidden
+schema.url.presentable
+schema.url.help
+schema.url.exceptDomains
+schema.url.onlyDomains
+schema.url.required
+schema.collection.id
+schema.collection.name
+schema.collection.fields
+schema.collection.system
+schema.collection.type-base
+schema.collection.type-auth
+schema.collection.type-view
+schema.collection.unique-index
+field.text.read
+field.text.set
+field.text.clear
+field.text.refused-empty
+field.editor.read
+field.editor.set
+field.editor.clear
+field.editor.refused-empty
+field.email.read
+field.email.set
+field.email.clear
+field.email.refused-empty
+field.url.read
+field.url.set
+field.url.clear
+field.url.refused-empty
+field.number.read
+field.number.set
+field.number.clear
+field.number.refused-empty
+field.bool.read
+field.bool.set
+field.bool.clear
+field.bool.refused-empty
+field.date.read
+field.date.set
+field.date.clear
+field.date.refused-empty
+field.json.read
+field.json.set
+field.json.clear
+field.json.refused-empty
+field.geo-point.read
+field.geo-point.set
+field.geo-point.clear
+field.geo-point.refused-empty
+field.select-single.read
+field.select-single.set
+field.select-single.clear
+field.select-single.refused-empty
+field.select-multiple.read
+field.select-multiple.set
+field.select-multiple.clear
+field.select-multiple.refused-empty
+field.relation-single.read
+field.relation-single.set
+field.relation-single.clear
+field.relation-single.refused-empty
+field.relation-multiple.read
+field.relation-multiple.set
+field.relation-multiple.clear
+field.relation-multiple.refused-empty
+field.file-single.read
+field.file-single.set
+field.file-single.clear
+field.file-single.refused-empty
+field.file-multiple.read
+field.file-multiple.set
+field.file-multiple.clear
+field.file-multiple.refused-empty
+field.password.set
+field.password.hash
+field.autodate.read
+field.autodate.set
+field.select.append
+field.select.prepend
+field.select.remove
+field.relation.append
+field.relation.prepend
+field.relation.remove
+field.file.append
+field.file.prepend
+field.file.remove
+field.number.add
+field.number.subtract
+field.text.autogenerate
+field.file.unsaved
+field.file.uploaded
+field.modifiers-combined
+field.omitted-key
+field.unknown-key
+record.shape.collection-id
+record.shape.collection-name
+record.shape.expand
+record.shape.hidden
+record.shape.email-visibility
+record.shape.unchanged-columns
+jsvm.collection-argument.name
+jsvm.collection-argument.id
+jsvm.collection-argument.model
+jsvm.findRecordById.filters
+jsvm.findRecordById.not-found
+jsvm.findRecordsByIds.filters
+jsvm.findRecordsByIds.order
+jsvm.findAllRecords.expressions
+jsvm.findFirstRecordByData.refused-field
+jsvm.findRecordsByFilter.sort
+jsvm.findRecordsByFilter.limit
+jsvm.findRecordsByFilter.offset
+jsvm.findRecordsByFilter.params
+jsvm.findRecordsByFilter.empty-filter
+jsvm.findFirstRecordByFilter.not-found
+jsvm.countRecords.expressions
+jsvm.recordQuery.one
+jsvm.recordQuery.all
+jsvm.findAuthRecordByToken.auth
+jsvm.findAuthRecordByToken.file
+jsvm.findAuthRecordByToken.verification
+jsvm.findAuthRecordByToken.passwordReset
+jsvm.findAuthRecordByToken.emailChange
+jsvm.findAuthRecordByEmail.refused-base
+jsvm.canAccessRecord.null
+jsvm.canAccessRecord.superuser
+jsvm.expandRecords.fetch
+jsvm.expandRecords.failed
+jsvm.runInTransaction.commit
+jsvm.runInTransaction.nested
+jsvm.runInTransaction.rollback
+jsvm.delete.refused-view
+sdk.request.auto-cancellation
+sdk.request.no-cancellation
+sdk.request.authorization
+sdk.request.error
+sdk.request.body-multipart
+sdk.request.body-form-data
+sdk.getFullList.pages
+sdk.getFirstListItem.not-found
+sdk.getOne.empty-id
+sdk.auth-store.login
+sdk.auth-store.update
+sdk.auth-store.delete
+sdk.auth-store.verification
+sdk.auth-store.email-change
+sdk.auth.oauth2-popup
+sdk.auth.oauth2-realtime
+sdk.auth.impersonate-client
+sdk.auth.mfa-id
+sdk.batch.create
+sdk.batch.update
+sdk.batch.delete
+sdk.batch.upsert
+sdk.batch.refused-action
+sdk.batch.rollback
+sdk.batch.item-query
+sdk.batch.item-headers
+sdk.batch.item-files
+sdk.file.thumb-default
+sdk.file.thumb-crop
+sdk.file.thumb-fit
+sdk.file.thumb-resize
+sdk.file.token
+sdk.file.download-false
+sdk.realtime.all
+sdk.realtime.record
+sdk.realtime.reconnect
+sdk.realtime.access
+sdk.realtime.action.create
+sdk.realtime.action.update
+sdk.realtime.action.delete
+jsvm.lint.layer-boundaries
+jsvm.lint.no-global-app-in-transaction
+jsvm.lint.no-hook-outer-scope
+jsvm.lint.no-node-in-jsvm
+jsvm.lint.no-query-in-loop
+jsvm.lint.no-unbounded-query
+jsvm.lint.no-unsafe-query-interpolation
+jsvm.lint.prefer-query-builder
+jsvm.lint.prefer-typed-fields
+sdk.lint.layer-boundaries
+sdk.lint.no-query-in-loop
+sdk.lint.no-unbounded-query
+sdk.lint.no-unsafe-query-interpolation
+sdk.lint.prefer-query-builder
+jsvm.lint.event-app-assignment
+sdk.lint.batch-send-in-loop
+jsvm.App.unsafeWithoutHooks
+jsvm.App.logger OUT_OF_SCOPE
+jsvm.App.isBootstrapped OUT_OF_SCOPE
+jsvm.App.isTransactional
+jsvm.App.txInfo
+jsvm.App.bootstrap OUT_OF_SCOPE
+jsvm.App.clearBootstrap OUT_OF_SCOPE
+jsvm.App.resetBootstrapState OUT_OF_SCOPE
+jsvm.App.dataDir OUT_OF_SCOPE
+jsvm.App.encryptionEnv OUT_OF_SCOPE
+jsvm.App.isDev OUT_OF_SCOPE
+jsvm.App.settings OUT_OF_SCOPE
+jsvm.App.store OUT_OF_SCOPE
+jsvm.App.cron OUT_OF_SCOPE
+jsvm.App.subscriptionsBroker OUT_OF_SCOPE
+jsvm.App.newMailClient OUT_OF_SCOPE
+jsvm.App.newFilesystem OUT_OF_SCOPE
+jsvm.App.newBackupsFilesystem OUT_OF_SCOPE
+jsvm.App.reloadSettings OUT_OF_SCOPE
+jsvm.App.createBackup OUT_OF_SCOPE
+jsvm.App.restoreBackup OUT_OF_SCOPE
+jsvm.App.restart OUT_OF_SCOPE
+jsvm.App.runSystemMigrations OUT_OF_SCOPE
+jsvm.App.runAppMigrations OUT_OF_SCOPE
+jsvm.App.runAllMigrations OUT_OF_SCOPE
+jsvm.App.db
+jsvm.App.concurrentDB
+jsvm.App.nonconcurrentDB
+jsvm.App.auxDB OUT_OF_SCOPE
+jsvm.App.auxConcurrentDB OUT_OF_SCOPE
+jsvm.App.auxNonconcurrentDB OUT_OF_SCOPE
+jsvm.App.hasTable OUT_OF_SCOPE
+jsvm.App.auxHasTable OUT_OF_SCOPE
+jsvm.App.tableColumns OUT_OF_SCOPE
+jsvm.App.tableInfo OUT_OF_SCOPE
+jsvm.App.tableIndexes OUT_OF_SCOPE
+jsvm.App.deleteTable OUT_OF_SCOPE
+jsvm.App.deleteView OUT_OF_SCOPE
+jsvm.App.saveView OUT_OF_SCOPE
+jsvm.App.createViewFields OUT_OF_SCOPE
+jsvm.App.dryRunView OUT_OF_SCOPE
+jsvm.App.findRecordByViewFile
+jsvm.App.vacuum OUT_OF_SCOPE
+jsvm.App.auxVacuum OUT_OF_SCOPE
+jsvm.App.modelQuery
+jsvm.App.auxModelQuery OUT_OF_SCOPE
+jsvm.App.delete
+jsvm.App.deleteWithContext
+jsvm.App.auxDelete OUT_OF_SCOPE
+jsvm.App.auxDeleteWithContext OUT_OF_SCOPE
+jsvm.App.save
+jsvm.App.saveWithContext
+jsvm.App.saveNoValidate
+jsvm.App.saveNoValidateWithContext
+jsvm.App.auxSave OUT_OF_SCOPE
+jsvm.App.auxSaveWithContext OUT_OF_SCOPE
+jsvm.App.auxSaveNoValidate OUT_OF_SCOPE
+jsvm.App.auxSaveNoValidateWithContext OUT_OF_SCOPE
+jsvm.App.validate
+jsvm.App.validateWithContext
+jsvm.App.runInTransaction
+jsvm.App.auxRunInTransaction OUT_OF_SCOPE
+jsvm.App.logQuery OUT_OF_SCOPE
+jsvm.App.findLogById OUT_OF_SCOPE
+jsvm.App.logsStats OUT_OF_SCOPE
+jsvm.App.deleteOldLogs OUT_OF_SCOPE
+jsvm.App.collectionQuery
+jsvm.App.findAllCollections
+jsvm.App.reloadCachedCollections OUT_OF_SCOPE
+jsvm.App.findCollectionByNameOrId
+jsvm.App.findCachedCollectionByNameOrId
+jsvm.App.findCollectionReferences
+jsvm.App.findCachedCollectionReferences
+jsvm.App.isCollectionNameUnique OUT_OF_SCOPE
+jsvm.App.truncateCollection OUT_OF_SCOPE
+jsvm.App.importCollections OUT_OF_SCOPE
+jsvm.App.importCollectionsByMarshaledJSON OUT_OF_SCOPE
+jsvm.App.syncRecordTableSchema OUT_OF_SCOPE
+jsvm.App.findAllExternalAuthsByRecord
+jsvm.App.findAllExternalAuthsByCollection
+jsvm.App.findFirstExternalAuthByExpr
+jsvm.App.deleteAllExternalAuthsByRecord
+jsvm.App.findAllMFAsByRecord
+jsvm.App.findAllMFAsByCollection
+jsvm.App.findMFAById
+jsvm.App.deleteAllMFAsByRecord
+jsvm.App.deleteExpiredMFAs
+jsvm.App.findAllOTPsByRecord
+jsvm.App.findAllOTPsByCollection
+jsvm.App.findOTPById
+jsvm.App.deleteAllOTPsByRecord
+jsvm.App.deleteExpiredOTPs
+jsvm.App.findAllAuthOriginsByRecord
+jsvm.App.findAllAuthOriginsByCollection
+jsvm.App.findAuthOriginById
+jsvm.App.findAuthOriginByRecordAndFingerprint
+jsvm.App.deleteAllAuthOriginsByRecord
+jsvm.App.recordQuery
+jsvm.App.findRecordById
+jsvm.App.findRecordsByIds
+jsvm.App.findAllRecords
+jsvm.App.findFirstRecordByData
+jsvm.App.findRecordsByFilter
+jsvm.App.findFirstRecordByFilter
+jsvm.App.countRecords
+jsvm.App.findAuthRecordByToken
+jsvm.App.findAuthRecordByEmail
+jsvm.App.canAccessRecord
+jsvm.App.expandRecord
+jsvm.App.expandRecords
+jsvm.App.onBootstrap OUT_OF_SCOPE
+jsvm.App.onBootstrapClear OUT_OF_SCOPE
+jsvm.App.onServe OUT_OF_SCOPE
+jsvm.App.onTerminate OUT_OF_SCOPE
+jsvm.App.onBackupCreate OUT_OF_SCOPE
+jsvm.App.onBackupRestore OUT_OF_SCOPE
+jsvm.App.onModelValidate OUT_OF_SCOPE
+jsvm.App.onModelCreate OUT_OF_SCOPE
+jsvm.App.onModelCreateExecute OUT_OF_SCOPE
+jsvm.App.onModelAfterCreateSuccess OUT_OF_SCOPE
+jsvm.App.onModelAfterCreateError OUT_OF_SCOPE
+jsvm.App.onModelUpdate OUT_OF_SCOPE
+jsvm.App.onModelUpdateExecute OUT_OF_SCOPE
+jsvm.App.onModelAfterUpdateSuccess OUT_OF_SCOPE
+jsvm.App.onModelAfterUpdateError OUT_OF_SCOPE
+jsvm.App.onModelDelete OUT_OF_SCOPE
+jsvm.App.onModelDeleteExecute OUT_OF_SCOPE
+jsvm.App.onModelAfterDeleteSuccess OUT_OF_SCOPE
+jsvm.App.onModelAfterDeleteError OUT_OF_SCOPE
+jsvm.App.onRecordEnrich OUT_OF_SCOPE
+jsvm.App.onRecordValidate OUT_OF_SCOPE
+jsvm.App.onRecordCreate OUT_OF_SCOPE
+jsvm.App.onRecordCreateExecute OUT_OF_SCOPE
+jsvm.App.onRecordAfterCreateSuccess OUT_OF_SCOPE
+jsvm.App.onRecordAfterCreateError OUT_OF_SCOPE
+jsvm.App.onRecordUpdate OUT_OF_SCOPE
+jsvm.App.onRecordUpdateExecute OUT_OF_SCOPE
+jsvm.App.onRecordAfterUpdateSuccess OUT_OF_SCOPE
+jsvm.App.onRecordAfterUpdateError OUT_OF_SCOPE
+jsvm.App.onRecordDelete OUT_OF_SCOPE
+jsvm.App.onRecordDeleteExecute OUT_OF_SCOPE
+jsvm.App.onRecordAfterDeleteSuccess OUT_OF_SCOPE
+jsvm.App.onRecordAfterDeleteError OUT_OF_SCOPE
+jsvm.App.onCollectionValidate OUT_OF_SCOPE
+jsvm.App.onCollectionCreate OUT_OF_SCOPE
+jsvm.App.onCollectionCreateExecute OUT_OF_SCOPE
+jsvm.App.onCollectionAfterCreateSuccess OUT_OF_SCOPE
+jsvm.App.onCollectionAfterCreateError OUT_OF_SCOPE
+jsvm.App.onCollectionUpdate OUT_OF_SCOPE
+jsvm.App.onCollectionUpdateExecute OUT_OF_SCOPE
+jsvm.App.onCollectionAfterUpdateSuccess OUT_OF_SCOPE
+jsvm.App.onCollectionAfterUpdateError OUT_OF_SCOPE
+jsvm.App.onCollectionDelete OUT_OF_SCOPE
+jsvm.App.onCollectionDeleteExecute OUT_OF_SCOPE
+jsvm.App.onCollectionAfterDeleteSuccess OUT_OF_SCOPE
+jsvm.App.onCollectionAfterDeleteError OUT_OF_SCOPE
+jsvm.App.onMailerSend OUT_OF_SCOPE
+jsvm.App.onMailerRecordAuthAlertSend OUT_OF_SCOPE
+jsvm.App.onMailerRecordPasswordResetSend OUT_OF_SCOPE
+jsvm.App.onMailerRecordVerificationSend OUT_OF_SCOPE
+jsvm.App.onMailerRecordEmailChangeSend OUT_OF_SCOPE
+jsvm.App.onMailerRecordOTPSend OUT_OF_SCOPE
+jsvm.App.onRealtimeConnectRequest OUT_OF_SCOPE
+jsvm.App.onRealtimeMessageSend OUT_OF_SCOPE
+jsvm.App.onRealtimeSubscribeRequest OUT_OF_SCOPE
+jsvm.App.onSettingsListRequest OUT_OF_SCOPE
+jsvm.App.onSettingsUpdateRequest OUT_OF_SCOPE
+jsvm.App.onSettingsReload OUT_OF_SCOPE
+jsvm.App.onFileDownloadRequest OUT_OF_SCOPE
+jsvm.App.onFileTokenRequest OUT_OF_SCOPE
+jsvm.App.onRecordAuthRequest OUT_OF_SCOPE
+jsvm.App.onRecordAuthWithPasswordRequest OUT_OF_SCOPE
+jsvm.App.onRecordAuthWithOAuth2Request OUT_OF_SCOPE
+jsvm.App.onRecordAuthRefreshRequest OUT_OF_SCOPE
+jsvm.App.onRecordRequestPasswordResetRequest OUT_OF_SCOPE
+jsvm.App.onRecordConfirmPasswordResetRequest OUT_OF_SCOPE
+jsvm.App.onRecordRequestVerificationRequest OUT_OF_SCOPE
+jsvm.App.onRecordConfirmVerificationRequest OUT_OF_SCOPE
+jsvm.App.onRecordRequestEmailChangeRequest OUT_OF_SCOPE
+jsvm.App.onRecordConfirmEmailChangeRequest OUT_OF_SCOPE
+jsvm.App.onRecordRequestOTPRequest OUT_OF_SCOPE
+jsvm.App.onRecordAuthWithOTPRequest OUT_OF_SCOPE
+jsvm.App.onRecordsListRequest OUT_OF_SCOPE
+jsvm.App.onRecordViewRequest OUT_OF_SCOPE
+jsvm.App.onRecordCreateRequest OUT_OF_SCOPE
+jsvm.App.onRecordUpdateRequest OUT_OF_SCOPE
+jsvm.App.onRecordDeleteRequest OUT_OF_SCOPE
+jsvm.App.onCollectionsListRequest OUT_OF_SCOPE
+jsvm.App.onCollectionViewRequest OUT_OF_SCOPE
+jsvm.App.onCollectionCreateRequest OUT_OF_SCOPE
+jsvm.App.onCollectionUpdateRequest OUT_OF_SCOPE
+jsvm.App.onCollectionDeleteRequest OUT_OF_SCOPE
+jsvm.App.onCollectionsImportRequest OUT_OF_SCOPE
+jsvm.App.onBatchRequest OUT_OF_SCOPE
+jsvm.Record.collection
+jsvm.Record.tableName
+jsvm.Record.postScan
+jsvm.Record.hookTags
+jsvm.Record.baseFilesPath
+jsvm.Record.original
+jsvm.Record.fresh
+jsvm.Record.clone
+jsvm.Record.expand
+jsvm.Record.setExpand
+jsvm.Record.mergeExpand
+jsvm.Record.fieldsData
+jsvm.Record.customData
+jsvm.Record.withCustomData
+jsvm.Record.ignoreEmailVisibility
+jsvm.Record.ignoreUnchangedFields
+jsvm.Record.setRaw
+jsvm.Record.setIfFieldExists
+jsvm.Record.set
+jsvm.Record.getRaw
+jsvm.Record.get
+jsvm.Record.load
+jsvm.Record.getBool
+jsvm.Record.getString
+jsvm.Record.getInt
+jsvm.Record.getInt64
+jsvm.Record.getFloat
+jsvm.Record.getDateTime
+jsvm.Record.getGeoPoint
+jsvm.Record.getStringSlice
+jsvm.Record.getUnsavedFiles
+jsvm.Record.getUploadedFiles
+jsvm.Record.unmarshalJSONField
+jsvm.Record.expandedOne
+jsvm.Record.expandedAll
+jsvm.Record.findFileFieldByFile
+jsvm.Record.dbExport
+jsvm.Record.hide
+jsvm.Record.unhide
+jsvm.Record.publicExport
+jsvm.Record.marshalJSON
+jsvm.Record.unmarshalJSON
+jsvm.Record.replaceModifiers
+jsvm.Record.email
+jsvm.Record.setEmail
+jsvm.Record.emailVisibility
+jsvm.Record.setEmailVisibility
+jsvm.Record.verified
+jsvm.Record.setVerified
+jsvm.Record.tokenKey
+jsvm.Record.setTokenKey
+jsvm.Record.refreshTokenKey
+jsvm.Record.setPassword
+jsvm.Record.setRandomPassword
+jsvm.Record.validatePassword
+jsvm.Record.isSuperuser
+jsvm.Record.newStaticAuthToken
+jsvm.Record.newAuthToken
+jsvm.Record.newVerificationToken
+jsvm.Record.newPasswordResetToken
+jsvm.Record.newEmailChangeToken
+jsvm.Record.newFileToken
+jsvm.Record.id
+jsvm.Record.lastSavedPK
+jsvm.Record.pk
+jsvm.Record.isNew
+jsvm.Record.markAsNew
+jsvm.Record.markAsNotNew
+jsvm.Collection.tableName
+jsvm.Collection.baseFilesPath
+jsvm.Collection.isBase
+jsvm.Collection.isAuth
+jsvm.Collection.isView
+jsvm.Collection.integrityChecks OUT_OF_SCOPE
+jsvm.Collection.postScan OUT_OF_SCOPE
+jsvm.Collection.unmarshalJSON OUT_OF_SCOPE
+jsvm.Collection.marshalJSON OUT_OF_SCOPE
+jsvm.Collection.string OUT_OF_SCOPE
+jsvm.Collection.dbExport OUT_OF_SCOPE
+jsvm.Collection.getIndex OUT_OF_SCOPE
+jsvm.Collection.addIndex OUT_OF_SCOPE
+jsvm.Collection.removeIndex OUT_OF_SCOPE
+jsvm.Collection.listRule
+jsvm.Collection.viewRule
+jsvm.Collection.createRule
+jsvm.Collection.updateRule
+jsvm.Collection.deleteRule
+jsvm.Collection.rawOptions OUT_OF_SCOPE
+jsvm.Collection.name
+jsvm.Collection.type
+jsvm.Collection.fields
+jsvm.Collection.indexes OUT_OF_SCOPE
+jsvm.Collection.created
+jsvm.Collection.updated
+jsvm.Collection.system
+jsvm.Collection.authRule
+jsvm.Collection.manageRule
+jsvm.Collection.authAlert OUT_OF_SCOPE
+jsvm.Collection.oauth2 OUT_OF_SCOPE
+jsvm.Collection.passwordAuth OUT_OF_SCOPE
+jsvm.Collection.mfa
+jsvm.Collection.otp OUT_OF_SCOPE
+jsvm.Collection.authToken OUT_OF_SCOPE
+jsvm.Collection.passwordResetToken OUT_OF_SCOPE
+jsvm.Collection.emailChangeToken OUT_OF_SCOPE
+jsvm.Collection.verificationToken OUT_OF_SCOPE
+jsvm.Collection.fileToken OUT_OF_SCOPE
+jsvm.Collection.verificationTemplate OUT_OF_SCOPE
+jsvm.Collection.resetPasswordTemplate OUT_OF_SCOPE
+jsvm.Collection.confirmEmailChangeTemplate OUT_OF_SCOPE
+jsvm.Collection.viewQuery OUT_OF_SCOPE
+jsvm.Collection.id
+jsvm.Collection.lastSavedPK OUT_OF_SCOPE
+jsvm.Collection.pk OUT_OF_SCOPE
+jsvm.Collection.isNew OUT_OF_SCOPE
+jsvm.Collection.markAsNew OUT_OF_SCOPE
+jsvm.Collection.markAsNotNew OUT_OF_SCOPE
+jsvm.ExternalAuth.preValidate
+jsvm.ExternalAuth.proxyRecord
+jsvm.ExternalAuth.setProxyRecord
+jsvm.ExternalAuth.collectionRef
+jsvm.ExternalAuth.setCollectionRef
+jsvm.ExternalAuth.recordRef
+jsvm.ExternalAuth.setRecordRef
+jsvm.ExternalAuth.provider
+jsvm.ExternalAuth.setProvider
+jsvm.ExternalAuth.providerId
+jsvm.ExternalAuth.setProviderId
+jsvm.ExternalAuth.created
+jsvm.ExternalAuth.updated
+jsvm.MFA.preValidate
+jsvm.MFA.proxyRecord
+jsvm.MFA.setProxyRecord
+jsvm.MFA.collectionRef
+jsvm.MFA.setCollectionRef
+jsvm.MFA.recordRef
+jsvm.MFA.setRecordRef
+jsvm.MFA.method
+jsvm.MFA.setMethod
+jsvm.MFA.created
+jsvm.MFA.updated
+jsvm.MFA.hasExpired
+jsvm.OTP.preValidate
+jsvm.OTP.proxyRecord
+jsvm.OTP.setProxyRecord
+jsvm.OTP.collectionRef
+jsvm.OTP.setCollectionRef
+jsvm.OTP.recordRef
+jsvm.OTP.setRecordRef
+jsvm.OTP.sentTo
+jsvm.OTP.setSentTo
+jsvm.OTP.created
+jsvm.OTP.updated
+jsvm.OTP.hasExpired
+jsvm.AuthOrigin.preValidate
+jsvm.AuthOrigin.proxyRecord
+jsvm.AuthOrigin.setProxyRecord
+jsvm.AuthOrigin.collectionRef
+jsvm.AuthOrigin.setCollectionRef
+jsvm.AuthOrigin.recordRef
+jsvm.AuthOrigin.setRecordRef
+jsvm.AuthOrigin.fingerprint
+jsvm.AuthOrigin.setFingerprint
+jsvm.AuthOrigin.created
+jsvm.AuthOrigin.updated
+jsvm.Record.new
+sdk.SendOptions.index
+sdk.SendOptions.fetch
+sdk.SendOptions.headers
+sdk.SendOptions.body
+sdk.SendOptions.query
+sdk.SendOptions.params
+sdk.SendOptions.requestKey
+sdk.SendOptions.$cancelKey
+sdk.SendOptions.$autoCancel
+sdk.SendOptions.extends.RequestInit
+sdk.CommonOptions.fields
+sdk.ListOptions.page
+sdk.ListOptions.perPage
+sdk.ListOptions.sort
+sdk.ListOptions.filter
+sdk.ListOptions.skipTotal
+sdk.FullListOptions.batch
+sdk.RecordOptions.expand
+sdk.RecordListOptions
+sdk.RecordFullListOptions
+sdk.RecordSubscribeOptions.fields
+sdk.RecordSubscribeOptions.filter
+sdk.RecordSubscribeOptions.expand
+sdk.LogStatsOptions.filter OUT_OF_SCOPE
+sdk.FileOptions.thumb
+sdk.FileOptions.download
+sdk.AuthOptions.autoRefreshThreshold
+sdk.BackupFileInfo.key OUT_OF_SCOPE
+sdk.BackupFileInfo.size OUT_OF_SCOPE
+sdk.BackupFileInfo.modified OUT_OF_SCOPE
+sdk.BackupService.getFullList OUT_OF_SCOPE
+sdk.BackupService.create OUT_OF_SCOPE
+sdk.BackupService.upload OUT_OF_SCOPE
+sdk.BackupService.delete OUT_OF_SCOPE
+sdk.BackupService.restore OUT_OF_SCOPE
+sdk.BackupService.getDownloadUrl OUT_OF_SCOPE
+sdk.BackupService.getDownloadURL OUT_OF_SCOPE
+sdk.BackupService.client OUT_OF_SCOPE
+sdk.BackupService.constructor OUT_OF_SCOPE
+sdk.BatchRequest.method
+sdk.BatchRequest.url
+sdk.BatchRequest.json
+sdk.BatchRequest.files
+sdk.BatchRequest.headers
+sdk.BatchRequestResult.status
+sdk.BatchRequestResult.body
+sdk.BatchService.collection
+sdk.BatchService.send
+sdk.BatchService.client
+sdk.BatchService.constructor
+sdk.SubBatchService.constructor
+sdk.SubBatchService.upsert
+sdk.SubBatchService.create
+sdk.SubBatchService.update
+sdk.SubBatchService.delete
+sdk.ListResult.page
+sdk.ListResult.perPage
+sdk.ListResult.totalItems
+sdk.ListResult.totalPages
+sdk.ListResult.items
+sdk.BaseModel.index
+sdk.BaseModel.id
+sdk.LogModel.level OUT_OF_SCOPE
+sdk.LogModel.message OUT_OF_SCOPE
+sdk.LogModel.created OUT_OF_SCOPE
+sdk.LogModel.updated OUT_OF_SCOPE
+sdk.LogModel.data OUT_OF_SCOPE
+sdk.RecordModel.collectionId
+sdk.RecordModel.collectionName
+sdk.RecordModel.expand
+sdk.CollectionField.index
+sdk.CollectionField.id
+sdk.CollectionField.name
+sdk.CollectionField.type
+sdk.CollectionField.system
+sdk.CollectionField.hidden
+sdk.CollectionField.presentable
+sdk.TokenConfig.duration OUT_OF_SCOPE
+sdk.TokenConfig.secret OUT_OF_SCOPE
+sdk.AuthAlertConfig.enabled OUT_OF_SCOPE
+sdk.AuthAlertConfig.emailTemplate OUT_OF_SCOPE
+sdk.OTPConfig.enabled OUT_OF_SCOPE
+sdk.OTPConfig.duration OUT_OF_SCOPE
+sdk.OTPConfig.length OUT_OF_SCOPE
+sdk.OTPConfig.emailTemplate OUT_OF_SCOPE
+sdk.MFAConfig.enabled OUT_OF_SCOPE
+sdk.MFAConfig.duration OUT_OF_SCOPE
+sdk.MFAConfig.rule
+sdk.PasswordAuthConfig.enabled OUT_OF_SCOPE
+sdk.PasswordAuthConfig.identityFields OUT_OF_SCOPE
+sdk.OAuth2Provider.pkce OUT_OF_SCOPE
+sdk.OAuth2Provider.clientId OUT_OF_SCOPE
+sdk.OAuth2Provider.name OUT_OF_SCOPE
+sdk.OAuth2Provider.clientSecret OUT_OF_SCOPE
+sdk.OAuth2Provider.authURL OUT_OF_SCOPE
+sdk.OAuth2Provider.tokenURL OUT_OF_SCOPE
+sdk.OAuth2Provider.userInfoURL OUT_OF_SCOPE
+sdk.OAuth2Provider.displayName OUT_OF_SCOPE
+sdk.OAuth2Provider.logo OUT_OF_SCOPE
+sdk.OAuth2Provider.extra OUT_OF_SCOPE
+sdk.ConfigurableOAuth2Provider.name OUT_OF_SCOPE
+sdk.ConfigurableOAuth2Provider.displayName OUT_OF_SCOPE
+sdk.ConfigurableOAuth2Provider.logo OUT_OF_SCOPE
+sdk.OAuth2Config.enabled OUT_OF_SCOPE
+sdk.OAuth2Config.mappedFields OUT_OF_SCOPE
+sdk.OAuth2Config.providers OUT_OF_SCOPE
+sdk.EmailTemplate.subject OUT_OF_SCOPE
+sdk.EmailTemplate.body OUT_OF_SCOPE
+sdk.collection.name
+sdk.collection.fields
+sdk.collection.indexes OUT_OF_SCOPE
+sdk.collection.system
+sdk.collection.listRule
+sdk.collection.viewRule
+sdk.collection.createRule
+sdk.collection.updateRule
+sdk.collection.deleteRule
+sdk.BaseCollectionModel.type
+sdk.ViewCollectionModel.type
+sdk.ViewCollectionModel.viewQuery OUT_OF_SCOPE
+sdk.AuthCollectionModel.type
+sdk.AuthCollectionModel.authRule
+sdk.AuthCollectionModel.manageRule
+sdk.AuthCollectionModel.authAlert OUT_OF_SCOPE
+sdk.AuthCollectionModel.oauth2 OUT_OF_SCOPE
+sdk.AuthCollectionModel.passwordAuth OUT_OF_SCOPE
+sdk.AuthCollectionModel.mfa
+sdk.AuthCollectionModel.otp OUT_OF_SCOPE
+sdk.AuthCollectionModel.authToken OUT_OF_SCOPE
+sdk.AuthCollectionModel.passwordResetToken OUT_OF_SCOPE
+sdk.AuthCollectionModel.emailChangeToken OUT_OF_SCOPE
+sdk.AuthCollectionModel.verificationToken OUT_OF_SCOPE
+sdk.AuthCollectionModel.fileToken OUT_OF_SCOPE
+sdk.AuthCollectionModel.verificationTemplate OUT_OF_SCOPE
+sdk.AuthCollectionModel.resetPasswordTemplate OUT_OF_SCOPE
+sdk.AuthCollectionModel.confirmEmailChangeTemplate OUT_OF_SCOPE
+sdk.CollectionModel
+sdk.CollectionService.baseCrudPath
+sdk.CollectionService.import OUT_OF_SCOPE
+sdk.CollectionService.truncate OUT_OF_SCOPE
+sdk.CollectionService.getScaffolds OUT_OF_SCOPE
+sdk.CollectionService.getAllOAuth2Providers OUT_OF_SCOPE
+sdk.CollectionService.dryRunViewQuery OUT_OF_SCOPE
+sdk.CollectionService.decode
+sdk.CollectionService.getFullList#1
+sdk.CollectionService.getFullList#2
+sdk.CollectionService.getList
+sdk.CollectionService.getFirstListItem
+sdk.CollectionService.getOne
+sdk.CollectionService.create OUT_OF_SCOPE
+sdk.CollectionService.update OUT_OF_SCOPE
+sdk.CollectionService.delete OUT_OF_SCOPE
+sdk.CollectionService.client
+sdk.CollectionService.constructor
+sdk.CronJob.id OUT_OF_SCOPE
+sdk.CronJob.expression OUT_OF_SCOPE
+sdk.CronService.getFullList OUT_OF_SCOPE
+sdk.CronService.run OUT_OF_SCOPE
+sdk.CronService.client OUT_OF_SCOPE
+sdk.CronService.constructor OUT_OF_SCOPE
+sdk.FileService.getUrl
+sdk.FileService.getURL
+sdk.FileService.getToken
+sdk.FileService.client
+sdk.FileService.constructor
+sdk.HealthCheckResponse.code OUT_OF_SCOPE
+sdk.HealthCheckResponse.message OUT_OF_SCOPE
+sdk.HealthCheckResponse.data OUT_OF_SCOPE
+sdk.HealthService.check OUT_OF_SCOPE
+sdk.HealthService.client OUT_OF_SCOPE
+sdk.HealthService.constructor OUT_OF_SCOPE
+sdk.HourlyStats.total OUT_OF_SCOPE
+sdk.HourlyStats.date OUT_OF_SCOPE
+sdk.LogService.getList OUT_OF_SCOPE
+sdk.LogService.getOne OUT_OF_SCOPE
+sdk.LogService.getStats OUT_OF_SCOPE
+sdk.LogService.truncate OUT_OF_SCOPE
+sdk.LogService.client OUT_OF_SCOPE
+sdk.LogService.constructor OUT_OF_SCOPE
+sdk.UnsubscribeFunc
+sdk.RealtimeService.clientId
+sdk.RealtimeService.isConnected
+sdk.RealtimeService.onDisconnect
+sdk.RealtimeService.subscribe OUT_OF_SCOPE
+sdk.RealtimeService.unsubscribe OUT_OF_SCOPE
+sdk.RealtimeService.unsubscribeByPrefix OUT_OF_SCOPE
+sdk.RealtimeService.unsubscribeByTopicAndListener OUT_OF_SCOPE
+sdk.RealtimeService.client
+sdk.RealtimeService.constructor
+sdk.RecordAuthResponse.record
+sdk.RecordAuthResponse.token
+sdk.RecordAuthResponse.meta
+sdk.AuthProviderInfo.name
+sdk.AuthProviderInfo.displayName
+sdk.AuthProviderInfo.state
+sdk.AuthProviderInfo.authURL
+sdk.AuthProviderInfo.codeVerifier
+sdk.AuthProviderInfo.codeChallenge
+sdk.AuthProviderInfo.codeChallengeMethod
+sdk.AuthMethodsList.mfa
+sdk.AuthMethodsList.otp
+sdk.AuthMethodsList.password
+sdk.AuthMethodsList.oauth2
+sdk.RecordSubscription.action
+sdk.RecordSubscription.record
+sdk.OAuth2UrlCallback
+sdk.OAuth2AuthConfig.provider
+sdk.OAuth2AuthConfig.scopes
+sdk.OAuth2AuthConfig.createData
+sdk.OAuth2AuthConfig.urlCallback
+sdk.OAuth2AuthConfig.query
+sdk.OTPResponse.otpId
+sdk.RecordService.collectionIdOrName
+sdk.RecordService.constructor
+sdk.RecordService.baseCrudPath
+sdk.RecordService.baseCollectionPath
+sdk.RecordService.isSuperusers
+sdk.RecordService.subscribe
+sdk.RecordService.unsubscribe
+sdk.RecordService.getFullList#1
+sdk.RecordService.getFullList#2
+sdk.RecordService.getList
+sdk.RecordService.getFirstListItem
+sdk.RecordService.getOne
+sdk.RecordService.create
+sdk.RecordService.update
+sdk.RecordService.delete
+sdk.RecordService.listAuthMethods
+sdk.RecordService.authWithPassword
+sdk.RecordService.authWithOAuth2Code#1
+sdk.RecordService.authWithOAuth2Code#2
+sdk.RecordService.authWithOAuth2#1
+sdk.RecordService.authWithOAuth2#2
+sdk.RecordService.authRefresh#1
+sdk.RecordService.authRefresh#2
+sdk.RecordService.requestPasswordReset#1
+sdk.RecordService.requestPasswordReset#2
+sdk.RecordService.confirmPasswordReset#1
+sdk.RecordService.confirmPasswordReset#2
+sdk.RecordService.requestVerification#1
+sdk.RecordService.requestVerification#2
+sdk.RecordService.confirmVerification#1
+sdk.RecordService.confirmVerification#2
+sdk.RecordService.requestEmailChange#1
+sdk.RecordService.requestEmailChange#2
+sdk.RecordService.confirmEmailChange#1
+sdk.RecordService.confirmEmailChange#2
+sdk.RecordService.listExternalAuths
+sdk.RecordService.unlinkExternalAuth
+sdk.RecordService.requestOTP
+sdk.RecordService.authWithOTP
+sdk.RecordService.impersonate
+sdk.RecordService.decode
+sdk.RecordService.client
+sdk.appleClientSecret.secret OUT_OF_SCOPE
+sdk.SettingsService.getAll OUT_OF_SCOPE
+sdk.SettingsService.update OUT_OF_SCOPE
+sdk.SettingsService.testS3 OUT_OF_SCOPE
+sdk.SettingsService.testEmail OUT_OF_SCOPE
+sdk.SettingsService.generateAppleClientSecret OUT_OF_SCOPE
+sdk.SettingsService.client OUT_OF_SCOPE
+sdk.SettingsService.constructor OUT_OF_SCOPE
+sdk.SQLResult.execTime OUT_OF_SCOPE
+sdk.SQLResult.affectedRows OUT_OF_SCOPE
+sdk.SQLResult.columns OUT_OF_SCOPE
+sdk.SQLResult.rows OUT_OF_SCOPE
+sdk.SQLService.run OUT_OF_SCOPE
+sdk.SQLService.client OUT_OF_SCOPE
+sdk.SQLService.constructor OUT_OF_SCOPE
+sdk.ParseOptions.decode OUT_OF_SCOPE
+sdk.SerializeOptions.encode
+sdk.SerializeOptions.maxAge
+sdk.SerializeOptions.domain
+sdk.SerializeOptions.path
+sdk.SerializeOptions.expires
+sdk.SerializeOptions.httpOnly
+sdk.SerializeOptions.secure
+sdk.SerializeOptions.priority
+sdk.SerializeOptions.sameSite
+sdk.AuthRecord
+sdk.AuthModel
+sdk.OnStoreChangeFunc
+sdk.BaseAuthStore.token
+sdk.BaseAuthStore.record
+sdk.BaseAuthStore.model
+sdk.BaseAuthStore.isValid
+sdk.BaseAuthStore.isSuperuser
+sdk.BaseAuthStore.isAdmin
+sdk.BaseAuthStore.isAuthRecord
+sdk.BaseAuthStore.save
+sdk.BaseAuthStore.clear
+sdk.BaseAuthStore.loadFromCookie
+sdk.BaseAuthStore.exportToCookie
+sdk.BaseAuthStore.onChange
+sdk.BeforeSendResult.index
+sdk.BeforeSendResult.url
+sdk.BeforeSendResult.options
+sdk.Client.baseURL
+sdk.Client.baseUrl
+sdk.Client.baseUrl.set
+sdk.Client.beforeSend
+sdk.Client.afterSend
+sdk.Client.lang
+sdk.Client.authStore
+sdk.Client.settings OUT_OF_SCOPE
+sdk.Client.collections
+sdk.Client.files
+sdk.Client.logs OUT_OF_SCOPE
+sdk.Client.realtime
+sdk.Client.health OUT_OF_SCOPE
+sdk.Client.backups OUT_OF_SCOPE
+sdk.Client.crons OUT_OF_SCOPE
+sdk.Client.sql OUT_OF_SCOPE
+sdk.Client.constructor
+sdk.Client.admins
+sdk.Client.createBatch
+sdk.Client.collection
+sdk.Client.autoCancellation
+sdk.Client.autoClearAuthStore
+sdk.Client.cancelRequest
+sdk.Client.cancelAllRequests
+sdk.Client.filter
+sdk.Client.getFileUrl
+sdk.Client.buildUrl OUT_OF_SCOPE
+sdk.Client.buildURL OUT_OF_SCOPE
+sdk.Client.send OUT_OF_SCOPE
+sdk.ClientResponseError.url
+sdk.ClientResponseError.status
+sdk.ClientResponseError.response
+sdk.ClientResponseError.isAbort
+sdk.ClientResponseError.originalError
+sdk.ClientResponseError.constructor
+sdk.ClientResponseError.data
+sdk.ClientResponseError.toJSON
+sdk.ClientResponseError.extends.Error
+sdk.AsyncSaveFunc
+sdk.AsyncClearFunc
+sdk.AsyncAuthStore.constructor
+sdk.AsyncAuthStore.save
+sdk.AsyncAuthStore.clear
+sdk.LocalAuthStore.constructor
+sdk.LocalAuthStore.token
+sdk.LocalAuthStore.record
+sdk.LocalAuthStore.model
+sdk.LocalAuthStore.save
+sdk.LocalAuthStore.clear
+sdk.normalizeUnknownQueryParams OUT_OF_SCOPE
+sdk.serializeQueryParams OUT_OF_SCOPE
+sdk.cookieParse OUT_OF_SCOPE
+sdk.cookieSerialize OUT_OF_SCOPE
+sdk.getTokenPayload
+sdk.isTokenExpired

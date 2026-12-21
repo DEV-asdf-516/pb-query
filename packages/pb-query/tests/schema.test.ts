@@ -10,7 +10,7 @@ describe("schema declarations", () => {
       "tags", "author", "editors", "cover", "attachments", "meta", "location",
     ]);
     expect(Object.values(POSTS).every((value) => typeof value === "object")).toBe(true);
-    expect(POSTS[META]).toMatchObject({ name: "posts", alias: "posts", kind: "base", recordApi: true });
+    expect(POSTS[META]).toMatchObject({ name: "posts", alias: "posts", kind: "base", recordApi: true, id: undefined, system: false });
     expect(DAILY_TOTALS[META]).toMatchObject({ name: "daily_totals", kind: "table", recordApi: false });
   });
 
@@ -44,6 +44,7 @@ describe("schema declarations", () => {
   it("aliases a table into a new object bound to the alias", () => {
     const author = alias(MEMBERS, "author");
     expect(author[META]).toMatchObject({ name: "members", alias: "author", kind: "auth" });
+    expect(alias(collection("notes", "base", {}, { id: "pbc_notes", system: true }), "n")[META]).toMatchObject({ name: "notes", alias: "n", id: "pbc_notes", system: true });
     expect(author.nickname.node).toMatchObject({ table: "members", alias: "author", name: "nickname" });
     expect(MEMBERS.nickname.node.alias).toBe("members");
   });

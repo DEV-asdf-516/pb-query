@@ -22,8 +22,11 @@ part of `configs.strict` because it needs options.
   `count*`, `save*`, `delete*`) or run pb-query adapters (`fetch`, `fetchFirst`, `fetchOne`, `fetchAll`,
   `fetchPage` on `createDbx`, `createRecords` and `createRecordSql` from `pb-query/jsvm`, `createDbx` `execute()`,
   `create`/`update`/`delete` of the JSVM Record adapter, and the terminals of `createRecords` from `pb-query/sdk`:
-  `fetch`, `fetchFirst`, `fetchOne`, `fetchAll`, `fetchPage`, `getOne`, `create`, `update`, `delete`). Building a
-  query without a terminal is not access. Apps include function parameters recognised through the `pb-eslint`
+  `fetch`, `fetchFirst`, `fetchOne`, `fetchAll`, `fetchPage`, `getOne`, `create`, `update`, `delete`). The other adapters
+  count with every method that [no-query-in-loop](no-query-in-loop.md) lists as a read, a write or a batch `send()`:
+  `createAuthRecords`, `createCollections` and `createUnsafeRecords` from `pb-query/jsvm`, and `createAuth`, `createBatch`,
+  `createFiles`, `createRealtime` and `createCollections` from `pb-query/sdk`. Building a
+  query without a terminal, queueing batch items and file URLs are not access. Apps include function parameters recognised through the `pb-eslint`
   settings or pb-query types (see the README). When omitted, database access is not restricted. Calls on a plain
   `pocketbase` JS SDK client are not counted.
 - `transactionControl`: layers that may start a transaction with `app.runInTransaction(...)`. When set,

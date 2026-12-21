@@ -1,0 +1,1410 @@
+[
+  {
+    "id": "sdk.SendOptions.index",
+    "signature": "[key: string]: any;"
+  },
+  {
+    "id": "sdk.SendOptions.fetch",
+    "signature": "fetch?: (url: RequestInfo | URL, config?: RequestInit) => Promise<Response>;"
+  },
+  {
+    "id": "sdk.SendOptions.headers",
+    "signature": "headers?: { [key: string]: string; };"
+  },
+  {
+    "id": "sdk.SendOptions.body",
+    "signature": "body?: any;"
+  },
+  {
+    "id": "sdk.SendOptions.query",
+    "signature": "query?: { [key: string]: any; };"
+  },
+  {
+    "id": "sdk.SendOptions.params",
+    "signature": "params?: { [key: string]: any; };"
+  },
+  {
+    "id": "sdk.SendOptions.requestKey",
+    "signature": "requestKey?: string | null;"
+  },
+  {
+    "id": "sdk.SendOptions.$cancelKey",
+    "signature": "$cancelKey?: string;"
+  },
+  {
+    "id": "sdk.SendOptions.$autoCancel",
+    "signature": "$autoCancel?: boolean;"
+  },
+  {
+    "id": "sdk.SendOptions.extends.RequestInit",
+    "signature": "extends RequestInit"
+  },
+  {
+    "id": "sdk.CommonOptions.fields",
+    "signature": "fields?: string;"
+  },
+  {
+    "id": "sdk.ListOptions.page",
+    "signature": "page?: number;"
+  },
+  {
+    "id": "sdk.ListOptions.perPage",
+    "signature": "perPage?: number;"
+  },
+  {
+    "id": "sdk.ListOptions.sort",
+    "signature": "sort?: string;"
+  },
+  {
+    "id": "sdk.ListOptions.filter",
+    "signature": "filter?: string;"
+  },
+  {
+    "id": "sdk.ListOptions.skipTotal",
+    "signature": "skipTotal?: boolean;"
+  },
+  {
+    "id": "sdk.FullListOptions.batch",
+    "signature": "batch?: number;"
+  },
+  {
+    "id": "sdk.RecordOptions.expand",
+    "signature": "expand?: string;"
+  },
+  {
+    "id": "sdk.RecordListOptions",
+    "signature": "interface RecordListOptions extends ListOptions, RecordOptions { }"
+  },
+  {
+    "id": "sdk.RecordFullListOptions",
+    "signature": "interface RecordFullListOptions extends FullListOptions, RecordOptions { }"
+  },
+  {
+    "id": "sdk.RecordSubscribeOptions.fields",
+    "signature": "fields?: string;"
+  },
+  {
+    "id": "sdk.RecordSubscribeOptions.filter",
+    "signature": "filter?: string;"
+  },
+  {
+    "id": "sdk.RecordSubscribeOptions.expand",
+    "signature": "expand?: string;"
+  },
+  {
+    "id": "sdk.LogStatsOptions.filter",
+    "signature": "filter?: string;"
+  },
+  {
+    "id": "sdk.FileOptions.thumb",
+    "signature": "thumb?: string;"
+  },
+  {
+    "id": "sdk.FileOptions.download",
+    "signature": "download?: boolean;"
+  },
+  {
+    "id": "sdk.AuthOptions.autoRefreshThreshold",
+    "signature": "autoRefreshThreshold?: number;"
+  },
+  {
+    "id": "sdk.BackupFileInfo.key",
+    "signature": "key: string;"
+  },
+  {
+    "id": "sdk.BackupFileInfo.size",
+    "signature": "size: number;"
+  },
+  {
+    "id": "sdk.BackupFileInfo.modified",
+    "signature": "modified: string;"
+  },
+  {
+    "id": "sdk.BackupService.getFullList",
+    "signature": "getFullList(options?: CommonOptions): Promise<Array<BackupFileInfo>>;"
+  },
+  {
+    "id": "sdk.BackupService.create",
+    "signature": "create(basename: string, options?: CommonOptions): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.BackupService.upload",
+    "signature": "upload(bodyParams: { [key: string]: any; } | FormData, options?: CommonOptions): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.BackupService.delete",
+    "signature": "delete(key: string, options?: CommonOptions): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.BackupService.restore",
+    "signature": "restore(key: string, options?: CommonOptions): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.BackupService.getDownloadUrl",
+    "signature": "getDownloadUrl(token: string, key: string): string;"
+  },
+  {
+    "id": "sdk.BackupService.getDownloadURL",
+    "signature": "getDownloadURL(token: string, key: string): string;"
+  },
+  {
+    "id": "sdk.BackupService.client",
+    "signature": "readonly client: Client;"
+  },
+  {
+    "id": "sdk.BackupService.constructor",
+    "signature": "constructor(client: Client);"
+  },
+  {
+    "id": "sdk.BatchRequest.method",
+    "signature": "method: string;"
+  },
+  {
+    "id": "sdk.BatchRequest.url",
+    "signature": "url: string;"
+  },
+  {
+    "id": "sdk.BatchRequest.json",
+    "signature": "json?: { [key: string]: any; };"
+  },
+  {
+    "id": "sdk.BatchRequest.files",
+    "signature": "files?: { [key: string]: Array<any>; };"
+  },
+  {
+    "id": "sdk.BatchRequest.headers",
+    "signature": "headers?: { [key: string]: string; };"
+  },
+  {
+    "id": "sdk.BatchRequestResult.status",
+    "signature": "status: number;"
+  },
+  {
+    "id": "sdk.BatchRequestResult.body",
+    "signature": "body: any;"
+  },
+  {
+    "id": "sdk.BatchService.collection",
+    "signature": "collection(collectionIdOrName: string): SubBatchService;"
+  },
+  {
+    "id": "sdk.BatchService.send",
+    "signature": "send(options?: SendOptions): Promise<Array<BatchRequestResult>>;"
+  },
+  {
+    "id": "sdk.BatchService.client",
+    "signature": "readonly client: Client;"
+  },
+  {
+    "id": "sdk.BatchService.constructor",
+    "signature": "constructor(client: Client);"
+  },
+  {
+    "id": "sdk.SubBatchService.constructor",
+    "signature": "constructor(requests: Array<BatchRequest>, collectionIdOrName: string);"
+  },
+  {
+    "id": "sdk.SubBatchService.upsert",
+    "signature": "upsert(bodyParams?: { [key: string]: any; } | FormData, options?: RecordOptions): void;"
+  },
+  {
+    "id": "sdk.SubBatchService.create",
+    "signature": "create(bodyParams?: { [key: string]: any; } | FormData, options?: RecordOptions): void;"
+  },
+  {
+    "id": "sdk.SubBatchService.update",
+    "signature": "update(id: string, bodyParams?: { [key: string]: any; } | FormData, options?: RecordOptions): void;"
+  },
+  {
+    "id": "sdk.SubBatchService.delete",
+    "signature": "delete(id: string, options?: SendOptions): void;"
+  },
+  {
+    "id": "sdk.ListResult.page",
+    "signature": "page: number;"
+  },
+  {
+    "id": "sdk.ListResult.perPage",
+    "signature": "perPage: number;"
+  },
+  {
+    "id": "sdk.ListResult.totalItems",
+    "signature": "totalItems: number;"
+  },
+  {
+    "id": "sdk.ListResult.totalPages",
+    "signature": "totalPages: number;"
+  },
+  {
+    "id": "sdk.ListResult.items",
+    "signature": "items: Array<T>;"
+  },
+  {
+    "id": "sdk.BaseModel.index",
+    "signature": "[key: string]: any;"
+  },
+  {
+    "id": "sdk.BaseModel.id",
+    "signature": "id: string;"
+  },
+  {
+    "id": "sdk.LogModel.level",
+    "signature": "level: string;"
+  },
+  {
+    "id": "sdk.LogModel.message",
+    "signature": "message: string;"
+  },
+  {
+    "id": "sdk.LogModel.created",
+    "signature": "created: string;"
+  },
+  {
+    "id": "sdk.LogModel.updated",
+    "signature": "updated: string;"
+  },
+  {
+    "id": "sdk.LogModel.data",
+    "signature": "data: { [key: string]: any; };"
+  },
+  {
+    "id": "sdk.RecordModel.collectionId",
+    "signature": "collectionId: string;"
+  },
+  {
+    "id": "sdk.RecordModel.collectionName",
+    "signature": "collectionName: string;"
+  },
+  {
+    "id": "sdk.RecordModel.expand",
+    "signature": "expand?: { [key: string]: any; };"
+  },
+  {
+    "id": "sdk.CollectionField.index",
+    "signature": "[key: string]: any;"
+  },
+  {
+    "id": "sdk.CollectionField.id",
+    "signature": "id: string;"
+  },
+  {
+    "id": "sdk.CollectionField.name",
+    "signature": "name: string;"
+  },
+  {
+    "id": "sdk.CollectionField.type",
+    "signature": "type: string;"
+  },
+  {
+    "id": "sdk.CollectionField.system",
+    "signature": "system: boolean;"
+  },
+  {
+    "id": "sdk.CollectionField.hidden",
+    "signature": "hidden: boolean;"
+  },
+  {
+    "id": "sdk.CollectionField.presentable",
+    "signature": "presentable: boolean;"
+  },
+  {
+    "id": "sdk.TokenConfig.duration",
+    "signature": "duration: number;"
+  },
+  {
+    "id": "sdk.TokenConfig.secret",
+    "signature": "secret?: string;"
+  },
+  {
+    "id": "sdk.AuthAlertConfig.enabled",
+    "signature": "enabled: boolean;"
+  },
+  {
+    "id": "sdk.AuthAlertConfig.emailTemplate",
+    "signature": "emailTemplate: EmailTemplate;"
+  },
+  {
+    "id": "sdk.OTPConfig.enabled",
+    "signature": "enabled: boolean;"
+  },
+  {
+    "id": "sdk.OTPConfig.duration",
+    "signature": "duration: number;"
+  },
+  {
+    "id": "sdk.OTPConfig.length",
+    "signature": "length: number;"
+  },
+  {
+    "id": "sdk.OTPConfig.emailTemplate",
+    "signature": "emailTemplate: EmailTemplate;"
+  },
+  {
+    "id": "sdk.MFAConfig.enabled",
+    "signature": "enabled: boolean;"
+  },
+  {
+    "id": "sdk.MFAConfig.duration",
+    "signature": "duration: number;"
+  },
+  {
+    "id": "sdk.MFAConfig.rule",
+    "signature": "rule: string;"
+  },
+  {
+    "id": "sdk.PasswordAuthConfig.enabled",
+    "signature": "enabled: boolean;"
+  },
+  {
+    "id": "sdk.PasswordAuthConfig.identityFields",
+    "signature": "identityFields: Array<string>;"
+  },
+  {
+    "id": "sdk.OAuth2Provider.pkce",
+    "signature": "pkce?: boolean;"
+  },
+  {
+    "id": "sdk.OAuth2Provider.clientId",
+    "signature": "clientId: string;"
+  },
+  {
+    "id": "sdk.OAuth2Provider.name",
+    "signature": "name: string;"
+  },
+  {
+    "id": "sdk.OAuth2Provider.clientSecret",
+    "signature": "clientSecret: string;"
+  },
+  {
+    "id": "sdk.OAuth2Provider.authURL",
+    "signature": "authURL: string;"
+  },
+  {
+    "id": "sdk.OAuth2Provider.tokenURL",
+    "signature": "tokenURL: string;"
+  },
+  {
+    "id": "sdk.OAuth2Provider.userInfoURL",
+    "signature": "userInfoURL: string;"
+  },
+  {
+    "id": "sdk.OAuth2Provider.displayName",
+    "signature": "displayName: string;"
+  },
+  {
+    "id": "sdk.OAuth2Provider.logo",
+    "signature": "logo: string;"
+  },
+  {
+    "id": "sdk.OAuth2Provider.extra",
+    "signature": "extra?: { [key: string]: any; };"
+  },
+  {
+    "id": "sdk.ConfigurableOAuth2Provider.name",
+    "signature": "name: string;"
+  },
+  {
+    "id": "sdk.ConfigurableOAuth2Provider.displayName",
+    "signature": "displayName: string;"
+  },
+  {
+    "id": "sdk.ConfigurableOAuth2Provider.logo",
+    "signature": "logo: string;"
+  },
+  {
+    "id": "sdk.OAuth2Config.enabled",
+    "signature": "enabled: boolean;"
+  },
+  {
+    "id": "sdk.OAuth2Config.mappedFields",
+    "signature": "mappedFields: { [key: string]: string; };"
+  },
+  {
+    "id": "sdk.OAuth2Config.providers",
+    "signature": "providers: Array<OAuth2Provider>;"
+  },
+  {
+    "id": "sdk.EmailTemplate.subject",
+    "signature": "subject: string;"
+  },
+  {
+    "id": "sdk.EmailTemplate.body",
+    "signature": "body: string;"
+  },
+  {
+    "id": "sdk.collection.name",
+    "signature": "name: string;"
+  },
+  {
+    "id": "sdk.collection.fields",
+    "signature": "fields: Array<CollectionField>;"
+  },
+  {
+    "id": "sdk.collection.indexes",
+    "signature": "indexes: Array<string>;"
+  },
+  {
+    "id": "sdk.collection.system",
+    "signature": "system: boolean;"
+  },
+  {
+    "id": "sdk.collection.listRule",
+    "signature": "listRule?: string;"
+  },
+  {
+    "id": "sdk.collection.viewRule",
+    "signature": "viewRule?: string;"
+  },
+  {
+    "id": "sdk.collection.createRule",
+    "signature": "createRule?: string;"
+  },
+  {
+    "id": "sdk.collection.updateRule",
+    "signature": "updateRule?: string;"
+  },
+  {
+    "id": "sdk.collection.deleteRule",
+    "signature": "deleteRule?: string;"
+  },
+  {
+    "id": "sdk.BaseCollectionModel.type",
+    "signature": "type: \"base\";"
+  },
+  {
+    "id": "sdk.ViewCollectionModel.type",
+    "signature": "type: \"view\";"
+  },
+  {
+    "id": "sdk.ViewCollectionModel.viewQuery",
+    "signature": "viewQuery: string;"
+  },
+  {
+    "id": "sdk.AuthCollectionModel.type",
+    "signature": "type: \"auth\";"
+  },
+  {
+    "id": "sdk.AuthCollectionModel.authRule",
+    "signature": "authRule?: string;"
+  },
+  {
+    "id": "sdk.AuthCollectionModel.manageRule",
+    "signature": "manageRule?: string;"
+  },
+  {
+    "id": "sdk.AuthCollectionModel.authAlert",
+    "signature": "authAlert: AuthAlertConfig;"
+  },
+  {
+    "id": "sdk.AuthCollectionModel.oauth2",
+    "signature": "oauth2: OAuth2Config;"
+  },
+  {
+    "id": "sdk.AuthCollectionModel.passwordAuth",
+    "signature": "passwordAuth: PasswordAuthConfig;"
+  },
+  {
+    "id": "sdk.AuthCollectionModel.mfa",
+    "signature": "mfa: MFAConfig;"
+  },
+  {
+    "id": "sdk.AuthCollectionModel.otp",
+    "signature": "otp: OTPConfig;"
+  },
+  {
+    "id": "sdk.AuthCollectionModel.authToken",
+    "signature": "authToken: TokenConfig;"
+  },
+  {
+    "id": "sdk.AuthCollectionModel.passwordResetToken",
+    "signature": "passwordResetToken: TokenConfig;"
+  },
+  {
+    "id": "sdk.AuthCollectionModel.emailChangeToken",
+    "signature": "emailChangeToken: TokenConfig;"
+  },
+  {
+    "id": "sdk.AuthCollectionModel.verificationToken",
+    "signature": "verificationToken: TokenConfig;"
+  },
+  {
+    "id": "sdk.AuthCollectionModel.fileToken",
+    "signature": "fileToken: TokenConfig;"
+  },
+  {
+    "id": "sdk.AuthCollectionModel.verificationTemplate",
+    "signature": "verificationTemplate: EmailTemplate;"
+  },
+  {
+    "id": "sdk.AuthCollectionModel.resetPasswordTemplate",
+    "signature": "resetPasswordTemplate: EmailTemplate;"
+  },
+  {
+    "id": "sdk.AuthCollectionModel.confirmEmailChangeTemplate",
+    "signature": "confirmEmailChangeTemplate: EmailTemplate;"
+  },
+  {
+    "id": "sdk.CollectionModel",
+    "signature": "type CollectionModel = BaseCollectionModel | ViewCollectionModel | AuthCollectionModel;"
+  },
+  {
+    "id": "sdk.CollectionService.baseCrudPath",
+    "signature": "get baseCrudPath(): string;"
+  },
+  {
+    "id": "sdk.CollectionService.import",
+    "signature": "import(collections: Array<CollectionModel>, deleteMissing?: boolean, options?: CommonOptions): Promise<true>;"
+  },
+  {
+    "id": "sdk.CollectionService.truncate",
+    "signature": "truncate(collectionIdOrName: string, options?: CommonOptions): Promise<true>;"
+  },
+  {
+    "id": "sdk.CollectionService.getScaffolds",
+    "signature": "getScaffolds(options?: CommonOptions): Promise<{ [key: string]: CollectionModel; }>;"
+  },
+  {
+    "id": "sdk.CollectionService.getAllOAuth2Providers",
+    "signature": "getAllOAuth2Providers(options?: CommonOptions): Promise<Array<ConfigurableOAuth2Provider>>;"
+  },
+  {
+    "id": "sdk.CollectionService.dryRunViewQuery",
+    "signature": "dryRunViewQuery(query: string, options?: CommonOptions): Promise<Array<{ [key: string]: any; }>>;"
+  },
+  {
+    "id": "sdk.CollectionService.decode",
+    "signature": "decode<T = M>(data: { [key: string]: any; }): T;"
+  },
+  {
+    "id": "sdk.CollectionService.getFullList#1",
+    "signature": "getFullList<T = M>(options?: FullListOptions): Promise<Array<T>>;"
+  },
+  {
+    "id": "sdk.CollectionService.getFullList#2",
+    "signature": "getFullList<T = M>(batch?: number, options?: ListOptions): Promise<Array<T>>;"
+  },
+  {
+    "id": "sdk.CollectionService.getList",
+    "signature": "getList<T = M>(page?: number, perPage?: number, options?: ListOptions): Promise<ListResult<T>>;"
+  },
+  {
+    "id": "sdk.CollectionService.getFirstListItem",
+    "signature": "getFirstListItem<T = M>(filter: string, options?: CommonOptions): Promise<T>;"
+  },
+  {
+    "id": "sdk.CollectionService.getOne",
+    "signature": "getOne<T = M>(id: string, options?: CommonOptions): Promise<T>;"
+  },
+  {
+    "id": "sdk.CollectionService.create",
+    "signature": "create<T = M>(bodyParams?: { [key: string]: any; } | FormData, options?: CommonOptions): Promise<T>;"
+  },
+  {
+    "id": "sdk.CollectionService.update",
+    "signature": "update<T = M>(id: string, bodyParams?: { [key: string]: any; } | FormData, options?: CommonOptions): Promise<T>;"
+  },
+  {
+    "id": "sdk.CollectionService.delete",
+    "signature": "delete(id: string, options?: CommonOptions): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.CollectionService.client",
+    "signature": "readonly client: Client;"
+  },
+  {
+    "id": "sdk.CollectionService.constructor",
+    "signature": "constructor(client: Client);"
+  },
+  {
+    "id": "sdk.CronJob.id",
+    "signature": "id: string;"
+  },
+  {
+    "id": "sdk.CronJob.expression",
+    "signature": "expression: string;"
+  },
+  {
+    "id": "sdk.CronService.getFullList",
+    "signature": "getFullList(options?: CommonOptions): Promise<Array<CronJob>>;"
+  },
+  {
+    "id": "sdk.CronService.run",
+    "signature": "run(jobId: string, options?: CommonOptions): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.CronService.client",
+    "signature": "readonly client: Client;"
+  },
+  {
+    "id": "sdk.CronService.constructor",
+    "signature": "constructor(client: Client);"
+  },
+  {
+    "id": "sdk.FileService.getUrl",
+    "signature": "getUrl(record: { [key: string]: any; }, filename: string, queryParams?: FileOptions): string;"
+  },
+  {
+    "id": "sdk.FileService.getURL",
+    "signature": "getURL(record: { [key: string]: any; }, filename: string, queryParams?: FileOptions): string;"
+  },
+  {
+    "id": "sdk.FileService.getToken",
+    "signature": "getToken(options?: CommonOptions): Promise<string>;"
+  },
+  {
+    "id": "sdk.FileService.client",
+    "signature": "readonly client: Client;"
+  },
+  {
+    "id": "sdk.FileService.constructor",
+    "signature": "constructor(client: Client);"
+  },
+  {
+    "id": "sdk.HealthCheckResponse.code",
+    "signature": "code: number;"
+  },
+  {
+    "id": "sdk.HealthCheckResponse.message",
+    "signature": "message: string;"
+  },
+  {
+    "id": "sdk.HealthCheckResponse.data",
+    "signature": "data: { [key: string]: any; };"
+  },
+  {
+    "id": "sdk.HealthService.check",
+    "signature": "check(options?: CommonOptions): Promise<HealthCheckResponse>;"
+  },
+  {
+    "id": "sdk.HealthService.client",
+    "signature": "readonly client: Client;"
+  },
+  {
+    "id": "sdk.HealthService.constructor",
+    "signature": "constructor(client: Client);"
+  },
+  {
+    "id": "sdk.HourlyStats.total",
+    "signature": "total: number;"
+  },
+  {
+    "id": "sdk.HourlyStats.date",
+    "signature": "date: string;"
+  },
+  {
+    "id": "sdk.LogService.getList",
+    "signature": "getList(page?: number, perPage?: number, options?: ListOptions): Promise<ListResult<LogModel>>;"
+  },
+  {
+    "id": "sdk.LogService.getOne",
+    "signature": "getOne(id: string, options?: CommonOptions): Promise<LogModel>;"
+  },
+  {
+    "id": "sdk.LogService.getStats",
+    "signature": "getStats(options?: LogStatsOptions): Promise<Array<HourlyStats>>;"
+  },
+  {
+    "id": "sdk.LogService.truncate",
+    "signature": "truncate(options?: CommonOptions): Promise<true>;"
+  },
+  {
+    "id": "sdk.LogService.client",
+    "signature": "readonly client: Client;"
+  },
+  {
+    "id": "sdk.LogService.constructor",
+    "signature": "constructor(client: Client);"
+  },
+  {
+    "id": "sdk.UnsubscribeFunc",
+    "signature": "type UnsubscribeFunc = () => Promise<void>;"
+  },
+  {
+    "id": "sdk.RealtimeService.clientId",
+    "signature": "clientId: string;"
+  },
+  {
+    "id": "sdk.RealtimeService.isConnected",
+    "signature": "get isConnected(): boolean;"
+  },
+  {
+    "id": "sdk.RealtimeService.onDisconnect",
+    "signature": "onDisconnect?: (activeSubscriptions: Array<string>) => void;"
+  },
+  {
+    "id": "sdk.RealtimeService.subscribe",
+    "signature": "subscribe(topic: string, callback: (data: any) => void, options?: SendOptions): Promise<UnsubscribeFunc>;"
+  },
+  {
+    "id": "sdk.RealtimeService.unsubscribe",
+    "signature": "unsubscribe(topic?: string): Promise<void>;"
+  },
+  {
+    "id": "sdk.RealtimeService.unsubscribeByPrefix",
+    "signature": "unsubscribeByPrefix(keyPrefix: string): Promise<void>;"
+  },
+  {
+    "id": "sdk.RealtimeService.unsubscribeByTopicAndListener",
+    "signature": "unsubscribeByTopicAndListener(topic: string, listener: EventListener): Promise<void>;"
+  },
+  {
+    "id": "sdk.RealtimeService.client",
+    "signature": "readonly client: Client;"
+  },
+  {
+    "id": "sdk.RealtimeService.constructor",
+    "signature": "constructor(client: Client);"
+  },
+  {
+    "id": "sdk.RecordAuthResponse.record",
+    "signature": "record: T;"
+  },
+  {
+    "id": "sdk.RecordAuthResponse.token",
+    "signature": "token: string;"
+  },
+  {
+    "id": "sdk.RecordAuthResponse.meta",
+    "signature": "meta?: { [key: string]: any; };"
+  },
+  {
+    "id": "sdk.AuthProviderInfo.name",
+    "signature": "name: string;"
+  },
+  {
+    "id": "sdk.AuthProviderInfo.displayName",
+    "signature": "displayName: string;"
+  },
+  {
+    "id": "sdk.AuthProviderInfo.state",
+    "signature": "state: string;"
+  },
+  {
+    "id": "sdk.AuthProviderInfo.authURL",
+    "signature": "authURL: string;"
+  },
+  {
+    "id": "sdk.AuthProviderInfo.codeVerifier",
+    "signature": "codeVerifier: string;"
+  },
+  {
+    "id": "sdk.AuthProviderInfo.codeChallenge",
+    "signature": "codeChallenge: string;"
+  },
+  {
+    "id": "sdk.AuthProviderInfo.codeChallengeMethod",
+    "signature": "codeChallengeMethod: string;"
+  },
+  {
+    "id": "sdk.AuthMethodsList.mfa",
+    "signature": "mfa: { enabled: boolean; duration: number; };"
+  },
+  {
+    "id": "sdk.AuthMethodsList.otp",
+    "signature": "otp: { enabled: boolean; duration: number; };"
+  },
+  {
+    "id": "sdk.AuthMethodsList.password",
+    "signature": "password: { enabled: boolean; identityFields: Array<string>; };"
+  },
+  {
+    "id": "sdk.AuthMethodsList.oauth2",
+    "signature": "oauth2: { enabled: boolean; providers: Array<AuthProviderInfo>; };"
+  },
+  {
+    "id": "sdk.RecordSubscription.action",
+    "signature": "action: string;"
+  },
+  {
+    "id": "sdk.RecordSubscription.record",
+    "signature": "record: T;"
+  },
+  {
+    "id": "sdk.OAuth2UrlCallback",
+    "signature": "type OAuth2UrlCallback = (url: string) => void | Promise<void>;"
+  },
+  {
+    "id": "sdk.OAuth2AuthConfig.provider",
+    "signature": "provider: string;"
+  },
+  {
+    "id": "sdk.OAuth2AuthConfig.scopes",
+    "signature": "scopes?: Array<string>;"
+  },
+  {
+    "id": "sdk.OAuth2AuthConfig.createData",
+    "signature": "createData?: { [key: string]: any; };"
+  },
+  {
+    "id": "sdk.OAuth2AuthConfig.urlCallback",
+    "signature": "urlCallback?: OAuth2UrlCallback;"
+  },
+  {
+    "id": "sdk.OAuth2AuthConfig.query",
+    "signature": "query?: RecordOptions;"
+  },
+  {
+    "id": "sdk.OTPResponse.otpId",
+    "signature": "otpId: string;"
+  },
+  {
+    "id": "sdk.RecordService.collectionIdOrName",
+    "signature": "readonly collectionIdOrName: string;"
+  },
+  {
+    "id": "sdk.RecordService.constructor",
+    "signature": "constructor(client: Client, collectionIdOrName: string);"
+  },
+  {
+    "id": "sdk.RecordService.baseCrudPath",
+    "signature": "get baseCrudPath(): string;"
+  },
+  {
+    "id": "sdk.RecordService.baseCollectionPath",
+    "signature": "get baseCollectionPath(): string;"
+  },
+  {
+    "id": "sdk.RecordService.isSuperusers",
+    "signature": "get isSuperusers(): boolean;"
+  },
+  {
+    "id": "sdk.RecordService.subscribe",
+    "signature": "subscribe<T = M>(topic: string, callback: (data: RecordSubscription<T>) => void, options?: RecordSubscribeOptions): Promise<UnsubscribeFunc>;"
+  },
+  {
+    "id": "sdk.RecordService.unsubscribe",
+    "signature": "unsubscribe(topic?: string): Promise<void>;"
+  },
+  {
+    "id": "sdk.RecordService.getFullList#1",
+    "signature": "getFullList<T = M>(options?: RecordFullListOptions): Promise<Array<T>>;"
+  },
+  {
+    "id": "sdk.RecordService.getFullList#2",
+    "signature": "getFullList<T = M>(batch?: number, options?: RecordListOptions): Promise<Array<T>>;"
+  },
+  {
+    "id": "sdk.RecordService.getList",
+    "signature": "getList<T = M>(page?: number, perPage?: number, options?: RecordListOptions): Promise<ListResult<T>>;"
+  },
+  {
+    "id": "sdk.RecordService.getFirstListItem",
+    "signature": "getFirstListItem<T = M>(filter: string, options?: RecordListOptions): Promise<T>;"
+  },
+  {
+    "id": "sdk.RecordService.getOne",
+    "signature": "getOne<T = M>(id: string, options?: RecordOptions): Promise<T>;"
+  },
+  {
+    "id": "sdk.RecordService.create",
+    "signature": "create<T = M>(bodyParams?: { [key: string]: any; } | FormData, options?: RecordOptions): Promise<T>;"
+  },
+  {
+    "id": "sdk.RecordService.update",
+    "signature": "update<T = M>(id: string, bodyParams?: { [key: string]: any; } | FormData, options?: RecordOptions): Promise<T>;"
+  },
+  {
+    "id": "sdk.RecordService.delete",
+    "signature": "delete(id: string, options?: CommonOptions): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.RecordService.listAuthMethods",
+    "signature": "listAuthMethods(options?: CommonOptions): Promise<AuthMethodsList>;"
+  },
+  {
+    "id": "sdk.RecordService.authWithPassword",
+    "signature": "authWithPassword<T = M>(usernameOrEmail: string, password: string, options?: RecordOptions): Promise<RecordAuthResponse<T>>;"
+  },
+  {
+    "id": "sdk.RecordService.authWithOAuth2Code#1",
+    "signature": "authWithOAuth2Code<T = M>(provider: string, code: string, codeVerifier: string, redirectURL: string, createData?: { [key: string]: any; }, options?: RecordOptions): Promise<RecordAuthResponse<T>>;"
+  },
+  {
+    "id": "sdk.RecordService.authWithOAuth2Code#2",
+    "signature": "authWithOAuth2Code<T = M>(provider: string, code: string, codeVerifier: string, redirectURL: string, createData?: { [key: string]: any; }, body?: any, query?: any): Promise<RecordAuthResponse<T>>;"
+  },
+  {
+    "id": "sdk.RecordService.authWithOAuth2#1",
+    "signature": "authWithOAuth2<T = M>(provider: string, code: string, codeVerifier: string, redirectURL: string, createData?: { [key: string]: any; }, bodyParams?: { [key: string]: any; }, queryParams?: RecordOptions): Promise<RecordAuthResponse<T>>;"
+  },
+  {
+    "id": "sdk.RecordService.authWithOAuth2#2",
+    "signature": "authWithOAuth2<T = M>(options: OAuth2AuthConfig): Promise<RecordAuthResponse<T>>;"
+  },
+  {
+    "id": "sdk.RecordService.authRefresh#1",
+    "signature": "authRefresh<T = M>(options?: RecordOptions): Promise<RecordAuthResponse<T>>;"
+  },
+  {
+    "id": "sdk.RecordService.authRefresh#2",
+    "signature": "authRefresh<T = M>(body?: any, query?: any): Promise<RecordAuthResponse<T>>;"
+  },
+  {
+    "id": "sdk.RecordService.requestPasswordReset#1",
+    "signature": "requestPasswordReset(email: string, options?: CommonOptions): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.RecordService.requestPasswordReset#2",
+    "signature": "requestPasswordReset(email: string, body?: any, query?: any): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.RecordService.confirmPasswordReset#1",
+    "signature": "confirmPasswordReset(passwordResetToken: string, password: string, passwordConfirm: string, options?: CommonOptions): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.RecordService.confirmPasswordReset#2",
+    "signature": "confirmPasswordReset(passwordResetToken: string, password: string, passwordConfirm: string, body?: any, query?: any): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.RecordService.requestVerification#1",
+    "signature": "requestVerification(email: string, options?: CommonOptions): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.RecordService.requestVerification#2",
+    "signature": "requestVerification(email: string, body?: any, query?: any): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.RecordService.confirmVerification#1",
+    "signature": "confirmVerification(verificationToken: string, options?: CommonOptions): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.RecordService.confirmVerification#2",
+    "signature": "confirmVerification(verificationToken: string, body?: any, query?: any): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.RecordService.requestEmailChange#1",
+    "signature": "requestEmailChange(newEmail: string, options?: CommonOptions): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.RecordService.requestEmailChange#2",
+    "signature": "requestEmailChange(newEmail: string, body?: any, query?: any): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.RecordService.confirmEmailChange#1",
+    "signature": "confirmEmailChange(emailChangeToken: string, password: string, options?: CommonOptions): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.RecordService.confirmEmailChange#2",
+    "signature": "confirmEmailChange(emailChangeToken: string, password: string, body?: any, query?: any): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.RecordService.listExternalAuths",
+    "signature": "listExternalAuths(recordId: string, options?: CommonOptions): Promise<Array<RecordModel>>;"
+  },
+  {
+    "id": "sdk.RecordService.unlinkExternalAuth",
+    "signature": "unlinkExternalAuth(recordId: string, provider: string, options?: CommonOptions): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.RecordService.requestOTP",
+    "signature": "requestOTP(email: string, options?: CommonOptions): Promise<OTPResponse>;"
+  },
+  {
+    "id": "sdk.RecordService.authWithOTP",
+    "signature": "authWithOTP<T = M>(otpId: string, password: string, options?: CommonOptions): Promise<RecordAuthResponse<T>>;"
+  },
+  {
+    "id": "sdk.RecordService.impersonate",
+    "signature": "impersonate(recordId: string, duration: number, options?: CommonOptions): Promise<Client>;"
+  },
+  {
+    "id": "sdk.RecordService.decode",
+    "signature": "decode<T = M>(data: { [key: string]: any; }): T;"
+  },
+  {
+    "id": "sdk.RecordService.client",
+    "signature": "readonly client: Client;"
+  },
+  {
+    "id": "sdk.appleClientSecret.secret",
+    "signature": "secret: string;"
+  },
+  {
+    "id": "sdk.SettingsService.getAll",
+    "signature": "getAll(options?: CommonOptions): Promise<{ [key: string]: any; }>;"
+  },
+  {
+    "id": "sdk.SettingsService.update",
+    "signature": "update(bodyParams?: { [key: string]: any; } | FormData, options?: CommonOptions): Promise<{ [key: string]: any; }>;"
+  },
+  {
+    "id": "sdk.SettingsService.testS3",
+    "signature": "testS3(filesystem?: string, options?: CommonOptions): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.SettingsService.testEmail",
+    "signature": "testEmail(collectionIdOrName: string, toEmail: string, emailTemplate: string, options?: CommonOptions): Promise<boolean>;"
+  },
+  {
+    "id": "sdk.SettingsService.generateAppleClientSecret",
+    "signature": "generateAppleClientSecret(clientId: string, teamId: string, keyId: string, privateKey: string, duration: number, options?: CommonOptions): Promise<appleClientSecret>;"
+  },
+  {
+    "id": "sdk.SettingsService.client",
+    "signature": "readonly client: Client;"
+  },
+  {
+    "id": "sdk.SettingsService.constructor",
+    "signature": "constructor(client: Client);"
+  },
+  {
+    "id": "sdk.SQLResult.execTime",
+    "signature": "execTime: number;"
+  },
+  {
+    "id": "sdk.SQLResult.affectedRows",
+    "signature": "affectedRows: number;"
+  },
+  {
+    "id": "sdk.SQLResult.columns",
+    "signature": "columns: Array<{ name: string; type: string; nullable: boolean; }>;"
+  },
+  {
+    "id": "sdk.SQLResult.rows",
+    "signature": "rows: Array<Array<string | null>>;"
+  },
+  {
+    "id": "sdk.SQLService.run",
+    "signature": "run(query: string, options?: CommonOptions): Promise<SQLResult>;"
+  },
+  {
+    "id": "sdk.SQLService.client",
+    "signature": "readonly client: Client;"
+  },
+  {
+    "id": "sdk.SQLService.constructor",
+    "signature": "constructor(client: Client);"
+  },
+  {
+    "id": "sdk.ParseOptions.decode",
+    "signature": "decode?: (val: string) => string;"
+  },
+  {
+    "id": "sdk.SerializeOptions.encode",
+    "signature": "encode?: (val: string | number | boolean) => string;"
+  },
+  {
+    "id": "sdk.SerializeOptions.maxAge",
+    "signature": "maxAge?: number;"
+  },
+  {
+    "id": "sdk.SerializeOptions.domain",
+    "signature": "domain?: string;"
+  },
+  {
+    "id": "sdk.SerializeOptions.path",
+    "signature": "path?: string;"
+  },
+  {
+    "id": "sdk.SerializeOptions.expires",
+    "signature": "expires?: Date;"
+  },
+  {
+    "id": "sdk.SerializeOptions.httpOnly",
+    "signature": "httpOnly?: boolean;"
+  },
+  {
+    "id": "sdk.SerializeOptions.secure",
+    "signature": "secure?: boolean;"
+  },
+  {
+    "id": "sdk.SerializeOptions.priority",
+    "signature": "priority?: string;"
+  },
+  {
+    "id": "sdk.SerializeOptions.sameSite",
+    "signature": "sameSite?: boolean | string;"
+  },
+  {
+    "id": "sdk.AuthRecord",
+    "signature": "type AuthRecord = RecordModel | null;"
+  },
+  {
+    "id": "sdk.AuthModel",
+    "signature": "type AuthModel = AuthRecord;"
+  },
+  {
+    "id": "sdk.OnStoreChangeFunc",
+    "signature": "type OnStoreChangeFunc = (token: string, record: AuthRecord) => void;"
+  },
+  {
+    "id": "sdk.BaseAuthStore.token",
+    "signature": "get token(): string;"
+  },
+  {
+    "id": "sdk.BaseAuthStore.record",
+    "signature": "get record(): AuthRecord;"
+  },
+  {
+    "id": "sdk.BaseAuthStore.model",
+    "signature": "get model(): AuthRecord;"
+  },
+  {
+    "id": "sdk.BaseAuthStore.isValid",
+    "signature": "get isValid(): boolean;"
+  },
+  {
+    "id": "sdk.BaseAuthStore.isSuperuser",
+    "signature": "get isSuperuser(): boolean;"
+  },
+  {
+    "id": "sdk.BaseAuthStore.isAdmin",
+    "signature": "get isAdmin(): boolean;"
+  },
+  {
+    "id": "sdk.BaseAuthStore.isAuthRecord",
+    "signature": "get isAuthRecord(): boolean;"
+  },
+  {
+    "id": "sdk.BaseAuthStore.save",
+    "signature": "save(token: string, record?: AuthRecord): void;"
+  },
+  {
+    "id": "sdk.BaseAuthStore.clear",
+    "signature": "clear(): void;"
+  },
+  {
+    "id": "sdk.BaseAuthStore.loadFromCookie",
+    "signature": "loadFromCookie(cookie: string, key?: string): void;"
+  },
+  {
+    "id": "sdk.BaseAuthStore.exportToCookie",
+    "signature": "exportToCookie(options?: SerializeOptions, key?: string): string;"
+  },
+  {
+    "id": "sdk.BaseAuthStore.onChange",
+    "signature": "onChange(callback: OnStoreChangeFunc, fireImmediately?: boolean): () => void;"
+  },
+  {
+    "id": "sdk.BeforeSendResult.index",
+    "signature": "[key: string]: any;"
+  },
+  {
+    "id": "sdk.BeforeSendResult.url",
+    "signature": "url?: string;"
+  },
+  {
+    "id": "sdk.BeforeSendResult.options",
+    "signature": "options?: { [key: string]: any; };"
+  },
+  {
+    "id": "sdk.Client.baseURL",
+    "signature": "baseURL: string;"
+  },
+  {
+    "id": "sdk.Client.baseUrl",
+    "signature": "get baseUrl(): string;"
+  },
+  {
+    "id": "sdk.Client.baseUrl.set",
+    "signature": "set baseUrl(v: string);"
+  },
+  {
+    "id": "sdk.Client.beforeSend",
+    "signature": "beforeSend?: (url: string, options: SendOptions) => BeforeSendResult | Promise<BeforeSendResult>;"
+  },
+  {
+    "id": "sdk.Client.afterSend",
+    "signature": "afterSend?: ((response: Response, data: any) => any) & ((response: Response, data: any, options: SendOptions) => any);"
+  },
+  {
+    "id": "sdk.Client.lang",
+    "signature": "lang: string;"
+  },
+  {
+    "id": "sdk.Client.authStore",
+    "signature": "authStore: BaseAuthStore;"
+  },
+  {
+    "id": "sdk.Client.settings",
+    "signature": "readonly settings: SettingsService;"
+  },
+  {
+    "id": "sdk.Client.collections",
+    "signature": "readonly collections: CollectionService;"
+  },
+  {
+    "id": "sdk.Client.files",
+    "signature": "readonly files: FileService;"
+  },
+  {
+    "id": "sdk.Client.logs",
+    "signature": "readonly logs: LogService;"
+  },
+  {
+    "id": "sdk.Client.realtime",
+    "signature": "readonly realtime: RealtimeService;"
+  },
+  {
+    "id": "sdk.Client.health",
+    "signature": "readonly health: HealthService;"
+  },
+  {
+    "id": "sdk.Client.backups",
+    "signature": "readonly backups: BackupService;"
+  },
+  {
+    "id": "sdk.Client.crons",
+    "signature": "readonly crons: CronService;"
+  },
+  {
+    "id": "sdk.Client.sql",
+    "signature": "readonly sql: SQLService;"
+  },
+  {
+    "id": "sdk.Client.constructor",
+    "signature": "constructor(baseURL?: string, authStore?: BaseAuthStore | null, lang?: string);"
+  },
+  {
+    "id": "sdk.Client.admins",
+    "signature": "get admins(): RecordService;"
+  },
+  {
+    "id": "sdk.Client.createBatch",
+    "signature": "createBatch(): BatchService;"
+  },
+  {
+    "id": "sdk.Client.collection",
+    "signature": "collection<M = RecordModel>(idOrName: string): RecordService<M>;"
+  },
+  {
+    "id": "sdk.Client.autoCancellation",
+    "signature": "autoCancellation(enable: boolean): Client;"
+  },
+  {
+    "id": "sdk.Client.autoClearAuthStore",
+    "signature": "autoClearAuthStore(enable: boolean): Client;"
+  },
+  {
+    "id": "sdk.Client.cancelRequest",
+    "signature": "cancelRequest(requestKey: string): Client;"
+  },
+  {
+    "id": "sdk.Client.cancelAllRequests",
+    "signature": "cancelAllRequests(): Client;"
+  },
+  {
+    "id": "sdk.Client.filter",
+    "signature": "filter(raw: string, params?: { [key: string]: any; }): string;"
+  },
+  {
+    "id": "sdk.Client.getFileUrl",
+    "signature": "getFileUrl(record: { [key: string]: any; }, filename: string, queryParams?: FileOptions): string;"
+  },
+  {
+    "id": "sdk.Client.buildUrl",
+    "signature": "buildUrl(path: string): string;"
+  },
+  {
+    "id": "sdk.Client.buildURL",
+    "signature": "buildURL(path: string): string;"
+  },
+  {
+    "id": "sdk.Client.send",
+    "signature": "send<T = any>(path: string, options: SendOptions): Promise<T>;"
+  },
+  {
+    "id": "sdk.ClientResponseError.url",
+    "signature": "url: string;"
+  },
+  {
+    "id": "sdk.ClientResponseError.status",
+    "signature": "status: number;"
+  },
+  {
+    "id": "sdk.ClientResponseError.response",
+    "signature": "response: { [key: string]: any; };"
+  },
+  {
+    "id": "sdk.ClientResponseError.isAbort",
+    "signature": "isAbort: boolean;"
+  },
+  {
+    "id": "sdk.ClientResponseError.originalError",
+    "signature": "originalError: any;"
+  },
+  {
+    "id": "sdk.ClientResponseError.constructor",
+    "signature": "constructor(errData?: any);"
+  },
+  {
+    "id": "sdk.ClientResponseError.data",
+    "signature": "get data(): { [key: string]: any; };"
+  },
+  {
+    "id": "sdk.ClientResponseError.toJSON",
+    "signature": "toJSON(): this;"
+  },
+  {
+    "id": "sdk.ClientResponseError.extends.Error",
+    "signature": "extends Error"
+  },
+  {
+    "id": "sdk.AsyncSaveFunc",
+    "signature": "type AsyncSaveFunc = (serializedPayload: string) => Promise<void>;"
+  },
+  {
+    "id": "sdk.AsyncClearFunc",
+    "signature": "type AsyncClearFunc = () => Promise<void>;"
+  },
+  {
+    "id": "sdk.AsyncAuthStore.constructor",
+    "signature": "constructor(config: { save: AsyncSaveFunc; clear?: AsyncClearFunc; initial?: string | Promise<any>; });"
+  },
+  {
+    "id": "sdk.AsyncAuthStore.save",
+    "signature": "save(token: string, record?: AuthRecord): void;"
+  },
+  {
+    "id": "sdk.AsyncAuthStore.clear",
+    "signature": "clear(): void;"
+  },
+  {
+    "id": "sdk.LocalAuthStore.constructor",
+    "signature": "constructor(storageKey?: string);"
+  },
+  {
+    "id": "sdk.LocalAuthStore.token",
+    "signature": "get token(): string;"
+  },
+  {
+    "id": "sdk.LocalAuthStore.record",
+    "signature": "get record(): AuthRecord;"
+  },
+  {
+    "id": "sdk.LocalAuthStore.model",
+    "signature": "get model(): AuthRecord;"
+  },
+  {
+    "id": "sdk.LocalAuthStore.save",
+    "signature": "save(token: string, record?: AuthRecord): void;"
+  },
+  {
+    "id": "sdk.LocalAuthStore.clear",
+    "signature": "clear(): void;"
+  },
+  {
+    "id": "sdk.normalizeUnknownQueryParams",
+    "signature": "declare function normalizeUnknownQueryParams(options?: SendOptions): void;"
+  },
+  {
+    "id": "sdk.serializeQueryParams",
+    "signature": "declare function serializeQueryParams(params: { [key: string]: any; }): string;"
+  },
+  {
+    "id": "sdk.cookieParse",
+    "signature": "declare function cookieParse(str: string, options?: ParseOptions): { [key: string]: any; };"
+  },
+  {
+    "id": "sdk.cookieSerialize",
+    "signature": "declare function cookieSerialize(name: string, val: string, options?: SerializeOptions): string;"
+  },
+  {
+    "id": "sdk.getTokenPayload",
+    "signature": "declare function getTokenPayload(token: string): { [key: string]: any; };"
+  },
+  {
+    "id": "sdk.isTokenExpired",
+    "signature": "declare function isTokenExpired(token: string, expirationThreshold?: number): boolean;"
+  }
+]

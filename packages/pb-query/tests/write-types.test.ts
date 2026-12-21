@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from "vitest";
 import { collection, f } from "../src/index.js";
-import { createDbx, createRecords as createJsvmRecords, type JsvmApp, type JsvmCreateOf, type JsvmUpdateOf, type JsvmReturning, type JsvmWritableRecord, type JsvmWriteOptions } from "../src/jsvm.js";
+import { createDbx, createRecords as createJsvmRecords, type JsvmApp, type JsvmCreateOf, type JsvmFile, type JsvmUpdateOf, type JsvmReturning, type JsvmWritableRecord, type JsvmWriteOptions, type NativeRecord } from "../src/jsvm.js";
 import { createRecords, type CreateOf, type ReadOf, type SdkClient, type UpdateOf } from "../src/sdk.js";
 import { DAILY_TOTALS, MEMBERS, POSTS } from "./schema-fixture.js";
 
@@ -19,7 +19,7 @@ const ACCOUNTS = collection("accounts", "auth", {
 
 describe("write types", () => {
   it("types auth email and tokenKey as optional on reads and never exposes the password", () => {
-    expectTypeOf<ReadOf<typeof ACCOUNTS>>().toEqualTypeOf<{ id: string; email?: string; tokenKey?: string; name: string }>();
+    expectTypeOf<ReadOf<typeof ACCOUNTS>>().toEqualTypeOf<{ collectionId: string; collectionName: string; id: string; email?: string; tokenKey?: string; name: string }>();
     const check = () => {
       const item = createRecords(pb).select(ACCOUNTS.id, ACCOUNTS.email).from(ACCOUNTS).fetchFirst();
       expectTypeOf(item).resolves.toEqualTypeOf<{ id: string; email?: string } | null>();
@@ -33,6 +33,7 @@ describe("write types", () => {
       password: string;
       id?: string;
       tokenKey?: string;
+      "tokenKey:autogenerate"?: string;
       name?: string;
     }>();
   });
@@ -44,11 +45,15 @@ describe("write types", () => {
       email?: string;
       password?: string;
       level?: number;
+      "level+"?: number;
+      "level-"?: number;
     }>();
     expectTypeOf<UpdateOf<typeof POSTS>>().toHaveProperty("title").toEqualTypeOf<string | undefined>();
+    expectTypeOf<UpdateOf<typeof POSTS>>().toHaveProperty("status").toEqualTypeOf<"draft" | "review" | "live" | "" | undefined>();
+    expectTypeOf<ReadOf<typeof POSTS>>().toHaveProperty("status").toEqualTypeOf<"draft" | "review" | "live" | "">();
     expectTypeOf<UpdateOf<typeof POSTS>>().not.toHaveProperty("id");
     expectTypeOf<UpdateOf<typeof POSTS>>().not.toHaveProperty("created");
-    expectTypeOf<ReadOf<typeof MEMBERS>>().toEqualTypeOf<{ id: string; email?: string; nickname: string; level: number }>();
+    expectTypeOf<ReadOf<typeof MEMBERS>>().toEqualTypeOf<{ collectionId: string; collectionName: string; id: string; email?: string; nickname: string; level: number }>();
     // Type-only: never executed.
     const check = async () => {
       expectTypeOf(await createRecords(pb).create(MEMBERS, { nickname: "a" })).toEqualTypeOf<ReadOf<typeof MEMBERS>>();
@@ -60,6 +65,7 @@ describe("write types", () => {
 
   it("infers the JSVM write result from the returning option", () => {
     type Post = ReadOf<typeof POSTS>;
+    type Native = NativeRecord<typeof POSTS>;
     // Type-only: never executed.
     const check = (loaded: JsvmWritableRecord, mode: JsvmReturning, options: JsvmWriteOptions, optional: { returning?: "native" }, some: "native" | "none", flag: boolean) => {
       const records = createJsvmRecords(app);
@@ -68,18 +74,18 @@ describe("write types", () => {
       expectTypeOf(records.create(POSTS, { title: "t" }, {})).toEqualTypeOf<Post>();
       expectTypeOf(records.create(POSTS, { title: "t" }, { returning: undefined })).toEqualTypeOf<Post>();
       expectTypeOf(records.create(POSTS, { title: "t" }, { returning: "plain" })).toEqualTypeOf<Post>();
-      expectTypeOf(records.create(POSTS, { title: "t" }, { returning: "native" })).toEqualTypeOf<JsvmWritableRecord>();
+      expectTypeOf(records.create(POSTS, { title: "t" }, { returning: "native" })).toEqualTypeOf<Native>();
       expectTypeOf(records.create(POSTS, { title: "t" }, { returning: "none" })).toEqualTypeOf<void>();
       expectTypeOf(records.update(POSTS, "p1", { score: 1 }, { returning: "plain" })).toEqualTypeOf<Post>();
-      expectTypeOf(records.update(POSTS, "p1", { score: 1 }, { returning: "native" })).toEqualTypeOf<JsvmWritableRecord>();
+      expectTypeOf(records.update(POSTS, "p1", { score: 1 }, { returning: "native" })).toEqualTypeOf<Native>();
       expectTypeOf(records.update(POSTS, loaded, { score: 1 }, { returning: "none" })).toEqualTypeOf<void>();
 
-      expectTypeOf(records.create(POSTS, { title: "t" }, { returning: mode })).toEqualTypeOf<Post | JsvmWritableRecord | void>();
-      expectTypeOf(records.create(POSTS, { title: "t" }, options)).toEqualTypeOf<Post | JsvmWritableRecord | void>();
-      expectTypeOf(records.update(POSTS, "p1", { score: 1 }, { returning: some })).toEqualTypeOf<JsvmWritableRecord | void>();
-      expectTypeOf(records.update(POSTS, "p1", { score: 1 }, optional)).toEqualTypeOf<Post | JsvmWritableRecord>();
+      expectTypeOf(records.create(POSTS, { title: "t" }, { returning: mode })).toEqualTypeOf<Post | Native | void>();
+      expectTypeOf(records.create(POSTS, { title: "t" }, options)).toEqualTypeOf<Post | Native | void>();
+      expectTypeOf(records.update(POSTS, "p1", { score: 1 }, { returning: some })).toEqualTypeOf<Native | void>();
+      expectTypeOf(records.update(POSTS, "p1", { score: 1 }, optional)).toEqualTypeOf<Post | Native>();
       expectTypeOf(records.update(POSTS, "p1", { score: 1 }, flag ? { returning: "none" } : undefined)).toEqualTypeOf<Post | void>();
-      expectTypeOf(records.update(POSTS, "p1", { score: 1 }, { returning: flag ? "native" : undefined })).toEqualTypeOf<Post | JsvmWritableRecord>();
+      expectTypeOf(records.update(POSTS, "p1", { score: 1 }, { returning: flag ? "native" : undefined })).toEqualTypeOf<Post | Native>();
     };
     void check;
   });
@@ -128,8 +134,8 @@ describe("write types", () => {
       void createRecords(pb).delete(POST_STATS, "x");
       // @ts-expect-error SQL-only tables have no Record API
       void createRecords(pb).delete(DAILY_TOTALS, "x");
-      // @ts-expect-error JSVM payloads exclude file fields
-      createJsvmRecords(app).update(POSTS, "p1", { cover: "a.png" });
+      // @ts-expect-error a JSVM file field takes native files and stored names, no Blob
+      createJsvmRecords(app).update(POSTS, "p1", { cover: new Blob([]) });
       // @ts-expect-error unknown SQL column
       createDbx(app).insertInto(POSTS).values({ nope: 1 });
       // @ts-expect-error SQL values use storage form: multi columns take JSON text
@@ -148,8 +154,10 @@ describe("write types", () => {
       email?: string;
       password?: string;
       level?: number;
+      "level+"?: number;
+      "level-"?: number;
     }>();
-    expectTypeOf<UpdateOf<typeof MEMBERS>>().toEqualTypeOf<{ email?: string; password?: string; nickname?: string; level?: number }>();
+    expectTypeOf<UpdateOf<typeof MEMBERS>>().toEqualTypeOf<{ email?: string; password?: string; nickname?: string; level?: number; "level+"?: number; "level-"?: number }>();
     expectTypeOf<UpdateOf<typeof MEMBERS, never, never>>().toEqualTypeOf<UpdateOf<typeof MEMBERS>>();
     expectTypeOf<CreateOf<typeof POSTS>>().toHaveProperty("cover").toEqualTypeOf<string | undefined>();
     expectTypeOf<CreateOf<typeof POSTS, never, never>>().toHaveProperty("attachments").toEqualTypeOf<string[] | undefined>();
@@ -157,20 +165,26 @@ describe("write types", () => {
     expectTypeOf<UpdateOf<typeof POSTS, never, never>>().toHaveProperty("attachments").toEqualTypeOf<string[] | undefined>();
     expectTypeOf<CreateOf<typeof POSTS, never, never>>().toEqualTypeOf<CreateOf<typeof POSTS>>();
     expectTypeOf<UpdateOf<typeof POSTS, never, never>>().toEqualTypeOf<UpdateOf<typeof POSTS>>();
-    expectTypeOf<keyof JsvmCreateOf<typeof POSTS>>().toEqualTypeOf<Exclude<keyof CreateOf<typeof POSTS>, "cover" | "attachments">>();
-    expectTypeOf<keyof JsvmUpdateOf<typeof POSTS>>().toEqualTypeOf<Exclude<keyof UpdateOf<typeof POSTS>, "cover" | "attachments">>();
+    expectTypeOf<keyof JsvmCreateOf<typeof POSTS>>().toEqualTypeOf<keyof CreateOf<typeof POSTS>>();
+    expectTypeOf<keyof JsvmUpdateOf<typeof POSTS>>().toEqualTypeOf<keyof UpdateOf<typeof POSTS>>();
+    expectTypeOf<keyof UpdateOf<typeof POSTS, "file">>().toEqualTypeOf<Exclude<keyof UpdateOf<typeof POSTS>, `${"" | "+"}${"cover" | "attachments"}` | `${"cover" | "attachments"}${"+" | "-"}`>>();
+    expectTypeOf<JsvmUpdateOf<typeof POSTS>>().toHaveProperty("cover").toEqualTypeOf<string | JsvmFile | undefined>();
+    expectTypeOf<JsvmUpdateOf<typeof POSTS>>().toHaveProperty("attachments").toEqualTypeOf<(string | JsvmFile | undefined)[] | undefined>();
+    expectTypeOf<JsvmCreateOf<typeof POSTS>>().toHaveProperty("+attachments").toEqualTypeOf<string | JsvmFile | (string | JsvmFile | undefined)[] | undefined>();
     expectTypeOf<ReadOf<typeof POSTS>>().toHaveProperty("cover").toEqualTypeOf<string>();
     expectTypeOf<ReadOf<typeof POSTS>>().toHaveProperty("attachments").toEqualTypeOf<string[]>();
     // Type-only: never executed.
-    const check = async (file: File) => {
+    const check = async (file: File, native: JsvmFile, uploaded: (JsvmFile | undefined)[]) => {
       const created = await createRecords(pb).create(POSTS, { title: "t", cover: file });
       const updated = await createRecords(pb).update(POSTS, "p1", { attachments: [file] });
       expectTypeOf(created.cover).toEqualTypeOf<string>();
       expectTypeOf(updated.attachments).toEqualTypeOf<string[]>();
-      // @ts-expect-error JSVM payloads exclude file fields
-      createJsvmRecords(app).create(POSTS, { title: "t", cover: "a.png" });
-      // @ts-expect-error JSVM payloads exclude file fields
-      createJsvmRecords(app).update(POSTS, "p1", { attachments: ["a.png"] });
+      createJsvmRecords(app).create(POSTS, { title: "t", cover: native, attachments: uploaded });
+      createJsvmRecords(app).update(POSTS, "p1", { cover: "", attachments: ["a.png", native] });
+      // @ts-expect-error a browser File is no native file
+      createJsvmRecords(app).create(POSTS, { title: "t", cover: file });
+      // @ts-expect-error a single file field takes one value
+      createJsvmRecords(app).update(POSTS, "p1", { cover: [native] });
     };
     void check;
   });

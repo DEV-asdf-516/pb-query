@@ -241,3 +241,30 @@ function matrix(prefix: string) {
 
 jsvmTester.run("appProvenance of a helper write (ESM)", asRule(probe), matrix(esm));
 scriptTester.run("appProvenance of a helper write (CommonJS)", asRule(probe), matrix(cjs));
+
+const entries = {
+  ESM: 'import { createAuthRecords, createCollections, createRecords, createUnsafeRecords } from "pb-query/jsvm"; import * as sdk from "pb-query/sdk";\n',
+  CommonJS: 'const { createAuthRecords, createCollections, createRecords, createUnsafeRecords } = require("pb-query/jsvm"); const sdk = require("pb-query/sdk");\n',
+};
+const outerEntries =
+  "const auths = createAuthRecords($app); const live = createCollections($app); const unsafe = createUnsafeRecords($app); const ids = createRecords($app).select(POSTS.id); " +
+  "const auth = sdk.createAuth(pb); const batch = sdk.createBatch(pb); const files = sdk.createFiles(pb); const realtime = sdk.createRealtime(pb); const remote = sdk.createCollections(pb);\n";
+const run = (body: string) => `${outerEntries}$app.runInTransaction((txApp) => { ${body} });`;
+
+for (const [form, load] of Object.entries(entries)) {
+  (form === "ESM" ? jsvmTester : scriptTester).run(`no-global-app-in-transaction (pb-query entries, ${form})`, asRule(rule), {
+    valid: [
+      load + run("createAuthRecords(txApp).deleteExpiredMFAs(); createCollections(txApp).rules(POSTS); createUnsafeRecords(txApp).truncate(POSTS); createRecords(txApp).select(POSTS.id).findById(POSTS, id); createRecords(txApp).save(POSTS, post);"),
+      // The entries of pb-query/sdk talk to the Record API.
+      load + run("auth.authRefresh(USERS); batch.delete(POSTS, id).send(); files.token(); realtime.unsubscribe(POSTS); remote.fetchAll(); remote.get(POSTS);"),
+    ],
+    invalid: [
+      { code: load + run("auths.deleteExpiredMFAs();"), errors: [{ ...adapter, line: 3, column: 36 }] },
+      { code: load + run("live.rules(POSTS);"), errors: [{ ...adapter, line: 3, column: 36 }] },
+      { code: load + run("unsafe.truncate(POSTS); repository.save(unsafe);"), errors: [adapter, adapter] },
+      // A select step built outside runs its finders outside.
+      { code: load + run("ids.findById(POSTS, id); ids.findByIds(POSTS, [id]);"), errors: [query("findById"), query("findByIds")] },
+      { code: load + run("createUnsafeRecords($app).saveNoValidate(POSTS, post);"), errors: [{ messageId: "globalApp" }] },
+    ],
+  });
+}

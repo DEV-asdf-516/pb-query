@@ -1,0 +1,19 @@
+{
+  "pocketbase": {
+    "version": "0.40.6",
+    "tag": "v0.40.6",
+    "commit": "9d281ccaba65f2686eb7b0b614ccda72d1116a1b",
+    "binarySha256": {
+      "darwin_arm64": "d313ba59879e96a5ab566c6763f4ae9b63dc62e9fee78782276407808905d54f"
+    }
+  },
+  "fexpr": {
+    "version": "0.6.0",
+    "tag": "v0.6.0",
+    "commit": "26131c7f563483b0d3653daac38eb78bda45a4b7"
+  },
+  "sdk": {
+    "version": "0.29.0",
+    "integrity": "sha512-GIEcwI9zTeK++TMV97nIjMbcLvzTzvbQQF32af5WikWQpELHQosI5Rb6+y1ikVL2ezl0X+Itd9ds1USpYvGYug=="
+  }
+}

@@ -1,5 +1,5 @@
 import { AST_NODE_TYPES, ASTUtils, type TSESLint, type TSESTree } from "@typescript-eslint/utils";
-import { constInit, identifyApiCall, unwrap, type RuleContext } from "../api/index.js";
+import { constInit, identifyApiCall, isGlobalReference, unwrap, type ApiCall, type RuleContext } from "../api/index.js";
 import { createRule } from "./create-rule.js";
 
 const WRAPPERS = new Set<string>([
@@ -248,6 +248,37 @@ function fullListWithoutFilter(call: TSESTree.CallExpression): boolean {
   });
 }
 
+/** The global undefined, not a local variable of that name, or a void expression. */
+const isUndefined = (context: RuleContext, node: TSESTree.Node) => {
+  const value = unwrap(node);
+  if (value.type === AST_NODE_TYPES.UnaryExpression) return value.operator === "void";
+  return value.type === AST_NODE_TYPES.Identifier && isGlobalReference(context, value, "undefined");
+};
+
+/** findByFilter options are known to carry no limit: there are none, or a spread-free object literal whose limit is absent, 0 or less, or undefined. */
+function optionsWithoutLimit(context: RuleContext, options: TSESTree.Node | undefined): boolean {
+  if (options === undefined || isUndefined(context, options)) return true;
+  const expression = unwrap(options);
+  return (
+    expression.type === AST_NODE_TYPES.ObjectExpression &&
+    expression.properties.every((p) => {
+      if (p.type !== AST_NODE_TYPES.Property || p.computed) return false;
+      const isLimit = (p.key.type === AST_NODE_TYPES.Identifier && p.key.name === "limit") || (p.key.type === AST_NODE_TYPES.Literal && p.key.value === "limit");
+      return !isLimit || isZeroOrNegative(p.value) || isUndefined(context, p.value);
+    })
+  );
+}
+
+/** Does this terminal of a pb-query adapter other than dbx and recordSql read every record or collection there is or that matches? */
+function readsEverything(context: RuleContext, call: Extract<ApiCall, { kind: "pbQuery" }>): boolean {
+  const { adapter, method, node } = call;
+  if (adapter === "authRecords") return /^findAll\w+ByCollection$/.test(method);
+  if (adapter === "jsvmRecords" && method === "findAll") return true;
+  if (adapter === "jsvmRecords" && method === "findByFilter") return optionsWithoutLimit(context, node.arguments[2]);
+  if (adapter !== "jsvmRecords" && adapter !== "sdkRecords" && adapter !== "sdkCollections") return false;
+  return method === "fetchAll" || (method === "fetchPage" && isZeroOrNegative(node.arguments[1]));
+}
+
 export default createRule({
   name: "no-unbounded-query",
   meta: {
@@ -284,10 +315,9 @@ export default createRule({
         }
         if (call.kind === "pbQuery") {
           const receiver = (unwrap(node.callee) as TSESTree.MemberExpression).object;
-          const recordReads = call.adapter === "jsvmRecords" || call.adapter === "sdkRecords";
           if (call.method === "limit" && (call.adapter === "dbx" || call.adapter === "recordSql") && isNegativeLiteral(node.arguments[0])) {
             context.report({ node, messageId: "invalidLimit", data: { value: context.sourceCode.getText(node.arguments[0]) } });
-          } else if (recordReads && (call.method === "fetchAll" || (call.method === "fetchPage" && isZeroOrNegative(node.arguments[1])))) {
+          } else if (readsEverything(context, call)) {
             context.report({ node, messageId: "recordsWithoutLimit", data: { method: call.method } });
           } else if (call.adapter === "recordSql" && call.method === "fetch" && finalBound(context, receiver) === "unbounded") {
             context.report({ node, messageId: "recordsWithoutLimit", data: { method: call.method } });

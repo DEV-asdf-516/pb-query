@@ -73,7 +73,7 @@ export type FieldSorts<S extends readonly Sort[]> = {
 export interface SubqueryOperand<V, F extends string = string> {
   readonly node: { readonly kind: "sqlSelect" | "sqlCompound" };
   readonly row?: Readonly<Record<string, V | null>>;
-  readonly outer?: F;
+  readonly outer?: { readonly tables: F };
 }
 
 type InputOf<D extends DefInfo> = D["kind"] extends "date" | "autodate" ? string | Date : D["value"];

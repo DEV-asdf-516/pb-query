@@ -1,6 +1,6 @@
-# Consumer compatibility traceability (feature_002)
+# Consumer compatibility traceability
 
-Every item found when applying pb-query and pb-eslint 0.1.0 to the two consumer projects, with its resolution, the
+Except for the [REQ-01 to REQ-08 rows](#data-api-goal-req-01-to-req-08), this is the record of feature_002. Every item found when applying pb-query and pb-eslint 0.1.0 to the two consumer projects, with its resolution, the
 tests or measurements that prove it, and its status. All tests use independent virtual schemas; integration specs
 run against a real PocketBase 0.40.6. Status values: **done**, **not adopted** (with the reason), **open** (with the
 remaining limit).
@@ -61,6 +61,27 @@ Paths: `pbq/` is `packages/pb-query/`, `pbe/` is `packages/pb-eslint/`, `it/` is
 | --- | --- | --- | --- |
 | G1 reproducible export | `pb-query normalize` / `normalizeSchema`: sorted by name, collection-level `created`/`updated` dropped, everything else kept; README documents the export procedure; the integration export helper uses it | `pbq/tests/codegen.test.ts` (two exports with different timestamps and order give byte-identical files and modules, `check` passes and writes nothing, invalid input exits 1 without writing), `it/codegen-export.spec.ts`, `tests/package/check.mjs` | done |
 | G2 generated file in consumer checks | README: ignore the generated path only in Prettier, regular and fast-check ESLint configs and comment checks; no output-format option | `pbq/README.md` (The generated file in your checks) | done (no format option: path ignores are enough and keep rules active elsewhere) |
+
+## Data API goal (REQ-01 to REQ-08)
+
+The call sites of dazbeat (REQ-01 to REQ-05) and bwr_portal (REQ-06 to REQ-08) that the data API work has to solve. "Package" says what
+the tests of this repository prove with virtual schemas and PocketBase 0.40.6. "Consumer" is the port in an isolated copy of the real
+project with its own schema, tsconfig and installed TypeScript. The ports were run on 2026-12-20 with the reviewed packages, outside this repository, so
+nothing here reproduces them. In both copies the hook build, type check and all unit and integration tests pass, in dazbeat also the site build and
+lint; in bwr_portal lint reports only the measuring scripts added for the comparison. The ported code adds no cast and no disable comment. The original projects were not changed.
+
+| Item | Resolution | Package evidence | Package | Consumer |
+| --- | --- | --- | --- | --- |
+| REQ-01 live collection rules | `createCollections(app).rules(COLLECTION)` | `pbq/tests/live-collections.test.ts`, `pbq/tests/live-collections-types.test.ts`, `it/collection-metadata.spec.ts`, `tests/package/consumer/live-collections.ts` | done | done |
+| REQ-02 collection ID | Codegen keeps the ID; `collectionIdOf(COLLECTION)` | `pbq/tests/collection-id.test.ts`, `pbq/tests/collection-id-types.test.ts`, `it/collection-metadata.spec.ts`, `tests/package/consumer/collection-id.ts` | done | done |
+| REQ-03 delete a loaded Record | `records.delete(COLLECTION, record)`, no `findRecordById` | `pbq/tests/native-record.test.ts`, `it/native-record.spec.ts`, `tests/package/consumer/native-record.ts` | done | done |
+| REQ-04 SDK OAuth2 and refresh | `createAuth(pb).authWithOAuth2(USERS, ...)`, `.authRefresh(USERS)` | `pbq/tests/sdk-auth.test.ts`, `pbq/tests/sdk-auth-types.test.ts`, `it/sdk-auth.spec.ts` (local provider), `checkSdkAuth` in `tests/package/check.mjs` (SDK 0.29.0 and 0.28.1) | done; Google sign-in and refresh ran once by hand in Chrome on 2026-12-21, equal to the SDK alone | done in its unit tests with mocked SDK methods; the port itself did not run against a real external provider |
+| REQ-05 `e.app = txApp` in a hook | `no-global-app-in-transaction` accepts it for the rest of the block | `pbe/tests/no-global-app-in-transaction.test.ts` | done | done; the disable comment is gone |
+| REQ-06 scalar without outer references | Outer references infer `never` with `exactOptionalPropertyTypes` off too | `pbq/tests/scalar-inference-types.test.ts`, `it/scalar-neighbor.spec.ts`, `tests/package/consumer/scalar.ts` | done | done |
+| REQ-07 read, judge and save one Record | `NativeRecord<C>`, `records.update(COLLECTION, record, data)`; `dbxExp` keeps the dbx's expression type | `pbq/tests/native-record.test.ts`, `pbq/tests/native-record-types.test.ts`, `it/native-record.spec.ts`, `tests/package/consumer/native-record.ts` | done | done |
+| REQ-08 clear an optional field | Optional selects take `""`; hook data skips `undefined` | `pbq/tests/optional-values.test.ts`, `pbq/tests/optional-values-types.test.ts`, `it/optional-values.spec.ts`, `tests/package/consumer/optional-values.ts` | done | done |
+
+Reproduce the package column with `npm test`.
 
 ## Performance (PERF1-PERF6)
 

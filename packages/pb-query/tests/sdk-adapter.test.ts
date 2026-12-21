@@ -68,6 +68,26 @@ describe("createRecords (SDK)", () => {
     expect(calls.map((call) => call[4])).toEqual([{ skipTotal: true }, { skipTotal: false }, {}]);
   });
 
+  it("passes the caller's options on next to the compiled ones", async () => {
+    const { pb, calls } = stubClient([{ id: "a" }]);
+    const options: object = { requestKey: null, headers: { a: "1" } };
+    const posts = createRecords(pb).select(POSTS.id).from(POSTS).where(POSTS.title.eq("x"));
+    await posts.fetchPage(1, 5, options);
+    await posts.fetchAll(options);
+    await posts.fetchFirst(options);
+    await posts.fetchOne(options);
+    await createRecords(pb).select(POSTS.id).from(POSTS).getOne("p1", options);
+    const compiled = { filter: "filtered(title = {:p0})", fields: "id" };
+    expect(calls.filter(([method]) => method !== "filter")).toEqual([
+      ["getList", "posts", 1, 5, { ...options, ...compiled }],
+      ["getFullList", "posts", { ...options, ...compiled }],
+      ["getList", "posts", 1, 1, { ...options, ...compiled, skipTotal: true }],
+      ["getList", "posts", 1, 2, { ...options, ...compiled, skipTotal: true }],
+      ["getOne", "posts", "p1", { ...options, fields: "id" }],
+    ]);
+    expect(options).toEqual({ requestKey: null, headers: { a: "1" } });
+  });
+
   it("merges request-only extra fields into create and update bodies and rejects collection fields and id", async () => {
     const { pb, calls } = stubClient([]);
     await createRecords(pb).create(POSTS, { title: "t" }, { extra: { reason: "import" } });

@@ -9,6 +9,7 @@
     "gc": "node --import ./src/register-ts.mjs src/gc.ts",
     "candidate": "node --import ./src/register-ts.mjs src/candidate.ts",
     "fts-budget": "node --import ./src/register-ts.mjs src/fts-budget.ts",
+    "sdk-cost": "node --import ./src/register-ts.mjs src/sdk-cost.ts",
     "report": "node --import ./src/register-ts.mjs src/report.ts"
   },
   "devDependencies": {

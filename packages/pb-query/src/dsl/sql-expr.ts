@@ -144,7 +144,7 @@ type SingleColumn<Q> = Q extends { readonly row?: infer R }
       ? unknown
       : never
   : never;
-type OuterOf<Q> = Q extends { readonly outer?: infer F extends string } ? F : never;
+type OuterOf<Q> = Q extends { readonly outer?: { readonly tables: infer F extends string } } ? F : never;
 
 export interface SqlExpr<E extends ExprInfo = ExprInfo> {
   readonly node: ExprNode;
@@ -607,7 +607,7 @@ export const fn = Object.freeze({
 export interface Subquery<R = unknown, F extends string = string> {
   readonly node: SqlQueryNode;
   readonly row?: R;
-  readonly outer?: F;
+  readonly outer?: { readonly tables: F };
 }
 
 export function scalar<R, F extends string = never>(query: Subquery<R, F>): SqlExpr<ExprInfo<R[keyof R], true, F, never>> {
@@ -865,7 +865,7 @@ declare const ROW: unique symbol;
 type RowShape<V extends readonly unknown[]> = { readonly [K in keyof V]: NonNullable<V[K]> | null };
 type RowTablesOf<R> = R extends RowValue<readonly unknown[], infer T> ? T : never;
 /** A subquery whose column count, when its type knows it, equals the row's. */
-type RowColumns<Q, V extends readonly unknown[]> = Q extends { readonly columns?: infer C extends readonly unknown[] }
+type RowColumns<Q, V extends readonly unknown[]> = Q extends { readonly columns?: { readonly types: infer C extends readonly unknown[] } }
   ? C["length"] extends V["length"]
     ? unknown
     : never

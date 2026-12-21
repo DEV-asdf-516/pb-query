@@ -24,7 +24,9 @@ Reported:
 - pb-query record adapters (`recordsWithoutLimit`): `fetchAll()` and `fetchPage(page, 0)` or a negative literal page size
   of `createRecords` from `pb-query/jsvm` (also `ctx.records`) and `pb-query/sdk`, and `createRecordSql(app, dbx)...fetch()`
   without a bounding `limit()` (an `offset()` alone included). The JSVM adapter passes limit `0` to
-  `findRecordsByFilter` for these, which reads every matching record.
+  `findRecordsByFilter` for these, which reads every matching record. Also `findAll()` of the JSVM adapter, with or without
+  conditions, its `findByFilter()` whose options are known to have no `limit`, the `findAll...ByCollection()` methods of
+  `createAuthRecords`, and `fetchAll()` and `fetchPage(page, 0)` of `createCollections` from `pb-query/sdk`.
 
 Not reported: single-aggregate selects and primary-key or unique-key conditions are not exempt, because their bound is
 not proven by the analysis (grouping, joins and compounds change it); add `limit()` or use `fetchFirst()`/`fetchOne()`.

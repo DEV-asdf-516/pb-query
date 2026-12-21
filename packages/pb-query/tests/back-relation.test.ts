@@ -49,8 +49,8 @@ describe("via(relation) back-relation expand", () => {
       expectTypeOf(full).toEqualTypeOf<{
         id: string;
         expand?: {
-          books_via_author?: { id: string; title: string; author: string }[];
-          profiles_via_author?: { id: string; bio: string; author: string };
+          books_via_author?: { collectionId: string; collectionName: string; id: string; title: string; author: string }[];
+          profiles_via_author?: { collectionId: string; collectionName: string; id: string; bio: string; author: string };
         };
       }>();
       // @ts-expect-error a back-relation expands on the relation's target collection only

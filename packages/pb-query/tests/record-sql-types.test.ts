@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from "vitest";
-import { createRecordSql, dbxExp, type JsvmApp, type JsvmDbx, type JsvmRecordSqlApp, type JsvmWritableRecord } from "../src/jsvm.js";
+import { createRecordSql, dbxExp, type JsvmApp, type JsvmDbx, type JsvmRecordSqlApp, type NativeRecord } from "../src/jsvm.js";
 import { exists, neg, select } from "../src/sql.js";
 import { DAILY_TOTALS, MEMBERS, POSTS } from "./schema-fixture.js";
 
@@ -15,11 +15,11 @@ describe("createRecordSql and dbxExp types", () => {
         .where(POSTS.score.gt(1).and(exists(select(MEMBERS.id).from(MEMBERS).where(MEMBERS.id.eq(POSTS.author)))))
         .orderBy(POSTS.score.desc())
         .fetch();
-      expectTypeOf(records).toEqualTypeOf<JsvmWritableRecord[]>();
+      expectTypeOf(records).toEqualTypeOf<NativeRecord<typeof POSTS>[]>();
       dbxExp(dbx, POSTS, POSTS.title.eq("x"), "a");
       dbxExp(dbx, POSTS, POSTS.title.eq("x"), "_b2");
       // $dbx may be omitted; options then come second.
-      expectTypeOf(createRecordSql(app).from(POSTS).fetch()).toEqualTypeOf<JsvmWritableRecord[]>();
+      expectTypeOf(createRecordSql(app).from(POSTS).fetch()).toEqualTypeOf<NativeRecord<typeof POSTS>[]>();
       createRecordSql(app, { helpers: {} });
       createRecordSql(app, dbx, { helpers: {} });
     };

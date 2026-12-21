@@ -47,6 +47,22 @@ describe("prepareDbxExp() types", () => {
     void check;
   });
 
+  it("returns what the exp() of the given dbx returns", () => {
+    interface Expression {
+      build(db: object, params: object): string;
+    }
+    // Type-only: never executed.
+    const check = (typed: { exp(sql: string, params?: Record<string, unknown>): Expression }) => {
+      const plan = prepareDbxExp(ENTRIES, ENTRIES.score.gt(param.int("min")), "c");
+      expectTypeOf(plan.bind(typed, { min: 1 })).toEqualTypeOf<Expression>();
+      expectTypeOf(plan.bind(dbx, { min: 1 })).toEqualTypeOf<unknown>();
+      // @ts-expect-error an unknown expression is no Expression
+      const wrong: Expression = plan.bind(dbx, { min: 1 });
+      void wrong;
+    };
+    void check;
+  });
+
   it("checks the scope and prefix as dbxExp() does", () => {
     // Type-only: never executed.
     const check = () => {

@@ -134,7 +134,7 @@ type ColumnValues<T, C extends readonly unknown[]> = { -readonly [I in keyof C]:
 /** setRow() value: a row() of the columns' types or a subquery with those column types. */
 type RowSource<T, C extends readonly unknown[], S extends string> =
   | RowValue<ColumnValues<T, C>, S>
-  | { readonly node: SqlQueryNode; readonly columns?: ColumnValues<T, C>; readonly outer?: S };
+  | { readonly node: SqlQueryNode; readonly columns?: { readonly types: ColumnValues<T, C> }; readonly outer?: { readonly tables: S } };
 
 /** S: the tables SET and WHERE may reference, the target and the FROM sources. */
 export interface SqlUpdate<T, S extends string = AliasOf<T>> extends SqlWrite, Returns<T> {

@@ -1,5 +1,5 @@
 import { describe, expectTypeOf, it } from "vitest";
-import { createContext, createDbx, createRecordSql, createRecords, type Dbx, type JsvmApp, type JsvmDb, type JsvmDbApp, type JsvmDbx, type JsvmDbxHelpers, type JsvmRecordSqlApp, type JsvmRecordsApp, type RecordConstructor, type SyncRecords } from "../src/jsvm.js";
+import { createContext, createDbx, createRecordSql, createRecords, type Dbx, type JsvmApp, type JsvmDb, type JsvmDbApp, type JsvmDbx, type JsvmDbxHelpers, type JsvmRecordSqlApp, type JsvmRecordsApp, type JsvmWritableRecord, type RecordConstructor, type SyncRecords } from "../src/jsvm.js";
 import { count } from "../src/sql.js";
 import { POSTS } from "./record-fixture.js";
 
@@ -44,6 +44,21 @@ describe("JSVM adapter app types", () => {
       createContext(recordsOnly);
       // @ts-expect-error the second argument is the options, not $dbx
       createContext(e.app, dbx);
+    };
+    void check;
+  });
+
+  it("accepts an app whose Records lack isNew() and ignoreUnchangedFields()", () => {
+    type MinimalRecord = Omit<JsvmWritableRecord, "isNew" | "ignoreUnchangedFields">;
+    interface MinimalApp extends Omit<JsvmRecordsApp, "findRecordById" | "save" | "delete"> {
+      findRecordById(collection: string, id: string): MinimalRecord;
+      save(record: MinimalRecord): void;
+      delete(record: MinimalRecord): void;
+    }
+    // Type-only: never executed.
+    const check = (app: MinimalApp, record: MinimalRecord) => {
+      createRecords(app).update(POSTS, record, { title: "t" });
+      createRecords(app).delete(POSTS, record);
     };
     void check;
   });

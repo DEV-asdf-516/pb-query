@@ -137,6 +137,11 @@ async function exportsContext(src: string): Promise<boolean> {
   return /^export \{[^}]*\bcreateContext\b[^}]*\} from "\.\/adapters\/jsvm\/context\.js";/m.test(await readFile(join(src, "jsvm.ts"), "utf8"));
 }
 
+/** A source with the whole JSVM data API exports createUnsafeRecords, the last of its factories, from its JSVM entry point. */
+async function exportsDataApi(src: string): Promise<boolean> {
+  return /^export \{[^}]*\bcreateUnsafeRecords\b[^}]*\} from "\.\/adapters\/jsvm\/unsafe\.js";/m.test(await readFile(join(src, "jsvm.ts"), "utf8"));
+}
+
 /** API-01: a source whose createRecordSql has the (app, options?) overload reads $dbx itself when no dbx is passed. */
 async function recordSqlOptionalDbx(src: string): Promise<boolean> {
   const path = join(src, "adapters", "jsvm", "record-sql.ts");
@@ -171,12 +176,15 @@ export async function buildVariants(specs: { name: string; source: string }[]): 
     // The post-0.1.0 APIs arrived together; createRecordSql is the last of them, so its file marks a source that has them all.
     // A source that also has the native SQLite syntax builders bundles pb-query-sqlite.ts, which extends the next entry, and
     // one that also has prepareDbxExp bundles pb-query-prepared.ts, which extends the sqlite entry. One that also exports
-    // createContext bundles pb-query-feature.ts (the feature_006 comparisons), which extends the prepared entry.
+    // createContext bundles pb-query-feature.ts (the feature_006 comparisons), which extends the prepared entry, and one that also
+    // exports createUnsafeRecords bundles pb-query-data-api.ts, which extends that.
     const next = await exists(join(resolved.src, "adapters", "jsvm", "record-sql.ts"));
     const sqlite = next && (await exportsCollate(resolved.src));
     const prepared = sqlite && (await exportsPrepare(resolved.src));
+    const feature = prepared && (await exportsContext(resolved.src));
+    const dataApi = feature && (await exportsDataApi(resolved.src));
     const entry =
-      prepared && (await exportsContext(resolved.src)) ? "pb-query-feature.ts" : prepared ? "pb-query-prepared.ts" : sqlite ? "pb-query-sqlite.ts" : next ? "pb-query-next.ts" : "pb-query.ts";
+      dataApi ? "pb-query-data-api.ts" : feature ? "pb-query-feature.ts" : prepared ? "pb-query-prepared.ts" : sqlite ? "pb-query-sqlite.ts" : next ? "pb-query-next.ts" : "pb-query.ts";
     const sourceSha256 = await hashFiles(resolved.src, ["."]);
     const define = { CREATE_DBX_TAKES_DBX: String(await createDbxTakesDbx(resolved.src)), RECORD_SQL_OPTIONAL_DBX: String(await recordSqlOptionalDbx(resolved.src)) };
     const bytes = await bundle(entry, outfile, [pbQueryFrom(resolved.src)], define);
@@ -243,8 +251,32 @@ export interface CheckCell {
   statements: string[];
   plans: string[][];
   counters?: Record<string, number>;
+  /** The calls behind the counters by object and method, for the specs only: perf.ts stores the counters. */
+  calls?: Record<string, number>;
   result?: Signature;
 }
+
+export type Calls = Record<string, number>;
+
+export function addCalls(...parts: Calls[]): Calls {
+  const sum: Calls = {};
+  for (const [call, times] of parts.flatMap((part) => Object.entries(part))) sum[call] = (sum[call] ?? 0) + times;
+  return Object.fromEntries(Object.entries(sum).filter(([, times]) => times !== 0));
+}
+
+/** The calls pb-query may make beyond the hand-written code, one entry per case of REQ-044 (DES-057). There is no other. */
+export const ALLOWED = {
+  /** (1) collection() of each Record a call checks: one it is given, or the one findByToken() finds. */
+  checked: (records: number): Calls => ({ "record.collection": records }),
+  /** (2) update and delete of a Record refuse one that is not saved yet. */
+  isNew: { "record.isNew": 1 } as Calls,
+  /** (3) Once per query and expand step: whether the relation is a list. */
+  listStep: { "record.collection": 1, "collection.fields": 1, "fields.getByName": 1, "field.isMultiple": 1 } as Calls,
+  /** (4) Once per query and collection of a whole read: its live field list. Only kinds that can hold several values have isMultiple(). */
+  wholeRead: (fields: number, multiple: number): Calls => ({ "collection.fields": 1, "field.getHidden": fields, "field.getName": fields, "field.type": fields, "field.isMultiple": multiple }),
+  /** (5) Once per query and selected field of a dynamicCollection(): how the live collection declares it. */
+  dynamicFields: (fields: number): Calls => ({ "record.collection": fields, "collection.fields": fields, "fields.getByName": fields, "field.type": fields, "field.getHidden": fields }),
+};
 
 let markerSeq = 0;
 
@@ -254,7 +286,7 @@ export async function checkPass(server: Server, scale: ScaleName, variants: stri
   for (const fixture of fixtures) {
     for (const variant of variants) {
       const marker = `m${++markerSeq}`;
-      const response = await post<{ status: "ok" | "unsupported"; result?: Signature; counters?: Record<string, number> }>(server, "check", {
+      const response = await post<{ status: "ok" | "unsupported"; result?: Signature; counters?: Record<string, number>; calls?: Record<string, number> }>(server, "check", {
         variant,
         fixture,
         scale: SCALES[scale],
@@ -268,7 +300,7 @@ export async function checkPass(server: Server, scale: ScaleName, variants: stri
       const statements = await loggedStatements(server, marker);
       const plans: string[][] = [];
       for (const sql of statements) plans.push(await explain(server, sql));
-      cells.push({ scale, fixture, variant, status: "ok", statements, plans, ...(response.counters ? { counters: response.counters } : {}), result: response.result });
+      cells.push({ scale, fixture, variant, status: "ok", statements, plans, ...(response.counters ? { counters: response.counters } : {}), ...(response.calls ? { calls: response.calls } : {}), result: response.result });
     }
   }
   return cells;

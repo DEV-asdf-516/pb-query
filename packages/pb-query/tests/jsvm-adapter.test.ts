@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { NoRowsError, PbQueryError, TooManyRowsError } from "../src/index.js";
+import { path } from "../src/filter.js";
 import { createRecords, type JsvmField, type JsvmRecord, type JsvmRecordsApp, type JsvmWritableRecord, type JsvmWriteOptions, type RecordConstructor } from "../src/jsvm.js";
-import { MEMBERS, POSTS } from "./record-fixture.js";
+import { COMMENTS, MEMBERS, POSTS, TEAMS } from "./record-fixture.js";
 
 type Values = Record<string, unknown>;
 
@@ -161,6 +162,41 @@ describe("createRecords (JSVM)", () => {
     expect(reads).toEqual({ posts: 2 * visible.posts, members: 2 * visible.members });
   });
 
+  it("asks the live collection once per query and expand step whether a relation is a list", () => {
+    const asked: string[] = [];
+    /** Lists collection(), fields, getByName() and isMultiple() of every lookup. */
+    const watched = (collection: string, fields: JsvmField[], values: Values, expanded: Record<string, JsvmRecord | JsvmRecord[]>): JsvmRecord => {
+      const record = nativeRecord(collection, fields, values, expanded);
+      const native = record.collection();
+      const getByName = (name: string) => {
+        asked.push(`${collection}.getByName(${name})`);
+        const found = native.fields.getByName(name);
+        return found && { ...found, isMultiple: () => (asked.push(`${collection}.isMultiple(${name})`), found.isMultiple?.() === true) };
+      };
+      const live = { id: native.id, name: native.name, get fields() { return asked.push(`${collection}.fields`), { length: 0, getByName }; } };
+      return { ...record, collection: () => (asked.push(`${collection}.collection()`), live) };
+    };
+    const lookup = (collection: string, name: string) => [`${collection}.collection()`, `${collection}.fields`, `${collection}.getByName(${name})`, `${collection}.isMultiple(${name})`];
+    const team = nativeRecord("teams", [field("id", "text"), field("title", "text")], { id: "t1", title: "red" });
+    const member = (id: string) => watched("members", [...memberFields, field("team", "relation")], { id, nickname: id }, { team });
+    // The live author is a list, although the module declares a single relation.
+    const livePost = postFields.map((f) => (f.getName() === "author" ? field("author", "relation", { multi: true }) : f));
+    const row = (id: string) =>
+      watched("comments", [field("id", "text"), field("post", "relation")], { id }, { post: watched("posts", livePost, { id: `p${id}`, title: id }, { author: [member("ann"), member("bob")] }) });
+    const query = createRecords(stubApp([row("a"), row("b"), row("c")]).app)
+      .select(COMMENTS.id)
+      .from(COMMENTS)
+      .expand(COMMENTS.post, { select: [POSTS.title] })
+      .expand(path(COMMENTS.post, path(POSTS.author, MEMBERS.team)), { select: [TEAMS.title] });
+    const once = [...lookup("comments", "post"), ...lookup("posts", "author"), ...lookup("members", "team")];
+    const items = query.fetchAll();
+    const authors = [{ expand: { team: { title: "red" } } }, { expand: { team: { title: "red" } } }];
+    expect(items).toEqual(["a", "b", "c"].map((id) => ({ id, expand: { post: { title: id, expand: { author: authors } } } })));
+    expect(asked).toEqual(once);
+    query.fetchAll();
+    expect(asked).toEqual([...once, ...once]);
+  });
+
   it("applies the hidden flags of each record's own schema when one collection id comes in two versions", () => {
     const hiddenTitle = postFields.map((f) => (f.getName() === "title" ? field("title", "text", { hidden: true }) : f));
     const row = (id: string, fields: JsvmField[]) => nativeRecord("posts", fields, { id, title: `title ${id}`, tags: [], editors: [], meta: "" });
@@ -242,6 +278,18 @@ describe("createRecords (JSVM)", () => {
       expect(() => createRecords(app).create(POSTS, { title: "x" })).toThrow(PbQueryError);
     });
 
+    it("has every operation as a member that works without its adapter and stays the same function", () => {
+      const { app, calls, NativeRecord } = writableStub({});
+      const records = createRecords(app, { helpers: { Record: NativeRecord } });
+      const { create, build, save } = records;
+      create(POSTS, { title: "a" }, { returning: "none" });
+      expect((build(POSTS, { title: "b" }) as unknown as JsvmWritableRecord).getString("title")).toBe("b");
+      expect(calls.map(([name]) => name)).toEqual(["findCachedCollectionByNameOrId", "new Record", "set", "save", "findCachedCollectionByNameOrId", "new Record", "set"]);
+      expect(records.build).toBe(build);
+      expect(records.save).toBe(save);
+      expect(Object.isFrozen(records)).toBe(true);
+    });
+
     it("falls back to the JSVM global Record when none is injected", () => {
       const { app, calls, NativeRecord } = writableStub({});
       (globalThis as Record<string, unknown>).Record = NativeRecord;
@@ -280,6 +328,16 @@ describe("createRecords (JSVM)", () => {
       calls.length = 0;
       const member: JsvmWritableRecord = { ...ann, set: (name, value) => calls.push(["set", name, value]) };
       expect(() => createRecords(app).update(POSTS, member, { title: "x" })).toThrow(PbQueryError);
+      expect(calls).toEqual([]);
+    });
+
+    it("deletes an already loaded Record of the collection without findRecordById and refuses another collection", () => {
+      const { app, calls } = writableStub({});
+      const loaded: JsvmWritableRecord = { ...nativeRecord("posts", postFields, { id: "p9" }), set: unused };
+      expect(createRecords(app).delete(POSTS, loaded)).toBeUndefined();
+      expect(calls).toEqual([["delete", "p9"]]);
+      calls.length = 0;
+      expect(() => createRecords(app).delete(POSTS, { ...ann, set: unused })).toThrow(PbQueryError);
       expect(calls).toEqual([]);
     });
 

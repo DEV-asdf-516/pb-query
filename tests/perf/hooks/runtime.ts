@@ -26,6 +26,7 @@ const COUNTED_GLOBALS = ["DynamicModel", "arrayOf", "nullString", "nullInt", "nu
 /** Native methods whose results are query builders; their calls are counted as JSVM-to-Go boundary calls. */
 const BUILDER_METHODS: ReadonlySet<string> = new Set([
   "db",
+  "recordQuery",
   "select",
   "newQuery",
   "from",
@@ -33,6 +34,7 @@ const BUILDER_METHODS: ReadonlySet<string> = new Set([
   "leftJoin",
   "where",
   "andWhere",
+  "andOrderBy",
   "groupBy",
   "having",
   "orderBy",
@@ -65,12 +67,25 @@ function load(loader: Loader, request: Request) {
 }
 
 type Native = Record<string, unknown>;
-type Counts = Record<string, number>;
-const count = (counts: Counts, key: string) => (counts[key] = (counts[key] ?? 0) + 1);
+/** totals: the counters of a check cell, which results store. calls: every one of those calls by the object and the method, as record.getString. */
+interface Counts {
+  readonly totals: Record<string, number>;
+  readonly calls: Record<string, number>;
+}
+function count(counts: Counts, total: string, call: string): void {
+  counts.totals[total] = (counts.totals[total] ?? 0) + 1;
+  counts.calls[call] = (counts.calls[call] ?? 0) + 1;
+}
 
 /** Counting proxies and the native values they stand for; every native call gets the native value. */
 const natives = new WeakMap<object, object>();
-const unwrap = (value: unknown): unknown => (typeof value === "object" && value !== null ? (natives.get(value) ?? value) : value);
+function unwrap(value: unknown): unknown {
+  if (typeof value !== "object" || value === null) return value;
+  const native = natives.get(value);
+  if (native !== undefined) return native;
+  // A JavaScript array that code under test filled with Records.
+  return Array.isArray(value) && value.some((item) => typeof item === "object" && item !== null && natives.has(item)) ? value.map(unwrap) : value;
+}
 
 function proxied(target: Native, get: (name: string, member: unknown) => unknown): object {
   const proxy = new Proxy({}, { get: (_, name) => get(name as string, target[name as string]) });
@@ -90,7 +105,7 @@ function countedCollection(native: Native, counts: Counts, fields: (native: Nati
   if (found !== undefined) return found.proxy;
   const proxy = proxied(native, (key, value) => {
     if (key !== "fields") return value;
-    count(counts, "fieldReads");
+    count(counts, "fieldReads", "collection.fields");
     return fields(value as Native);
   });
   known.push({ native, proxy });
@@ -100,11 +115,11 @@ function countedCollection(native: Native, counts: Counts, fields: (native: Nati
 /** recordSets: Record.set calls. recordReads: every other Record method call. fieldReads: the fields list and its fields' methods. */
 function countedRecord(target: Native, counts: Counts): object {
   const field = (native: Native): object =>
-    proxied(native, (_, member) =>
+    proxied(native, (name, member) =>
       typeof member !== "function"
         ? member
         : (...args: unknown[]) => {
-            count(counts, "fieldReads");
+            count(counts, "fieldReads", `field.${name}`);
             return callOn(native, member, args);
           },
     );
@@ -113,7 +128,7 @@ function countedRecord(target: Native, counts: Counts): object {
       if (/^\d+$/.test(name)) return member === undefined ? undefined : field(member as Native);
       if (typeof member !== "function") return member;
       return (...args: unknown[]) => {
-        count(counts, "fieldReads");
+        count(counts, "fieldReads", `fields.${name}`);
         const found = callOn(native, member, args);
         return found === null || found === undefined ? found : field(found as Native);
       };
@@ -121,9 +136,10 @@ function countedRecord(target: Native, counts: Counts): object {
   return proxied(target, (name, member) => {
     if (typeof member !== "function") return member;
     return (...args: unknown[]) => {
-      count(counts, name === "set" ? "recordSets" : "recordReads");
+      count(counts, name === "set" ? "recordSets" : "recordReads", `record.${name}`);
       const result = callOn(target, member, args);
-      return name === "collection" ? countedCollection(result as Native, counts, fields) : result;
+      if (name === "collection") return countedCollection(result as Native, counts, fields);
+      return name === "expandedOne" || name === "expandedAll" ? countedFound(result, counts) : result;
     };
   });
 }
@@ -133,6 +149,15 @@ function countedRecords(list: ArrayLike<Native>, counts: Counts): object[] {
   for (let i = 0; i < list.length; i++) out.push(countedRecord(list[i] as Native, counts));
   natives.set(out, list);
   return out;
+}
+
+const isRecord = (value: unknown): value is Native => typeof value === "object" && value !== null && typeof (value as Native).collection === "function";
+
+/** The Record or the list of Records a finder or an expand gives, counted; every other result as it is. */
+function countedFound(found: unknown, counts: Counts): unknown {
+  if (isRecord(found)) return countedRecord(found, counts);
+  const list = found as ArrayLike<unknown> | null | undefined;
+  return typeof list === "object" && list !== null && list.length > 0 && isRecord(list[0]) ? countedRecords(list as ArrayLike<Native>, counts) : found;
 }
 
 /** Plain-JSON form of a result that keeps the difference between JS primitives and native (Go) values. */
@@ -158,10 +183,10 @@ function signature(result: unknown, key?: string): unknown {
 }
 
 /**
- * Wraps a native object so each method call is counted. Builder results, the transaction app and the Records of the find methods are
- * wrapped again, other results pass through.
+ * Wraps a native object so each method call is counted under its name. Builder results, the query a finder hands to its callbacks, the
+ * transaction app and the Records of the find methods are wrapped again, other results pass through.
  */
-function counted(target: Native, counts: Counts): unknown {
+function counted(target: Native, counts: Counts, object: "app" | "txApp" | "dbx" | "query"): unknown {
   return new Proxy(
     {},
     {
@@ -169,13 +194,15 @@ function counted(target: Native, counts: Counts): unknown {
         const member = target[name as string];
         if (typeof member !== "function") return member;
         return (...args: unknown[]) => {
-          count(counts, "boundaryCalls");
-          if (name === "runInTransaction") return callOn(target, member, [(txApp: Native) => (args[0] as (app: unknown) => void)(counted(txApp, counts))]);
+          count(counts, "boundaryCalls", `${object}.${String(name)}`);
+          if (name === "runInTransaction") return callOn(target, member, [(txApp: Native) => (args[0] as (app: unknown) => void)(counted(txApp, counts, "txApp"))]);
+          if (String(name).startsWith("find")) {
+            const filters = args.map((arg) => (typeof arg === "function" ? (query: Native) => void (arg as (query: unknown) => void)(counted(query, counts, "query")) : arg));
+            return countedFound(callOn(target, member, filters), counts);
+          }
           const result = callOn(target, member, args);
-          if (name === "findRecordById") return countedRecord(result as Native, counts);
-          if (name === "findRecordsByFilter") return countedRecords(result as ArrayLike<Native>, counts);
           return BUILDER_METHODS.has(name as string) && result !== null && typeof result === "object"
-            ? counted(result as Native, counts)
+            ? counted(result as Native, counts, "query")
             : result;
         };
       },
@@ -185,25 +212,29 @@ function counted(target: Native, counts: Counts): unknown {
 
 /** Counts into the given object from zero, so calls on what an earlier phase prepared with the same object are counted too. */
 function withCounters<T>(ctx: Ctx, counters: Counts, run: (ctx: Ctx) => T): T {
-  for (const key of ["boundaryCalls", "recordSets", "recordReads", "fieldReads"]) counters[key] = 0;
+  for (const key of ["boundaryCalls", "recordSets", "recordReads", "fieldReads"]) counters.totals[key] = 0;
+  for (const call of Object.keys(counters.calls)) delete counters.calls[call];
   const originals: Record<string, unknown> = {};
   for (const name of COUNTED_GLOBALS) {
     const original = g[name] as (...args: unknown[]) => unknown;
     originals[name] = original;
-    counters[name] = 0;
+    counters.totals[name] = 0;
     g[name] = function (this: unknown, ...args: unknown[]) {
-      counters[name] = (counters[name] ?? 0) + 1;
+      count(counters, name, `global.${name}`);
       const native = args.map(unwrap);
       if (name === "Record") return countedRecord(new (original as unknown as new (...a: unknown[]) => Native)(...native), counters);
       return name === "DynamicModel" ? new (original as unknown as new (...a: unknown[]) => unknown)(...native) : original(...native);
     };
   }
   try {
-    const app = counted(ctx.app as Native, counters);
-    const dbx = counted(ctx.dbx as Native, counters);
+    const app = counted(ctx.app as Native, counters, "app");
+    const dbx = counted(ctx.dbx as Native, counters, "dbx");
+    // Code that is given no dbx reads the global one.
+    originals.$dbx = g.$dbx;
+    g.$dbx = dbx;
     return run({ ...ctx, app, dbx });
   } finally {
-    for (const name of COUNTED_GLOBALS) g[name] = originals[name];
+    for (const name of Object.keys(originals)) g[name] = originals[name];
   }
 }
 
@@ -216,7 +247,7 @@ function check(ctx: Ctx, loader: Loader, request: Request) {
   const fixture = loaded.fixture;
   if (fixture === undefined) return { status: "unsupported", vm: loaded.vm };
   const i = request.i ?? 0;
-  const counters: Counts = {};
+  const counters: Counts = { totals: {}, calls: {} };
   const state = withCounters(ctx, counters, (counting) => fixture.prepare?.(counting, i, i + 1));
   marker(ctx, `pbperf-begin-${request.marker}`);
   let measured: unknown;
@@ -227,7 +258,7 @@ function check(ctx: Ctx, loader: Loader, request: Request) {
   }
   const result = fixture.verify === undefined ? signature(measured) : { result: signature(measured), written: fixture.verify(ctx, i) };
   fixture.reset?.(ctx, i, i + 1);
-  return { status: "ok", result, counters, vm: loaded.vm };
+  return { status: "ok", result, counters: counters.totals, calls: counters.calls, vm: loaded.vm };
 }
 
 function time(ctx: Ctx, loader: Loader, request: Request) {

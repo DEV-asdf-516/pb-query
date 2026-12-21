@@ -9,6 +9,7 @@ import type { SqlParams } from "../../dsl/sql.js";
 import { assertIdentifier } from "../../schema/identifiers.js";
 import { META, type AnyRecordCollection, type AnyTable } from "../../schema/tables.js";
 import type { JsvmDbx } from "./dbx.js";
+import type { NativeRecord } from "./native.js";
 import { recordConstructor, toArray, type RecordConstructor, type JsvmWritableRecord } from "./records.js";
 
 /** The native app.recordQuery(collection) builder (a dbx select over the collection that scans into Records). */
@@ -31,16 +32,16 @@ export interface RecordSqlOptions {
 /**
  * Full native Records of C selected by an SQL condition (subqueries allowed): hooks serialize them natively and
  * createRecords().update() saves them without a re-read. There is no projection, because a Record loaded from a column
- * subset saves zero values over the unselected columns.
+ * subset reads as zero values in the unselected columns.
  */
 export interface RecordSqlQuery<C extends AnyRecordCollection> {
   where<X extends AliasOf<C> = never>(condition: SqlCondition<X>): RecordSqlQuery<C>;
   orderBy<const S extends readonly Sort<AliasOf<C>>[]>(...sorts: S & FieldSorts<S>): RecordSqlQuery<C>;
   limit(count: number): RecordSqlQuery<C>;
   offset(count: number): RecordSqlQuery<C>;
-  fetch(): JsvmWritableRecord[];
-  fetchFirst(): JsvmWritableRecord | null;
-  fetchOne(): JsvmWritableRecord;
+  fetch(): NativeRecord<C>[];
+  fetchFirst(): NativeRecord<C> | null;
+  fetchOne(): NativeRecord<C>;
 }
 
 export interface RecordSql {
@@ -94,8 +95,8 @@ export function createRecordSql(app: JsvmRecordSqlApp, second?: JsvmDbx | Record
   /** One statement: the whole condition in one andWhere, then sorting and paging. */
   const run = (state: State, limit: number | undefined): JsvmWritableRecord[] => {
     const dbx = dbxOf(injected);
-    const NativeRecord = recordConstructor(options?.helpers?.Record);
-    const records = arrayOfHelper(options?.helpers)(new NativeRecord(undefined));
+    const RecordClass = recordConstructor(options?.helpers?.Record);
+    const records = arrayOfHelper(options?.helpers)(new RecordClass(undefined));
     const { sql, params } = compileCondition(state.where, undefined, { alias: state.alias, name: state.name });
     let query = app.recordQuery(state.name).andWhere(dbx.exp(sql, params));
     if (state.orderBy.length > 0) query = query.orderBy(...state.orderBy);
@@ -161,27 +162,30 @@ function checkScope(scope: AnyTable | readonly AnyTable[], prefix: string): void
   }
 }
 
+/** What exp() of the given dbx returns, so native query builders take the expression without a cast. */
+type ExpressionOf<D extends JsvmDbx> = ReturnType<D["exp"]>;
+
 /**
  * Compiles an SQL condition on C (subqueries allowed) into dbx.exp(sql, params) for native queries over C, which must
  * expose C under its stored name or alias. Parameters are named <prefix>_pN: expressions combined in one native query
  * need distinct prefixes, because PocketBase binds a reused parameter name to its last value.
  */
-export function dbxExp<C extends AnyRecordCollection, const P extends string, X extends AliasOf<C> = never>(
-  dbx: JsvmDbx,
+export function dbxExp<C extends AnyRecordCollection, const P extends string, X extends AliasOf<C> = never, D extends JsvmDbx = JsvmDbx>(
+  dbx: D,
   collection: C,
   condition: SqlCondition<X>,
   prefix: P & ValidPrefix<P>,
-): unknown;
+): ExpressionOf<D>;
 /**
  * The same over a joined scope: the condition may reference every listed table (Record collections or table()
  * declarations, aliases included), which the native query must expose under its stored name or alias.
  */
-export function dbxExp<const S extends readonly [AnyTable, ...AnyTable[]], const P extends string, X extends AliasOf<S[number]> = never>(
-  dbx: JsvmDbx,
+export function dbxExp<const S extends readonly [AnyTable, ...AnyTable[]], const P extends string, X extends AliasOf<S[number]> = never, D extends JsvmDbx = JsvmDbx>(
+  dbx: D,
   scope: S,
   condition: SqlCondition<X>,
   prefix: P & ValidPrefix<P>,
-): unknown;
+): ExpressionOf<D>;
 export function dbxExp(dbx: JsvmDbx, scope: AnyTable | readonly AnyTable[], condition: SqlCondition, prefix: string): unknown {
   checkScope(scope, prefix);
   const { sql, params } = compileCondition(condition.node, prefix);
@@ -202,7 +206,7 @@ export interface PreparedDbxExp<B> {
   readonly sql: string;
   /** The slot names, in order of first use. */
   readonly slots: readonly string[];
-  bind(dbx: JsvmDbx, bindings: B): unknown;
+  bind<D extends JsvmDbx>(dbx: D, bindings: B): ExpressionOf<D>;
 }
 
 const SLOT_RULES: Record<SlotSpec["slot"], string> = {
@@ -258,7 +262,7 @@ export function prepareDbxExp(scope: AnyTable | readonly AnyTable[], condition: 
   checkScope(scope, prefix);
   const { sql, fixed, slotParams, slots } = prepareCondition(condition.node, prefix);
   const names = Object.freeze(slots.map((slot) => slot.name));
-  const bind = (dbx: JsvmDbx, bindings: Record<string, unknown>): unknown => {
+  const bind = <D extends JsvmDbx>(dbx: D, bindings: Record<string, unknown>): ExpressionOf<D> => {
     if (typeof bindings !== "object" || bindings === null || Array.isArray(bindings)) {
       throw new PbQueryError("prepareDbxExp() bind() needs an object of slot values");
     }
@@ -276,7 +280,7 @@ export function prepareDbxExp(scope: AnyTable | readonly AnyTable[], condition: 
     const params: SqlParams = {};
     for (const [name, value] of fixed) params[name] = value;
     for (const [name, slot] of slotParams) params[name] = values[slot] as Scalar;
-    return dbx.exp(sql, params);
+    return dbx.exp(sql, params) as ExpressionOf<D>;
   };
   return Object.freeze({ sql, slots: names, bind });
 }

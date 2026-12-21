@@ -194,3 +194,39 @@ describe("no-unbounded-query line-level exception", () => {
     expect(messages.map((message) => [message.messageId, message.line])).toEqual([["recordsWithoutLimit", 5]]);
   });
 });
+
+const jsvmEntries = 'import { createAuthRecords, createCollections, createRecords, createUnsafeRecords } from "pb-query/jsvm"; const records = createRecords($app);\n';
+const sdkEntries = 'import { createAuth, createBatch, createCollections, createFiles, createRealtime, createRecords } from "pb-query/sdk";\n';
+const everyRecord = (method: string) => ({ messageId: "recordsWithoutLimit", data: { method }, line: 2, column: 1 });
+
+jsvmTester.run("no-unbounded-query (pb-query entries)", asRule(rule), {
+  valid: [
+    `${jsvmEntries}records.findByFilter(POSTS, condition, { limit: 20 }); records.findByFilter(POSTS, condition, { "limit": count, offset: 20 });`,
+    // Options in a variable or with a spread are not judged.
+    `${jsvmEntries}records.findByFilter(POSTS, condition, options); records.findByFilter(POSTS, condition, { ...options });`,
+    `${jsvmEntries}const undefined = { limit: 5 }; records.findByFilter(POSTS, condition, undefined);`,
+    `${jsvmEntries}records.findById(POSTS, id); records.findByIds(POSTS, ids); records.findFirstByFilter(POSTS, condition); records.count(POSTS); records.expand(POSTS, posts, [POSTS.author]);`,
+    `${jsvmEntries}createAuthRecords($app).findAllMFAsByRecord(USERS, user); createCollections($app).get(POSTS); createUnsafeRecords($app).truncate(POSTS);`,
+    `${sdkEntries}createCollections(pb).fetchPage(1, 20); createCollections(pb).rules(POSTS); createRecords(pb).from(POSTS).getFirstListItem();`,
+    `${sdkEntries}createAuth(pb).listExternalAuths(USERS, id); createBatch(pb).delete(POSTS, id).send(); createFiles(pb).token(); createRealtime(pb).subscribe(POSTS, "*", callback);`,
+    "repository.findAll(POSTS); repository.findByFilter(POSTS, condition);",
+  ],
+  invalid: [
+    { code: `${jsvmEntries}records.findAll(POSTS);`, errors: [everyRecord("findAll")] },
+    // As for fetchAll(), a condition is no bound.
+    { code: `${jsvmEntries}records.findAll(POSTS, POSTS.author.eq(id));`, errors: [everyRecord("findAll")] },
+    { code: `${jsvmEntries}records.findByFilter(POSTS, condition);`, errors: [everyRecord("findByFilter")] },
+    { code: `${jsvmEntries}records.findByFilter(POSTS, condition, { limit: 0 });`, errors: [everyRecord("findByFilter")] },
+    { code: `${jsvmEntries}records.findByFilter(POSTS, condition, undefined);`, errors: [everyRecord("findByFilter")] },
+    { code: `${jsvmEntries}records.findByFilter(POSTS, condition, void 0);`, errors: [everyRecord("findByFilter")] },
+    { code: `${jsvmEntries}records.findByFilter(POSTS, condition, { limit: undefined });`, errors: [everyRecord("findByFilter")] },
+    { code: `${jsvmEntries}records.findByFilter(POSTS, condition, { limit: -1, offset: 5 });`, errors: [everyRecord("findByFilter")] },
+    { code: `${jsvmEntries}records.findByFilter(POSTS, condition, { orderBy: [POSTS.title.asc()], offset: 5 });`, errors: [everyRecord("findByFilter")] },
+    ...["ExternalAuths", "MFAs", "OTPs", "AuthOrigins"].map((model) => ({
+      code: `${jsvmEntries}createAuthRecords($app).findAll${model}ByCollection(USERS);`,
+      errors: [everyRecord(`findAll${model}ByCollection`)],
+    })),
+    { code: `${sdkEntries}createCollections(pb).fetchAll();`, errors: [everyRecord("fetchAll")] },
+    { code: `${sdkEntries}createCollections(pb).fetchPage(1, 0);`, errors: [everyRecord("fetchPage")] },
+  ],
+});

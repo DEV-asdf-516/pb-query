@@ -1,0 +1,3642 @@
+[
+  {
+    "id": "filter.sign.eq",
+    "native": "a = b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 27,
+    "excerpt": "SignEq    SignOp = \"=\""
+  },
+  {
+    "id": "filter.sign.any-eq",
+    "native": "a ?= b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 37,
+    "excerpt": "SignAnyEq    SignOp = \"?=\""
+  },
+  {
+    "id": "filter.sign.neq",
+    "native": "a != b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 28,
+    "excerpt": "SignNeq   SignOp = \"!=\""
+  },
+  {
+    "id": "filter.sign.any-neq",
+    "native": "a ?!= b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 38,
+    "excerpt": "SignAnyNeq   SignOp = \"?!=\""
+  },
+  {
+    "id": "filter.sign.like",
+    "native": "a ~ b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 29,
+    "excerpt": "SignLike  SignOp = \"~\""
+  },
+  {
+    "id": "filter.sign.any-like",
+    "native": "a ?~ b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 39,
+    "excerpt": "SignAnyLike  SignOp = \"?~\""
+  },
+  {
+    "id": "filter.sign.not-like",
+    "native": "a !~ b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 30,
+    "excerpt": "SignNlike SignOp = \"!~\""
+  },
+  {
+    "id": "filter.sign.any-not-like",
+    "native": "a ?!~ b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 40,
+    "excerpt": "SignAnyNlike SignOp = \"?!~\""
+  },
+  {
+    "id": "filter.sign.lt",
+    "native": "a < b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 31,
+    "excerpt": "SignLt    SignOp = \"<\""
+  },
+  {
+    "id": "filter.sign.any-lt",
+    "native": "a ?< b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 41,
+    "excerpt": "SignAnyLt    SignOp = \"?<\""
+  },
+  {
+    "id": "filter.sign.lte",
+    "native": "a <= b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 32,
+    "excerpt": "SignLte   SignOp = \"<=\""
+  },
+  {
+    "id": "filter.sign.any-lte",
+    "native": "a ?<= b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 42,
+    "excerpt": "SignAnyLte   SignOp = \"?<=\""
+  },
+  {
+    "id": "filter.sign.gt",
+    "native": "a > b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 33,
+    "excerpt": "SignGt    SignOp = \">\""
+  },
+  {
+    "id": "filter.sign.any-gt",
+    "native": "a ?> b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 43,
+    "excerpt": "SignAnyGt    SignOp = \"?>\""
+  },
+  {
+    "id": "filter.sign.gte",
+    "native": "a >= b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 34,
+    "excerpt": "SignGte   SignOp = \">=\""
+  },
+  {
+    "id": "filter.sign.any-gte",
+    "native": "a ?>= b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 44,
+    "excerpt": "SignAnyGte   SignOp = \"?>=\""
+  },
+  {
+    "id": "filter.join.and",
+    "native": "a && b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 18,
+    "excerpt": "JoinAnd JoinOp = \"&&\""
+  },
+  {
+    "id": "filter.join.or",
+    "native": "a || b",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 19,
+    "excerpt": "JoinOr  JoinOp = \"||\""
+  },
+  {
+    "id": "filter.group",
+    "native": "(a || b) && c",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 61,
+    "excerpt": "TokenGroup      TokenType = \"group\" // groupped/nested tokens"
+  },
+  {
+    "id": "filter.join.precedence",
+    "native": "a || b && c, joined in source order as SQL OR and AND",
+    "repository": "pocketbase",
+    "path": "tools/search/filter.go",
+    "line": 154,
+    "excerpt": "op = \"OR\""
+  },
+  {
+    "id": "filter.comment",
+    "native": "// comment to the end of the line",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 62,
+    "excerpt": "TokenComment    TokenType = \"comment\""
+  },
+  {
+    "id": "filter.literal.text-double",
+    "native": "\"text\"",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 60,
+    "excerpt": "TokenText       TokenType = \"text\"  // ' or \" quoted string"
+  },
+  {
+    "id": "filter.literal.text-single",
+    "native": "'text'",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 212,
+    "excerpt": "func (s *Scanner) scanText(preserveQuotes bool) (Token, error) {"
+  },
+  {
+    "id": "filter.literal.text-escape",
+    "native": "\\n \\t \\r \\\\ \\' \\\" in quoted text; other backslashes stay",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 246,
+    "excerpt": "case '\\\\', '\\'', '\"':"
+  },
+  {
+    "id": "filter.literal.number",
+    "native": "-1.5",
+    "repository": "fexpr",
+    "path": "scanner.go",
+    "line": 59,
+    "excerpt": "TokenNumber     TokenType = \"number\""
+  },
+  {
+    "id": "filter.literal.null",
+    "native": "null",
+    "repository": "pocketbase",
+    "path": "tools/search/filter.go",
+    "line": 266,
+    "excerpt": "\"null\": \"NULL\","
+  },
+  {
+    "id": "filter.literal.true",
+    "native": "true",
+    "repository": "pocketbase",
+    "path": "tools/search/filter.go",
+    "line": 268,
+    "excerpt": "\"true\": \"1\","
+  },
+  {
+    "id": "filter.literal.false",
+    "native": "false",
+    "repository": "pocketbase",
+    "path": "tools/search/filter.go",
+    "line": 270,
+    "excerpt": "\"false\": \"0\","
+  },
+  {
+    "id": "filter.parameter",
+    "native": "{:name} replaced by a bound value",
+    "repository": "pocketbase",
+    "path": "tools/search/filter.go",
+    "line": 86,
+    "excerpt": "replacements = append(replacements, \"{:\"+key+\"}\", replacement)"
+  },
+  {
+    "id": "filter.parameter.null",
+    "native": "{:name} bound to null",
+    "repository": "pocketbase",
+    "path": "tools/search/filter.go",
+    "line": 68,
+    "excerpt": "replacement = \"null\""
+  },
+  {
+    "id": "filter.operand.value-left",
+    "native": "'x' = title",
+    "repository": "pocketbase",
+    "path": "tools/search/filter.go",
+    "line": 168,
+    "excerpt": "lResult, lErr := resolveToken(expr.Left, fieldResolver)"
+  },
+  {
+    "id": "filter.operand.field-field",
+    "native": "title = body",
+    "repository": "pocketbase",
+    "path": "tools/search/filter.go",
+    "line": 173,
+    "excerpt": "rResult, rErr := resolveToken(expr.Right, fieldResolver)"
+  },
+  {
+    "id": "filter.like.auto-wildcard",
+    "native": "~ wraps a value without % in %...%",
+    "repository": "pocketbase",
+    "path": "tools/search/filter.go",
+    "line": 496,
+    "excerpt": "func wrapLikeParams(params dbx.Params) dbx.Params {"
+  },
+  {
+    "id": "filter.like.explicit-wildcard",
+    "native": "~ keeps a value with its own %",
+    "repository": "pocketbase",
+    "path": "tools/search/filter.go",
+    "line": 495,
+    "excerpt": "// if the param doesn't contain an explicit wildcard (`%`) character already."
+  },
+  {
+    "id": "filter.like.field-pattern",
+    "native": "title ~ body",
+    "repository": "pocketbase",
+    "path": "tools/search/filter.go",
+    "line": 196,
+    "excerpt": "expr = dbx.NewExp(fmt.Sprintf(\"%s LIKE ('%%' || %s || '%%') ESCAPE '\\\\'\", left.Identifier, right.Identifier), left.Params)"
+  },
+  {
+    "id": "filter.empty.equal",
+    "native": "empty text and NULL are equal under =",
+    "repository": "pocketbase",
+    "path": "tools/search/filter.go",
+    "line": 394,
+    "excerpt": "// \"\" = b OR b IS NULL"
+  },
+  {
+    "id": "filter.empty.not-equal",
+    "native": "empty text and NULL are equal under !=",
+    "repository": "pocketbase",
+    "path": "tools/search/filter.go",
+    "line": 395,
+    "excerpt": "// \"\" IS NOT b AND b IS NOT NULL"
+  },
+  {
+    "id": "filter.match.all",
+    "native": "a sign without ? must hold for every joined value",
+    "repository": "pocketbase",
+    "path": "tools/search/filter.go",
+    "line": 461,
+    "excerpt": "func isAnyMatchOp(op fexpr.SignOp) bool {"
+  },
+  {
+    "id": "filter.macro.now",
+    "native": "@now",
+    "repository": "pocketbase",
+    "path": "tools/search/identifier_macros.go",
+    "line": 16,
+    "excerpt": "\"@now\": func() (any, error) {"
+  },
+  {
+    "id": "filter.macro.yesterday",
+    "native": "@yesterday",
+    "repository": "pocketbase",
+    "path": "tools/search/identifier_macros.go",
+    "line": 26,
+    "excerpt": "\"@yesterday\": func() (any, error) {"
+  },
+  {
+    "id": "filter.macro.tomorrow",
+    "native": "@tomorrow",
+    "repository": "pocketbase",
+    "path": "tools/search/identifier_macros.go",
+    "line": 36,
+    "excerpt": "\"@tomorrow\": func() (any, error) {"
+  },
+  {
+    "id": "filter.macro.second",
+    "native": "@second",
+    "repository": "pocketbase",
+    "path": "tools/search/identifier_macros.go",
+    "line": 46,
+    "excerpt": "\"@second\": func() (any, error) {"
+  },
+  {
+    "id": "filter.macro.minute",
+    "native": "@minute",
+    "repository": "pocketbase",
+    "path": "tools/search/identifier_macros.go",
+    "line": 49,
+    "excerpt": "\"@minute\": func() (any, error) {"
+  },
+  {
+    "id": "filter.macro.hour",
+    "native": "@hour",
+    "repository": "pocketbase",
+    "path": "tools/search/identifier_macros.go",
+    "line": 52,
+    "excerpt": "\"@hour\": func() (any, error) {"
+  },
+  {
+    "id": "filter.macro.day",
+    "native": "@day",
+    "repository": "pocketbase",
+    "path": "tools/search/identifier_macros.go",
+    "line": 55,
+    "excerpt": "\"@day\": func() (any, error) {"
+  },
+  {
+    "id": "filter.macro.month",
+    "native": "@month",
+    "repository": "pocketbase",
+    "path": "tools/search/identifier_macros.go",
+    "line": 58,
+    "excerpt": "\"@month\": func() (any, error) {"
+  },
+  {
+    "id": "filter.macro.weekday",
+    "native": "@weekday",
+    "repository": "pocketbase",
+    "path": "tools/search/identifier_macros.go",
+    "line": 61,
+    "excerpt": "\"@weekday\": func() (any, error) {"
+  },
+  {
+    "id": "filter.macro.year",
+    "native": "@year",
+    "repository": "pocketbase",
+    "path": "tools/search/identifier_macros.go",
+    "line": 64,
+    "excerpt": "\"@year\": func() (any, error) {"
+  },
+  {
+    "id": "filter.macro.todayStart",
+    "native": "@todayStart",
+    "repository": "pocketbase",
+    "path": "tools/search/identifier_macros.go",
+    "line": 67,
+    "excerpt": "\"@todayStart\": func() (any, error) {"
+  },
+  {
+    "id": "filter.macro.todayEnd",
+    "native": "@todayEnd",
+    "repository": "pocketbase",
+    "path": "tools/search/identifier_macros.go",
+    "line": 78,
+    "excerpt": "\"@todayEnd\": func() (any, error) {"
+  },
+  {
+    "id": "filter.macro.monthStart",
+    "native": "@monthStart",
+    "repository": "pocketbase",
+    "path": "tools/search/identifier_macros.go",
+    "line": 90,
+    "excerpt": "\"@monthStart\": func() (any, error) {"
+  },
+  {
+    "id": "filter.macro.monthEnd",
+    "native": "@monthEnd",
+    "repository": "pocketbase",
+    "path": "tools/search/identifier_macros.go",
+    "line": 101,
+    "excerpt": "\"@monthEnd\": func() (any, error) {"
+  },
+  {
+    "id": "filter.macro.yearStart",
+    "native": "@yearStart",
+    "repository": "pocketbase",
+    "path": "tools/search/identifier_macros.go",
+    "line": 113,
+    "excerpt": "\"@yearStart\": func() (any, error) {"
+  },
+  {
+    "id": "filter.macro.yearEnd",
+    "native": "@yearEnd",
+    "repository": "pocketbase",
+    "path": "tools/search/identifier_macros.go",
+    "line": 124,
+    "excerpt": "\"@yearEnd\": func() (any, error) {"
+  },
+  {
+    "id": "filter.function.geoDistance",
+    "native": "geoDistance(lonA, latA, lonB, latB)",
+    "repository": "pocketbase",
+    "path": "tools/search/token_functions.go",
+    "line": 28,
+    "excerpt": "\"geoDistance\": func(argTokenResolverFunc func(fexpr.Token) (*ResolverResult, error), args ...fexpr.Token) (*ResolverResult, error) {"
+  },
+  {
+    "id": "filter.function.geoDistance.refused-text",
+    "native": "geoDistance('1', 2, 3, 4)",
+    "repository": "pocketbase",
+    "path": "tools/search/token_functions.go",
+    "line": 36,
+    "excerpt": "return nil, fmt.Errorf(\"[geoDistance] argument %d must be an identifier or number\", i)"
+  },
+  {
+    "id": "filter.function.geoDistance.refused-count",
+    "native": "geoDistance(1, 2, 3)",
+    "repository": "pocketbase",
+    "path": "tools/search/token_functions.go",
+    "line": 30,
+    "excerpt": "return nil, fmt.Errorf(\"[geoDistance] expected 4 arguments, got %d\", len(args))"
+  },
+  {
+    "id": "filter.function.strftime.format",
+    "native": "strftime(format)",
+    "repository": "pocketbase",
+    "path": "tools/search/token_functions.go",
+    "line": 107,
+    "excerpt": "// no further arguments"
+  },
+  {
+    "id": "filter.function.strftime.time-value",
+    "native": "strftime(format, timeValue)",
+    "repository": "pocketbase",
+    "path": "tools/search/token_functions.go",
+    "line": 114,
+    "excerpt": "// time-value arg"
+  },
+  {
+    "id": "filter.function.strftime.modifiers",
+    "native": "strftime(format, timeValue, modifier1, ...)",
+    "repository": "pocketbase",
+    "path": "tools/search/token_functions.go",
+    "line": 126,
+    "excerpt": "// modifiers args"
+  },
+  {
+    "id": "filter.function.strftime.refused-format",
+    "native": "strftime(created)",
+    "repository": "pocketbase",
+    "path": "tools/search/token_functions.go",
+    "line": 99,
+    "excerpt": "return nil, errors.New(\"[strftime] expects the first argument to be a format string\")"
+  },
+  {
+    "id": "filter.function.strftime.refused-count",
+    "native": "strftime with more than 10 arguments",
+    "repository": "pocketbase",
+    "path": "tools/search/token_functions.go",
+    "line": 93,
+    "excerpt": "return nil, fmt.Errorf(\"[strftime] too many arguments (max allowed 10, got %d)\", totalArgs)"
+  },
+  {
+    "id": "filter.function.refused-unknown",
+    "native": "unknown(1)",
+    "repository": "pocketbase",
+    "path": "tools/search/filter.go",
+    "line": 322,
+    "excerpt": "return nil, fmt.Errorf(\"unknown function %q\", token.Literal)"
+  },
+  {
+    "id": "filter.modifier.lower",
+    "native": "title:lower",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 844,
+    "excerpt": "// account for the \":lower\" modifier"
+  },
+  {
+    "id": "filter.modifier.length",
+    "native": "labels:length",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 758,
+    "excerpt": "// arrayable fields with \":length\" modifier"
+  },
+  {
+    "id": "filter.modifier.each",
+    "native": "labels:each",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 776,
+    "excerpt": "// arrayable fields with \":each\" modifier"
+  },
+  {
+    "id": "filter.modifier.refused-unknown",
+    "native": "title:unknown",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver.go",
+    "line": 591,
+    "excerpt": "return \"\", \"\", fmt.Errorf(\"unknown modifier in %q\", combined)"
+  },
+  {
+    "id": "filter.path.relation",
+    "native": "author.name",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 450,
+    "excerpt": "// last prop"
+  },
+  {
+    "id": "filter.path.nested-relation",
+    "native": "author.team.name",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 22,
+    "excerpt": "const maxNestedRels = 6"
+  },
+  {
+    "id": "filter.path.refused-depth",
+    "native": "more than 6 nested relations",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 493,
+    "excerpt": "return nil, fmt.Errorf(\"max nested relations reached for field %q\", prop)"
+  },
+  {
+    "id": "filter.path.back-relation",
+    "native": "comments_via_post.message",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 496,
+    "excerpt": "// check for back relation (eg. yourCollection_via_yourRelField)"
+  },
+  {
+    "id": "filter.path.json-key",
+    "native": "meta.a.b",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 462,
+    "excerpt": "// json or geoPoint field -> treat the rest of the props as json path"
+  },
+  {
+    "id": "filter.path.json-index",
+    "native": "meta.list.0",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 467,
+    "excerpt": "jsonPath.WriteString(\"[\")"
+  },
+  {
+    "id": "filter.path.geo-point",
+    "native": "place.lon, place.lat",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 463,
+    "excerpt": "if field != nil && (field.Type() == FieldTypeJSON || field.Type() == FieldTypeGeoPoint) {"
+  },
+  {
+    "id": "filter.path.json-root",
+    "native": "meta compared as a JSON value",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 833,
+    "excerpt": "// wrap in json_extract to ensure that top-level primitives"
+  },
+  {
+    "id": "filter.field.refused-unknown",
+    "native": "missing = 1",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 747,
+    "excerpt": "return nil, fmt.Errorf(\"unknown field %q\", name)"
+  },
+  {
+    "id": "filter.field.refused-hidden",
+    "native": "a hidden field in the filter of a client that is no superuser",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 751,
+    "excerpt": "return nil, fmt.Errorf(\"non-filterable field %q\", name)"
+  },
+  {
+    "id": "filter.field.email-visibility",
+    "native": "email matches only records with emailVisibility for other clients",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 822,
+    "excerpt": "// allow querying only auth records with emails marked as public"
+  },
+  {
+    "id": "filter.collection.reference",
+    "native": "@collection.tags.label",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 77,
+    "excerpt": "// must be in the format \"@collection.COLLECTION_NAME.FIELD[.FIELD2....]\""
+  },
+  {
+    "id": "filter.collection.alias",
+    "native": "@collection.tags:x.label",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver.go",
+    "line": 105,
+    "excerpt": "`^\\@collection\\.\\w+(\\:\\w+)?\\.[\\w\\.\\:]*\\w+$`,"
+  },
+  {
+    "id": "filter.collection.refused-shared-alias",
+    "native": "@collection.tags:x.label and @collection.members:x.name in one filter",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver.go",
+    "line": 423,
+    "excerpt": "// replace existing join"
+  },
+  {
+    "id": "filter.collection.refused-client",
+    "native": "@collection.* in the filter or sort of a client that is no superuser",
+    "repository": "pocketbase",
+    "path": "apis/record_helpers.go",
+    "line": 511,
+    "excerpt": "var superuserOnlyRuleFields = []string{\"@collection.\", \"@request.\"}"
+  },
+  {
+    "id": "filter.request.refused-client",
+    "native": "@request.* in the filter or sort of a client that is no superuser",
+    "repository": "pocketbase",
+    "path": "apis/record_helpers.go",
+    "line": 528,
+    "excerpt": "return router.NewForbiddenError(\"Only superusers can filter by \"+field, nil)"
+  },
+  {
+    "id": "filter.request.superuser",
+    "native": "@request.* in the filter of a superuser",
+    "repository": "pocketbase",
+    "path": "apis/record_helpers.go",
+    "line": 517,
+    "excerpt": "return nil // superuser or nothing to check"
+  },
+  {
+    "id": "filter.limit.length",
+    "native": "a filter longer than 3500 characters",
+    "repository": "pocketbase",
+    "path": "tools/search/provider.go",
+    "line": 31,
+    "excerpt": "MaxFilterLength int = 3500"
+  },
+  {
+    "id": "filter.limit.expressions",
+    "native": "a filter with too many expressions",
+    "repository": "pocketbase",
+    "path": "tools/search/filter.go",
+    "line": 133,
+    "excerpt": "return nil, ErrFilterExprLimit"
+  },
+  {
+    "id": "rule.kind.list",
+    "native": "listRule",
+    "repository": "pocketbase",
+    "path": "core/collection_model.go",
+    "line": 358,
+    "excerpt": "ListRule   *string `db:\"listRule\" json:\"listRule\" form:\"listRule\"`"
+  },
+  {
+    "id": "rule.kind.view",
+    "native": "viewRule",
+    "repository": "pocketbase",
+    "path": "core/collection_model.go",
+    "line": 359,
+    "excerpt": "ViewRule   *string `db:\"viewRule\" json:\"viewRule\" form:\"viewRule\"`"
+  },
+  {
+    "id": "rule.kind.create",
+    "native": "createRule",
+    "repository": "pocketbase",
+    "path": "core/collection_model.go",
+    "line": 360,
+    "excerpt": "CreateRule *string `db:\"createRule\" json:\"createRule\" form:\"createRule\"`"
+  },
+  {
+    "id": "rule.kind.update",
+    "native": "updateRule",
+    "repository": "pocketbase",
+    "path": "core/collection_model.go",
+    "line": 361,
+    "excerpt": "UpdateRule *string `db:\"updateRule\" json:\"updateRule\" form:\"updateRule\"`"
+  },
+  {
+    "id": "rule.kind.delete",
+    "native": "deleteRule",
+    "repository": "pocketbase",
+    "path": "core/collection_model.go",
+    "line": 362,
+    "excerpt": "DeleteRule *string `db:\"deleteRule\" json:\"deleteRule\" form:\"deleteRule\"`"
+  },
+  {
+    "id": "rule.kind.auth",
+    "native": "authRule",
+    "repository": "pocketbase",
+    "path": "core/collection_model_auth_options.go",
+    "line": 112,
+    "excerpt": "AuthRule *string `form:\"authRule\" json:\"authRule\"`"
+  },
+  {
+    "id": "rule.kind.manage",
+    "native": "manageRule",
+    "repository": "pocketbase",
+    "path": "core/collection_model_auth_options.go",
+    "line": 119,
+    "excerpt": "ManageRule *string `form:\"manageRule\" json:\"manageRule\"`"
+  },
+  {
+    "id": "rule.kind.mfa",
+    "native": "mfa.rule",
+    "repository": "pocketbase",
+    "path": "core/collection_model_auth_options.go",
+    "line": 357,
+    "excerpt": "Rule string `form:\"rule\" json:\"rule\"`"
+  },
+  {
+    "id": "rule.value.null",
+    "native": "null: superusers only",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 606,
+    "excerpt": "if accessRule == nil {"
+  },
+  {
+    "id": "rule.value.empty",
+    "native": "\"\": everyone",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 611,
+    "excerpt": "if *accessRule == \"\" {"
+  },
+  {
+    "id": "rule.value.expression",
+    "native": "a condition",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 623,
+    "excerpt": "expr, err := search.FilterData(*accessRule).BuildExpr(resolver)"
+  },
+  {
+    "id": "rule.request.context",
+    "native": "@request.context",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver.go",
+    "line": 99,
+    "excerpt": "`^\\@request\\.context$`,"
+  },
+  {
+    "id": "rule.request.context.default",
+    "native": "@request.context = \"default\"",
+    "repository": "pocketbase",
+    "path": "core/event_request.go",
+    "line": 153,
+    "excerpt": "RequestInfoContextDefault       = \"default\""
+  },
+  {
+    "id": "rule.request.context.expand",
+    "native": "@request.context = \"expand\"",
+    "repository": "pocketbase",
+    "path": "core/event_request.go",
+    "line": 154,
+    "excerpt": "RequestInfoContextExpand        = \"expand\""
+  },
+  {
+    "id": "rule.request.context.realtime",
+    "native": "@request.context = \"realtime\"",
+    "repository": "pocketbase",
+    "path": "core/event_request.go",
+    "line": 155,
+    "excerpt": "RequestInfoContextRealtime      = \"realtime\""
+  },
+  {
+    "id": "rule.request.context.protectedFile",
+    "native": "@request.context = \"protectedFile\"",
+    "repository": "pocketbase",
+    "path": "core/event_request.go",
+    "line": 156,
+    "excerpt": "RequestInfoContextProtectedFile = \"protectedFile\""
+  },
+  {
+    "id": "rule.request.context.batch",
+    "native": "@request.context = \"batch\"",
+    "repository": "pocketbase",
+    "path": "core/event_request.go",
+    "line": 157,
+    "excerpt": "RequestInfoContextBatch         = \"batch\""
+  },
+  {
+    "id": "rule.request.context.oauth2",
+    "native": "@request.context = \"oauth2\"",
+    "repository": "pocketbase",
+    "path": "core/event_request.go",
+    "line": 158,
+    "excerpt": "RequestInfoContextOAuth2        = \"oauth2\""
+  },
+  {
+    "id": "rule.request.context.otp",
+    "native": "@request.context = \"otp\"",
+    "repository": "pocketbase",
+    "path": "core/event_request.go",
+    "line": 159,
+    "excerpt": "RequestInfoContextOTP           = \"otp\""
+  },
+  {
+    "id": "rule.request.context.password",
+    "native": "@request.context = \"password\"",
+    "repository": "pocketbase",
+    "path": "core/event_request.go",
+    "line": 160,
+    "excerpt": "RequestInfoContextPasswordAuth  = \"password\""
+  },
+  {
+    "id": "rule.request.method",
+    "native": "@request.method",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver.go",
+    "line": 100,
+    "excerpt": "`^\\@request\\.method$`,"
+  },
+  {
+    "id": "rule.request.query",
+    "native": "@request.query.name",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver.go",
+    "line": 103,
+    "excerpt": "`^\\@request\\.query\\.[\\w\\.\\:]*\\w+$`,"
+  },
+  {
+    "id": "rule.request.headers",
+    "native": "@request.headers.name",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver.go",
+    "line": 104,
+    "excerpt": "`^\\@request\\.headers\\.[\\w\\.\\:]*\\w+$`,"
+  },
+  {
+    "id": "rule.request.auth-field",
+    "native": "@request.auth.email",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver.go",
+    "line": 101,
+    "excerpt": "`^\\@request\\.auth\\.[\\w\\.\\:]*\\w+$`,"
+  },
+  {
+    "id": "rule.request.auth-relation",
+    "native": "@request.auth.team.name",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 245,
+    "excerpt": "// aka. @request.auth.fieldA.fieldB -> fieldA.fieldB"
+  },
+  {
+    "id": "rule.request.body-field",
+    "native": "@request.body.title",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver.go",
+    "line": 102,
+    "excerpt": "`^\\@request\\.body\\.[\\w\\.\\:]*\\w+$`,"
+  },
+  {
+    "id": "rule.request.body-relation",
+    "native": "@request.body.author.name",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 432,
+    "excerpt": "// aka. @request.body.someRel.fieldA.fieldB -> fieldA.fieldB"
+  },
+  {
+    "id": "rule.modifier.isset",
+    "native": "@request.body.title:isset",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver.go",
+    "line": 324,
+    "excerpt": "if modifier == issetModifier {"
+  },
+  {
+    "id": "rule.modifier.changed",
+    "native": "@request.body.title:changed",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 275,
+    "excerpt": "func (r *runner) processRequestBodyChangedModifier(bodyField Field) (*search.ResolverResult, error) {"
+  },
+  {
+    "id": "rule.modifier.lower",
+    "native": "@request.body.title:lower",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 302,
+    "excerpt": "func (r *runner) processRequestBodyLowerModifier(bodyField Field) (*search.ResolverResult, error) {"
+  },
+  {
+    "id": "rule.modifier.length",
+    "native": "@request.body.labels:length",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 315,
+    "excerpt": "func (r *runner) processRequestBodyLengthModifier(bodyField Field) (*search.ResolverResult, error) {"
+  },
+  {
+    "id": "rule.modifier.each",
+    "native": "@request.body.labels:each",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 329,
+    "excerpt": "func (r *runner) processRequestBodyEachModifier(bodyField Field) (*search.ResolverResult, error) {"
+  },
+  {
+    "id": "rule.modifier.static-lower",
+    "native": "@request.headers.name:lower",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver.go",
+    "line": 380,
+    "excerpt": "if modifier == lowerModifier {"
+  },
+  {
+    "id": "rule.modifier.refused-static",
+    "native": "@request.query.name:length",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver.go",
+    "line": 369,
+    "excerpt": "return nil, fmt.Errorf(\"invalid modifier sequence %s:%s\", lastProp, modifier)"
+  },
+  {
+    "id": "rule.collection-reference",
+    "native": "@collection.tags.label in a rule",
+    "repository": "pocketbase",
+    "path": "core/record_field_resolver_runner.go",
+    "line": 76,
+    "excerpt": "// check for @collection field (aka. non-relational join)"
+  },
+  {
+    "id": "rule.refused-invalid",
+    "native": "a rule native cannot build",
+    "repository": "pocketbase",
+    "path": "core/collection_validate.go",
+    "line": 499,
+    "excerpt": "return validation.NewError(\"validation_invalid_rule\", \"Invalid rule. Raw error: \"+err.Error())"
+  },
+  {
+    "id": "query.sort.asc",
+    "native": "+title or title",
+    "repository": "pocketbase",
+    "path": "tools/search/sort.go",
+    "line": 62,
+    "excerpt": "fields = append(fields, SortField{strings.TrimPrefix(field, \"+\"), SortAsc})"
+  },
+  {
+    "id": "query.sort.desc",
+    "native": "-title",
+    "repository": "pocketbase",
+    "path": "tools/search/sort.go",
+    "line": 60,
+    "excerpt": "fields = append(fields, SortField{strings.TrimPrefix(field, \"-\"), SortDesc})"
+  },
+  {
+    "id": "query.sort.multiple",
+    "native": "-created,title",
+    "repository": "pocketbase",
+    "path": "tools/search/sort.go",
+    "line": 54,
+    "excerpt": "data := strings.Split(str, \",\")"
+  },
+  {
+    "id": "query.sort.random",
+    "native": "@random",
+    "repository": "pocketbase",
+    "path": "tools/search/sort.go",
+    "line": 9,
+    "excerpt": "randomSortKey string = \"@random\""
+  },
+  {
+    "id": "query.sort.rowid",
+    "native": "@rowid",
+    "repository": "pocketbase",
+    "path": "tools/search/sort.go",
+    "line": 10,
+    "excerpt": "rowidSortKey  string = \"@rowid\""
+  },
+  {
+    "id": "query.sort.path",
+    "native": "author.name, meta.key",
+    "repository": "pocketbase",
+    "path": "tools/search/sort.go",
+    "line": 37,
+    "excerpt": "result, err := fieldResolver.Resolve(s.Name)"
+  },
+  {
+    "id": "query.sort.refused-value",
+    "native": "a sort key that is no column",
+    "repository": "pocketbase",
+    "path": "tools/search/sort.go",
+    "line": 41,
+    "excerpt": "return \"\", fmt.Errorf(\"invalid sort field %q\", s.Name)"
+  },
+  {
+    "id": "query.page",
+    "native": "page",
+    "repository": "pocketbase",
+    "path": "tools/search/provider.go",
+    "line": 48,
+    "excerpt": "PageQueryParam      string = \"page\""
+  },
+  {
+    "id": "query.per-page",
+    "native": "perPage, at most 1000",
+    "repository": "pocketbase",
+    "path": "tools/search/provider.go",
+    "line": 28,
+    "excerpt": "MaxPerPage int = 1000"
+  },
+  {
+    "id": "query.skip-total",
+    "native": "skipTotal",
+    "repository": "pocketbase",
+    "path": "tools/search/provider.go",
+    "line": 52,
+    "excerpt": "SkipTotalQueryParam string = \"skipTotal\""
+  },
+  {
+    "id": "query.fields.root",
+    "native": "id,title",
+    "repository": "pocketbase",
+    "path": "tools/picker/pick.go",
+    "line": 86,
+    "excerpt": "func parseFields(rawFields string) (map[string]Modifier, error) {"
+  },
+  {
+    "id": "query.fields.nested",
+    "native": "meta.a, expand.author.name",
+    "repository": "pocketbase",
+    "path": "tools/picker/pick.go",
+    "line": 183,
+    "excerpt": "// remove the current key from the matching fields path"
+  },
+  {
+    "id": "query.fields.wildcard",
+    "native": "*",
+    "repository": "pocketbase",
+    "path": "tools/picker/pick.go",
+    "line": 151,
+    "excerpt": "// append all missing root level data keys"
+  },
+  {
+    "id": "query.fields.nested-wildcard",
+    "native": "expand.author.*",
+    "repository": "pocketbase",
+    "path": "tools/picker/pick.go",
+    "line": 150,
+    "excerpt": "if m, ok := fields[\"*\"]; ok {"
+  },
+  {
+    "id": "query.fields.excerpt",
+    "native": "body:excerpt(max)",
+    "repository": "pocketbase",
+    "path": "tools/picker/excerpt_modifier.go",
+    "line": 14,
+    "excerpt": "Modifiers[\"excerpt\"] = func(args ...string) (Modifier, error) {"
+  },
+  {
+    "id": "query.fields.excerpt-ellipsis",
+    "native": "body:excerpt(max, true)",
+    "repository": "pocketbase",
+    "path": "tools/picker/excerpt_modifier.go",
+    "line": 62,
+    "excerpt": "withEllipsis = cast.ToBool(args[1])"
+  },
+  {
+    "id": "query.fields.refused-excerpt",
+    "native": "body:excerpt(0)",
+    "repository": "pocketbase",
+    "path": "tools/picker/excerpt_modifier.go",
+    "line": 57,
+    "excerpt": "return nil, errors.New(\"max argument must be > 0\")"
+  },
+  {
+    "id": "query.fields.refused-modifier",
+    "native": "body:unknown()",
+    "repository": "pocketbase",
+    "path": "tools/picker/modifiers.go",
+    "line": 37,
+    "excerpt": "return nil, fmt.Errorf(\"missing or invalid modifier %q\", name)"
+  },
+  {
+    "id": "query.expand.single",
+    "native": "expand=author",
+    "repository": "pocketbase",
+    "path": "apis/record_helpers.go",
+    "line": 107,
+    "excerpt": "expands := strings.Split(e.Request.URL.Query().Get(expandQueryParam), \",\")"
+  },
+  {
+    "id": "query.expand.multiple",
+    "native": "expand=author,team",
+    "repository": "pocketbase",
+    "path": "core/record_query_expand.go",
+    "line": 35,
+    "excerpt": "normalized := normalizeExpands(expands)"
+  },
+  {
+    "id": "query.expand.nested",
+    "native": "expand=author.team",
+    "repository": "pocketbase",
+    "path": "core/record_query_expand.go",
+    "line": 74,
+    "excerpt": "parts := strings.SplitN(expandPath, \".\", 2)"
+  },
+  {
+    "id": "query.expand.back-relation",
+    "native": "expand=comments_via_post",
+    "repository": "pocketbase",
+    "path": "core/record_query_expand.go",
+    "line": 51,
+    "excerpt": "var indirectExpandRegex = regexp.MustCompile(`^(\\w+)_via_(\\w+)$`)"
+  },
+  {
+    "id": "query.expand.legacy-back-relation",
+    "native": "expand=comments(post), deprecated",
+    "repository": "pocketbase",
+    "path": "core/record_query_expand.go",
+    "line": 49,
+    "excerpt": "var indirectExpandRegexOld = regexp.MustCompile(`^(\\w+)\\((\\w+)\\)$`)"
+  },
+  {
+    "id": "query.expand.depth",
+    "native": "paths deeper than 6 relations are ignored",
+    "repository": "pocketbase",
+    "path": "core/record_query_expand.go",
+    "line": 56,
+    "excerpt": "// - if maxNestedRels(6) is reached, the function returns nil ignoring the remaining expand path"
+  },
+  {
+    "id": "schema.autodate.name",
+    "native": "autodate field setting name",
+    "repository": "pocketbase",
+    "path": "core/field_autodate.go",
+    "line": 36,
+    "excerpt": "Name string `form:\"name\" json:\"name\"`"
+  },
+  {
+    "id": "schema.autodate.id",
+    "native": "autodate field setting id",
+    "repository": "pocketbase",
+    "path": "core/field_autodate.go",
+    "line": 41,
+    "excerpt": "Id string `form:\"id\" json:\"id\"`"
+  },
+  {
+    "id": "schema.autodate.system",
+    "native": "autodate field setting system",
+    "repository": "pocketbase",
+    "path": "core/field_autodate.go",
+    "line": 44,
+    "excerpt": "System bool `form:\"system\" json:\"system\"`"
+  },
+  {
+    "id": "schema.autodate.hidden",
+    "native": "autodate field setting hidden",
+    "repository": "pocketbase",
+    "path": "core/field_autodate.go",
+    "line": 47,
+    "excerpt": "Hidden bool `form:\"hidden\" json:\"hidden\"`"
+  },
+  {
+    "id": "schema.autodate.presentable",
+    "native": "autodate field setting presentable",
+    "repository": "pocketbase",
+    "path": "core/field_autodate.go",
+    "line": 53,
+    "excerpt": "Presentable bool `form:\"presentable\" json:\"presentable\"`"
+  },
+  {
+    "id": "schema.autodate.onCreate",
+    "native": "autodate field setting onCreate",
+    "repository": "pocketbase",
+    "path": "core/field_autodate.go",
+    "line": 56,
+    "excerpt": "OnCreate bool `form:\"onCreate\" json:\"onCreate\"`"
+  },
+  {
+    "id": "schema.autodate.onUpdate",
+    "native": "autodate field setting onUpdate",
+    "repository": "pocketbase",
+    "path": "core/field_autodate.go",
+    "line": 59,
+    "excerpt": "OnUpdate bool `form:\"onUpdate\" json:\"onUpdate\"`"
+  },
+  {
+    "id": "schema.bool.name",
+    "native": "bool field setting name",
+    "repository": "pocketbase",
+    "path": "core/field_bool.go",
+    "line": 26,
+    "excerpt": "Name string `form:\"name\" json:\"name\"`"
+  },
+  {
+    "id": "schema.bool.id",
+    "native": "bool field setting id",
+    "repository": "pocketbase",
+    "path": "core/field_bool.go",
+    "line": 31,
+    "excerpt": "Id string `form:\"id\" json:\"id\"`"
+  },
+  {
+    "id": "schema.bool.system",
+    "native": "bool field setting system",
+    "repository": "pocketbase",
+    "path": "core/field_bool.go",
+    "line": 34,
+    "excerpt": "System bool `form:\"system\" json:\"system\"`"
+  },
+  {
+    "id": "schema.bool.hidden",
+    "native": "bool field setting hidden",
+    "repository": "pocketbase",
+    "path": "core/field_bool.go",
+    "line": 37,
+    "excerpt": "Hidden bool `form:\"hidden\" json:\"hidden\"`"
+  },
+  {
+    "id": "schema.bool.presentable",
+    "native": "bool field setting presentable",
+    "repository": "pocketbase",
+    "path": "core/field_bool.go",
+    "line": 43,
+    "excerpt": "Presentable bool `form:\"presentable\" json:\"presentable\"`"
+  },
+  {
+    "id": "schema.bool.help",
+    "native": "bool field setting help",
+    "repository": "pocketbase",
+    "path": "core/field_bool.go",
+    "line": 47,
+    "excerpt": "Help string `form:\"help\" json:\"help\"`"
+  },
+  {
+    "id": "schema.bool.required",
+    "native": "bool field setting required",
+    "repository": "pocketbase",
+    "path": "core/field_bool.go",
+    "line": 50,
+    "excerpt": "Required bool `form:\"required\" json:\"required\"`"
+  },
+  {
+    "id": "schema.date.name",
+    "native": "date field setting name",
+    "repository": "pocketbase",
+    "path": "core/field_date.go",
+    "line": 26,
+    "excerpt": "Name string `form:\"name\" json:\"name\"`"
+  },
+  {
+    "id": "schema.date.id",
+    "native": "date field setting id",
+    "repository": "pocketbase",
+    "path": "core/field_date.go",
+    "line": 31,
+    "excerpt": "Id string `form:\"id\" json:\"id\"`"
+  },
+  {
+    "id": "schema.date.system",
+    "native": "date field setting system",
+    "repository": "pocketbase",
+    "path": "core/field_date.go",
+    "line": 34,
+    "excerpt": "System bool `form:\"system\" json:\"system\"`"
+  },
+  {
+    "id": "schema.date.hidden",
+    "native": "date field setting hidden",
+    "repository": "pocketbase",
+    "path": "core/field_date.go",
+    "line": 37,
+    "excerpt": "Hidden bool `form:\"hidden\" json:\"hidden\"`"
+  },
+  {
+    "id": "schema.date.presentable",
+    "native": "date field setting presentable",
+    "repository": "pocketbase",
+    "path": "core/field_date.go",
+    "line": 43,
+    "excerpt": "Presentable bool `form:\"presentable\" json:\"presentable\"`"
+  },
+  {
+    "id": "schema.date.help",
+    "native": "date field setting help",
+    "repository": "pocketbase",
+    "path": "core/field_date.go",
+    "line": 47,
+    "excerpt": "Help string `form:\"help\" json:\"help\"`"
+  },
+  {
+    "id": "schema.date.min",
+    "native": "date field setting min",
+    "repository": "pocketbase",
+    "path": "core/field_date.go",
+    "line": 52,
+    "excerpt": "Min types.DateTime `form:\"min\" json:\"min\"`"
+  },
+  {
+    "id": "schema.date.max",
+    "native": "date field setting max",
+    "repository": "pocketbase",
+    "path": "core/field_date.go",
+    "line": 57,
+    "excerpt": "Max types.DateTime `form:\"max\" json:\"max\"`"
+  },
+  {
+    "id": "schema.date.required",
+    "native": "date field setting required",
+    "repository": "pocketbase",
+    "path": "core/field_date.go",
+    "line": 60,
+    "excerpt": "Required bool `form:\"required\" json:\"required\"`"
+  },
+  {
+    "id": "schema.editor.name",
+    "native": "editor field setting name",
+    "repository": "pocketbase",
+    "path": "core/field_editor.go",
+    "line": 31,
+    "excerpt": "Name string `form:\"name\" json:\"name\"`"
+  },
+  {
+    "id": "schema.editor.id",
+    "native": "editor field setting id",
+    "repository": "pocketbase",
+    "path": "core/field_editor.go",
+    "line": 36,
+    "excerpt": "Id string `form:\"id\" json:\"id\"`"
+  },
+  {
+    "id": "schema.editor.system",
+    "native": "editor field setting system",
+    "repository": "pocketbase",
+    "path": "core/field_editor.go",
+    "line": 39,
+    "excerpt": "System bool `form:\"system\" json:\"system\"`"
+  },
+  {
+    "id": "schema.editor.hidden",
+    "native": "editor field setting hidden",
+    "repository": "pocketbase",
+    "path": "core/field_editor.go",
+    "line": 42,
+    "excerpt": "Hidden bool `form:\"hidden\" json:\"hidden\"`"
+  },
+  {
+    "id": "schema.editor.presentable",
+    "native": "editor field setting presentable",
+    "repository": "pocketbase",
+    "path": "core/field_editor.go",
+    "line": 48,
+    "excerpt": "Presentable bool `form:\"presentable\" json:\"presentable\"`"
+  },
+  {
+    "id": "schema.editor.help",
+    "native": "editor field setting help",
+    "repository": "pocketbase",
+    "path": "core/field_editor.go",
+    "line": 52,
+    "excerpt": "Help string `form:\"help\" json:\"help\"`"
+  },
+  {
+    "id": "schema.editor.maxSize",
+    "native": "editor field setting maxSize",
+    "repository": "pocketbase",
+    "path": "core/field_editor.go",
+    "line": 57,
+    "excerpt": "MaxSize int64 `form:\"maxSize\" json:\"maxSize\"`"
+  },
+  {
+    "id": "schema.editor.convertURLs",
+    "native": "editor field setting convertURLs",
+    "repository": "pocketbase",
+    "path": "core/field_editor.go",
+    "line": 64,
+    "excerpt": "ConvertURLs bool `form:\"convertURLs\" json:\"convertURLs\"`"
+  },
+  {
+    "id": "schema.editor.required",
+    "native": "editor field setting required",
+    "repository": "pocketbase",
+    "path": "core/field_editor.go",
+    "line": 67,
+    "excerpt": "Required bool `form:\"required\" json:\"required\"`"
+  },
+  {
+    "id": "schema.email.name",
+    "native": "email field setting name",
+    "repository": "pocketbase",
+    "path": "core/field_email.go",
+    "line": 29,
+    "excerpt": "Name string `form:\"name\" json:\"name\"`"
+  },
+  {
+    "id": "schema.email.id",
+    "native": "email field setting id",
+    "repository": "pocketbase",
+    "path": "core/field_email.go",
+    "line": 34,
+    "excerpt": "Id string `form:\"id\" json:\"id\"`"
+  },
+  {
+    "id": "schema.email.system",
+    "native": "email field setting system",
+    "repository": "pocketbase",
+    "path": "core/field_email.go",
+    "line": 37,
+    "excerpt": "System bool `form:\"system\" json:\"system\"`"
+  },
+  {
+    "id": "schema.email.hidden",
+    "native": "email field setting hidden",
+    "repository": "pocketbase",
+    "path": "core/field_email.go",
+    "line": 40,
+    "excerpt": "Hidden bool `form:\"hidden\" json:\"hidden\"`"
+  },
+  {
+    "id": "schema.email.presentable",
+    "native": "email field setting presentable",
+    "repository": "pocketbase",
+    "path": "core/field_email.go",
+    "line": 46,
+    "excerpt": "Presentable bool `form:\"presentable\" json:\"presentable\"`"
+  },
+  {
+    "id": "schema.email.help",
+    "native": "email field setting help",
+    "repository": "pocketbase",
+    "path": "core/field_email.go",
+    "line": 50,
+    "excerpt": "Help string `form:\"help\" json:\"help\"`"
+  },
+  {
+    "id": "schema.email.exceptDomains",
+    "native": "email field setting exceptDomains",
+    "repository": "pocketbase",
+    "path": "core/field_email.go",
+    "line": 55,
+    "excerpt": "ExceptDomains []string `form:\"exceptDomains\" json:\"exceptDomains\"`"
+  },
+  {
+    "id": "schema.email.onlyDomains",
+    "native": "email field setting onlyDomains",
+    "repository": "pocketbase",
+    "path": "core/field_email.go",
+    "line": 60,
+    "excerpt": "OnlyDomains []string `form:\"onlyDomains\" json:\"onlyDomains\"`"
+  },
+  {
+    "id": "schema.email.required",
+    "native": "email field setting required",
+    "repository": "pocketbase",
+    "path": "core/field_email.go",
+    "line": 63,
+    "excerpt": "Required bool `form:\"required\" json:\"required\"`"
+  },
+  {
+    "id": "schema.file.name",
+    "native": "file field setting name",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 78,
+    "excerpt": "Name string `form:\"name\" json:\"name\"`"
+  },
+  {
+    "id": "schema.file.id",
+    "native": "file field setting id",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 83,
+    "excerpt": "Id string `form:\"id\" json:\"id\"`"
+  },
+  {
+    "id": "schema.file.system",
+    "native": "file field setting system",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 86,
+    "excerpt": "System bool `form:\"system\" json:\"system\"`"
+  },
+  {
+    "id": "schema.file.hidden",
+    "native": "file field setting hidden",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 89,
+    "excerpt": "Hidden bool `form:\"hidden\" json:\"hidden\"`"
+  },
+  {
+    "id": "schema.file.presentable",
+    "native": "file field setting presentable",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 95,
+    "excerpt": "Presentable bool `form:\"presentable\" json:\"presentable\"`"
+  },
+  {
+    "id": "schema.file.help",
+    "native": "file field setting help",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 99,
+    "excerpt": "Help string `form:\"help\" json:\"help\"`"
+  },
+  {
+    "id": "schema.file.maxSize",
+    "native": "file field setting maxSize",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 104,
+    "excerpt": "MaxSize int64 `form:\"maxSize\" json:\"maxSize\"`"
+  },
+  {
+    "id": "schema.file.maxSelect",
+    "native": "file field setting maxSelect",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 109,
+    "excerpt": "MaxSelect int `form:\"maxSelect\" json:\"maxSelect\"`"
+  },
+  {
+    "id": "schema.file.mimeTypes",
+    "native": "file field setting mimeTypes",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 114,
+    "excerpt": "MimeTypes []string `form:\"mimeTypes\" json:\"mimeTypes\"`"
+  },
+  {
+    "id": "schema.file.thumbs",
+    "native": "file field setting thumbs",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 126,
+    "excerpt": "Thumbs []string `form:\"thumbs\" json:\"thumbs\"`"
+  },
+  {
+    "id": "schema.file.protected",
+    "native": "file field setting protected",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 135,
+    "excerpt": "Protected bool `form:\"protected\" json:\"protected\"`"
+  },
+  {
+    "id": "schema.file.required",
+    "native": "file field setting required",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 138,
+    "excerpt": "Required bool `form:\"required\" json:\"required\"`"
+  },
+  {
+    "id": "schema.geoPoint.name",
+    "native": "geoPoint field setting name",
+    "repository": "pocketbase",
+    "path": "core/field_geo_point.go",
+    "line": 36,
+    "excerpt": "Name string `form:\"name\" json:\"name\"`"
+  },
+  {
+    "id": "schema.geoPoint.id",
+    "native": "geoPoint field setting id",
+    "repository": "pocketbase",
+    "path": "core/field_geo_point.go",
+    "line": 41,
+    "excerpt": "Id string `form:\"id\" json:\"id\"`"
+  },
+  {
+    "id": "schema.geoPoint.system",
+    "native": "geoPoint field setting system",
+    "repository": "pocketbase",
+    "path": "core/field_geo_point.go",
+    "line": 44,
+    "excerpt": "System bool `form:\"system\" json:\"system\"`"
+  },
+  {
+    "id": "schema.geoPoint.hidden",
+    "native": "geoPoint field setting hidden",
+    "repository": "pocketbase",
+    "path": "core/field_geo_point.go",
+    "line": 47,
+    "excerpt": "Hidden bool `form:\"hidden\" json:\"hidden\"`"
+  },
+  {
+    "id": "schema.geoPoint.presentable",
+    "native": "geoPoint field setting presentable",
+    "repository": "pocketbase",
+    "path": "core/field_geo_point.go",
+    "line": 53,
+    "excerpt": "Presentable bool `form:\"presentable\" json:\"presentable\"`"
+  },
+  {
+    "id": "schema.geoPoint.help",
+    "native": "geoPoint field setting help",
+    "repository": "pocketbase",
+    "path": "core/field_geo_point.go",
+    "line": 57,
+    "excerpt": "Help string `form:\"help\" json:\"help\"`"
+  },
+  {
+    "id": "schema.geoPoint.required",
+    "native": "geoPoint field setting required",
+    "repository": "pocketbase",
+    "path": "core/field_geo_point.go",
+    "line": 60,
+    "excerpt": "Required bool `form:\"required\" json:\"required\"`"
+  },
+  {
+    "id": "schema.json.name",
+    "native": "json field setting name",
+    "repository": "pocketbase",
+    "path": "core/field_json.go",
+    "line": 37,
+    "excerpt": "Name string `form:\"name\" json:\"name\"`"
+  },
+  {
+    "id": "schema.json.id",
+    "native": "json field setting id",
+    "repository": "pocketbase",
+    "path": "core/field_json.go",
+    "line": 42,
+    "excerpt": "Id string `form:\"id\" json:\"id\"`"
+  },
+  {
+    "id": "schema.json.system",
+    "native": "json field setting system",
+    "repository": "pocketbase",
+    "path": "core/field_json.go",
+    "line": 45,
+    "excerpt": "System bool `form:\"system\" json:\"system\"`"
+  },
+  {
+    "id": "schema.json.hidden",
+    "native": "json field setting hidden",
+    "repository": "pocketbase",
+    "path": "core/field_json.go",
+    "line": 48,
+    "excerpt": "Hidden bool `form:\"hidden\" json:\"hidden\"`"
+  },
+  {
+    "id": "schema.json.presentable",
+    "native": "json field setting presentable",
+    "repository": "pocketbase",
+    "path": "core/field_json.go",
+    "line": 54,
+    "excerpt": "Presentable bool `form:\"presentable\" json:\"presentable\"`"
+  },
+  {
+    "id": "schema.json.help",
+    "native": "json field setting help",
+    "repository": "pocketbase",
+    "path": "core/field_json.go",
+    "line": 58,
+    "excerpt": "Help string `form:\"help\" json:\"help\"`"
+  },
+  {
+    "id": "schema.json.maxSize",
+    "native": "json field setting maxSize",
+    "repository": "pocketbase",
+    "path": "core/field_json.go",
+    "line": 63,
+    "excerpt": "MaxSize int64 `form:\"maxSize\" json:\"maxSize\"`"
+  },
+  {
+    "id": "schema.json.required",
+    "native": "json field setting required",
+    "repository": "pocketbase",
+    "path": "core/field_json.go",
+    "line": 67,
+    "excerpt": "Required bool `form:\"required\" json:\"required\"`"
+  },
+  {
+    "id": "schema.number.name",
+    "native": "number field setting name",
+    "repository": "pocketbase",
+    "path": "core/field_number.go",
+    "line": 43,
+    "excerpt": "Name string `form:\"name\" json:\"name\"`"
+  },
+  {
+    "id": "schema.number.id",
+    "native": "number field setting id",
+    "repository": "pocketbase",
+    "path": "core/field_number.go",
+    "line": 48,
+    "excerpt": "Id string `form:\"id\" json:\"id\"`"
+  },
+  {
+    "id": "schema.number.system",
+    "native": "number field setting system",
+    "repository": "pocketbase",
+    "path": "core/field_number.go",
+    "line": 51,
+    "excerpt": "System bool `form:\"system\" json:\"system\"`"
+  },
+  {
+    "id": "schema.number.hidden",
+    "native": "number field setting hidden",
+    "repository": "pocketbase",
+    "path": "core/field_number.go",
+    "line": 54,
+    "excerpt": "Hidden bool `form:\"hidden\" json:\"hidden\"`"
+  },
+  {
+    "id": "schema.number.presentable",
+    "native": "number field setting presentable",
+    "repository": "pocketbase",
+    "path": "core/field_number.go",
+    "line": 60,
+    "excerpt": "Presentable bool `form:\"presentable\" json:\"presentable\"`"
+  },
+  {
+    "id": "schema.number.help",
+    "native": "number field setting help",
+    "repository": "pocketbase",
+    "path": "core/field_number.go",
+    "line": 64,
+    "excerpt": "Help string `form:\"help\" json:\"help\"`"
+  },
+  {
+    "id": "schema.number.min",
+    "native": "number field setting min",
+    "repository": "pocketbase",
+    "path": "core/field_number.go",
+    "line": 69,
+    "excerpt": "Min *float64 `form:\"min\" json:\"min\"`"
+  },
+  {
+    "id": "schema.number.max",
+    "native": "number field setting max",
+    "repository": "pocketbase",
+    "path": "core/field_number.go",
+    "line": 74,
+    "excerpt": "Max *float64 `form:\"max\" json:\"max\"`"
+  },
+  {
+    "id": "schema.number.onlyInt",
+    "native": "number field setting onlyInt",
+    "repository": "pocketbase",
+    "path": "core/field_number.go",
+    "line": 77,
+    "excerpt": "OnlyInt bool `form:\"onlyInt\" json:\"onlyInt\"`"
+  },
+  {
+    "id": "schema.number.required",
+    "native": "number field setting required",
+    "repository": "pocketbase",
+    "path": "core/field_number.go",
+    "line": 80,
+    "excerpt": "Required bool `form:\"required\" json:\"required\"`"
+  },
+  {
+    "id": "schema.password.name",
+    "native": "password field setting name",
+    "repository": "pocketbase",
+    "path": "core/field_password.go",
+    "line": 51,
+    "excerpt": "Name string `form:\"name\" json:\"name\"`"
+  },
+  {
+    "id": "schema.password.id",
+    "native": "password field setting id",
+    "repository": "pocketbase",
+    "path": "core/field_password.go",
+    "line": 56,
+    "excerpt": "Id string `form:\"id\" json:\"id\"`"
+  },
+  {
+    "id": "schema.password.system",
+    "native": "password field setting system",
+    "repository": "pocketbase",
+    "path": "core/field_password.go",
+    "line": 59,
+    "excerpt": "System bool `form:\"system\" json:\"system\"`"
+  },
+  {
+    "id": "schema.password.hidden",
+    "native": "password field setting hidden",
+    "repository": "pocketbase",
+    "path": "core/field_password.go",
+    "line": 62,
+    "excerpt": "Hidden bool `form:\"hidden\" json:\"hidden\"`"
+  },
+  {
+    "id": "schema.password.presentable",
+    "native": "password field setting presentable",
+    "repository": "pocketbase",
+    "path": "core/field_password.go",
+    "line": 70,
+    "excerpt": "Presentable bool `form:\"presentable\" json:\"presentable\"`"
+  },
+  {
+    "id": "schema.password.help",
+    "native": "password field setting help",
+    "repository": "pocketbase",
+    "path": "core/field_password.go",
+    "line": 74,
+    "excerpt": "Help string `form:\"help\" json:\"help\"`"
+  },
+  {
+    "id": "schema.password.pattern",
+    "native": "password field setting pattern",
+    "repository": "pocketbase",
+    "path": "core/field_password.go",
+    "line": 79,
+    "excerpt": "Pattern string `form:\"pattern\" json:\"pattern\"`"
+  },
+  {
+    "id": "schema.password.min",
+    "native": "password field setting min",
+    "repository": "pocketbase",
+    "path": "core/field_password.go",
+    "line": 82,
+    "excerpt": "Min int `form:\"min\" json:\"min\"`"
+  },
+  {
+    "id": "schema.password.max",
+    "native": "password field setting max",
+    "repository": "pocketbase",
+    "path": "core/field_password.go",
+    "line": 87,
+    "excerpt": "Max int `form:\"max\" json:\"max\"`"
+  },
+  {
+    "id": "schema.password.cost",
+    "native": "password field setting cost",
+    "repository": "pocketbase",
+    "path": "core/field_password.go",
+    "line": 94,
+    "excerpt": "Cost int `form:\"cost\" json:\"cost\"`"
+  },
+  {
+    "id": "schema.password.required",
+    "native": "password field setting required",
+    "repository": "pocketbase",
+    "path": "core/field_password.go",
+    "line": 97,
+    "excerpt": "Required bool `form:\"required\" json:\"required\"`"
+  },
+  {
+    "id": "schema.relation.name",
+    "native": "relation field setting name",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 56,
+    "excerpt": "Name string `form:\"name\" json:\"name\"`"
+  },
+  {
+    "id": "schema.relation.id",
+    "native": "relation field setting id",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 61,
+    "excerpt": "Id string `form:\"id\" json:\"id\"`"
+  },
+  {
+    "id": "schema.relation.system",
+    "native": "relation field setting system",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 64,
+    "excerpt": "System bool `form:\"system\" json:\"system\"`"
+  },
+  {
+    "id": "schema.relation.hidden",
+    "native": "relation field setting hidden",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 67,
+    "excerpt": "Hidden bool `form:\"hidden\" json:\"hidden\"`"
+  },
+  {
+    "id": "schema.relation.presentable",
+    "native": "relation field setting presentable",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 73,
+    "excerpt": "Presentable bool `form:\"presentable\" json:\"presentable\"`"
+  },
+  {
+    "id": "schema.relation.help",
+    "native": "relation field setting help",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 77,
+    "excerpt": "Help string `form:\"help\" json:\"help\"`"
+  },
+  {
+    "id": "schema.relation.collectionId",
+    "native": "relation field setting collectionId",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 80,
+    "excerpt": "CollectionId string `form:\"collectionId\" json:\"collectionId\"`"
+  },
+  {
+    "id": "schema.relation.cascadeDelete",
+    "native": "relation field setting cascadeDelete",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 84,
+    "excerpt": "CascadeDelete bool `form:\"cascadeDelete\" json:\"cascadeDelete\"`"
+  },
+  {
+    "id": "schema.relation.minSelect",
+    "native": "relation field setting minSelect",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 90,
+    "excerpt": "MinSelect int `form:\"minSelect\" json:\"minSelect\"`"
+  },
+  {
+    "id": "schema.relation.maxSelect",
+    "native": "relation field setting maxSelect",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 98,
+    "excerpt": "MaxSelect int `form:\"maxSelect\" json:\"maxSelect\"`"
+  },
+  {
+    "id": "schema.relation.required",
+    "native": "relation field setting required",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 101,
+    "excerpt": "Required bool `form:\"required\" json:\"required\"`"
+  },
+  {
+    "id": "schema.select.name",
+    "native": "select field setting name",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 56,
+    "excerpt": "Name string `form:\"name\" json:\"name\"`"
+  },
+  {
+    "id": "schema.select.id",
+    "native": "select field setting id",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 61,
+    "excerpt": "Id string `form:\"id\" json:\"id\"`"
+  },
+  {
+    "id": "schema.select.system",
+    "native": "select field setting system",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 64,
+    "excerpt": "System bool `form:\"system\" json:\"system\"`"
+  },
+  {
+    "id": "schema.select.hidden",
+    "native": "select field setting hidden",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 67,
+    "excerpt": "Hidden bool `form:\"hidden\" json:\"hidden\"`"
+  },
+  {
+    "id": "schema.select.presentable",
+    "native": "select field setting presentable",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 73,
+    "excerpt": "Presentable bool `form:\"presentable\" json:\"presentable\"`"
+  },
+  {
+    "id": "schema.select.help",
+    "native": "select field setting help",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 77,
+    "excerpt": "Help string `form:\"help\" json:\"help\"`"
+  },
+  {
+    "id": "schema.select.values",
+    "native": "select field setting values",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 80,
+    "excerpt": "Values []string `form:\"values\" json:\"values\"`"
+  },
+  {
+    "id": "schema.select.maxSelect",
+    "native": "select field setting maxSelect",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 85,
+    "excerpt": "MaxSelect int `form:\"maxSelect\" json:\"maxSelect\"`"
+  },
+  {
+    "id": "schema.select.required",
+    "native": "select field setting required",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 88,
+    "excerpt": "Required bool `form:\"required\" json:\"required\"`"
+  },
+  {
+    "id": "schema.text.name",
+    "native": "text field setting name",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 62,
+    "excerpt": "Name string `form:\"name\" json:\"name\"`"
+  },
+  {
+    "id": "schema.text.id",
+    "native": "text field setting id",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 67,
+    "excerpt": "Id string `form:\"id\" json:\"id\"`"
+  },
+  {
+    "id": "schema.text.system",
+    "native": "text field setting system",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 70,
+    "excerpt": "System bool `form:\"system\" json:\"system\"`"
+  },
+  {
+    "id": "schema.text.hidden",
+    "native": "text field setting hidden",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 73,
+    "excerpt": "Hidden bool `form:\"hidden\" json:\"hidden\"`"
+  },
+  {
+    "id": "schema.text.presentable",
+    "native": "text field setting presentable",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 79,
+    "excerpt": "Presentable bool `form:\"presentable\" json:\"presentable\"`"
+  },
+  {
+    "id": "schema.text.help",
+    "native": "text field setting help",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 83,
+    "excerpt": "Help string `form:\"help\" json:\"help\"`"
+  },
+  {
+    "id": "schema.text.min",
+    "native": "text field setting min",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 88,
+    "excerpt": "Min int `form:\"min\" json:\"min\"`"
+  },
+  {
+    "id": "schema.text.max",
+    "native": "text field setting max",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 93,
+    "excerpt": "Max int `form:\"max\" json:\"max\"`"
+  },
+  {
+    "id": "schema.text.pattern",
+    "native": "text field setting pattern",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 98,
+    "excerpt": "Pattern string `form:\"pattern\" json:\"pattern\"`"
+  },
+  {
+    "id": "schema.text.autogeneratePattern",
+    "native": "text field setting autogeneratePattern",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 105,
+    "excerpt": "AutogeneratePattern string `form:\"autogeneratePattern\" json:\"autogeneratePattern\"`"
+  },
+  {
+    "id": "schema.text.required",
+    "native": "text field setting required",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 108,
+    "excerpt": "Required bool `form:\"required\" json:\"required\"`"
+  },
+  {
+    "id": "schema.text.primaryKey",
+    "native": "text field setting primaryKey",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 113,
+    "excerpt": "PrimaryKey bool `form:\"primaryKey\" json:\"primaryKey\"`"
+  },
+  {
+    "id": "schema.url.name",
+    "native": "url field setting name",
+    "repository": "pocketbase",
+    "path": "core/field_url.go",
+    "line": 29,
+    "excerpt": "Name string `form:\"name\" json:\"name\"`"
+  },
+  {
+    "id": "schema.url.id",
+    "native": "url field setting id",
+    "repository": "pocketbase",
+    "path": "core/field_url.go",
+    "line": 34,
+    "excerpt": "Id string `form:\"id\" json:\"id\"`"
+  },
+  {
+    "id": "schema.url.system",
+    "native": "url field setting system",
+    "repository": "pocketbase",
+    "path": "core/field_url.go",
+    "line": 37,
+    "excerpt": "System bool `form:\"system\" json:\"system\"`"
+  },
+  {
+    "id": "schema.url.hidden",
+    "native": "url field setting hidden",
+    "repository": "pocketbase",
+    "path": "core/field_url.go",
+    "line": 40,
+    "excerpt": "Hidden bool `form:\"hidden\" json:\"hidden\"`"
+  },
+  {
+    "id": "schema.url.presentable",
+    "native": "url field setting presentable",
+    "repository": "pocketbase",
+    "path": "core/field_url.go",
+    "line": 46,
+    "excerpt": "Presentable bool `form:\"presentable\" json:\"presentable\"`"
+  },
+  {
+    "id": "schema.url.help",
+    "native": "url field setting help",
+    "repository": "pocketbase",
+    "path": "core/field_url.go",
+    "line": 50,
+    "excerpt": "Help string `form:\"help\" json:\"help\"`"
+  },
+  {
+    "id": "schema.url.exceptDomains",
+    "native": "url field setting exceptDomains",
+    "repository": "pocketbase",
+    "path": "core/field_url.go",
+    "line": 55,
+    "excerpt": "ExceptDomains []string `form:\"exceptDomains\" json:\"exceptDomains\"`"
+  },
+  {
+    "id": "schema.url.onlyDomains",
+    "native": "url field setting onlyDomains",
+    "repository": "pocketbase",
+    "path": "core/field_url.go",
+    "line": 60,
+    "excerpt": "OnlyDomains []string `form:\"onlyDomains\" json:\"onlyDomains\"`"
+  },
+  {
+    "id": "schema.url.required",
+    "native": "url field setting required",
+    "repository": "pocketbase",
+    "path": "core/field_url.go",
+    "line": 63,
+    "excerpt": "Required bool `form:\"required\" json:\"required\"`"
+  },
+  {
+    "id": "schema.collection.id",
+    "native": "the collection ID of the schema snapshot",
+    "repository": "pocketbase",
+    "path": "core/db_model.go",
+    "line": 21,
+    "excerpt": "Id string `db:\"id\" json:\"id\" form:\"id\" xml:\"id\"`"
+  },
+  {
+    "id": "schema.collection.name",
+    "native": "the collection name",
+    "repository": "pocketbase",
+    "path": "core/collection_model.go",
+    "line": 369,
+    "excerpt": "Name    string                  `db:\"name\" json:\"name\" form:\"name\"`"
+  },
+  {
+    "id": "schema.collection.fields",
+    "native": "the field list",
+    "repository": "pocketbase",
+    "path": "core/collection_model.go",
+    "line": 371,
+    "excerpt": "Fields  FieldsList              `db:\"fields\" json:\"fields\" form:\"fields\"`"
+  },
+  {
+    "id": "schema.collection.system",
+    "native": "the system flag",
+    "repository": "pocketbase",
+    "path": "core/collection_model.go",
+    "line": 378,
+    "excerpt": "System bool `db:\"system\" json:\"system\" form:\"system\"`"
+  },
+  {
+    "id": "schema.collection.type-base",
+    "native": "a base collection",
+    "repository": "pocketbase",
+    "path": "core/collection_model.go",
+    "line": 24,
+    "excerpt": "CollectionTypeBase = \"base\""
+  },
+  {
+    "id": "schema.collection.type-auth",
+    "native": "a auth collection",
+    "repository": "pocketbase",
+    "path": "core/collection_model.go",
+    "line": 25,
+    "excerpt": "CollectionTypeAuth = \"auth\""
+  },
+  {
+    "id": "schema.collection.type-view",
+    "native": "a view collection",
+    "repository": "pocketbase",
+    "path": "core/collection_model.go",
+    "line": 26,
+    "excerpt": "CollectionTypeView = \"view\""
+  },
+  {
+    "id": "schema.collection.unique-index",
+    "native": "a single-column UNIQUE index of a relation",
+    "repository": "pocketbase",
+    "path": "core/collection_model.go",
+    "line": 372,
+    "excerpt": "Indexes types.JSONArray[string] `db:\"indexes\" json:\"indexes\" form:\"indexes\"`"
+  },
+  {
+    "id": "field.text.read",
+    "native": "read a stored text value",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 174,
+    "excerpt": "func (f *TextField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.text.set",
+    "native": "set a text value",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 174,
+    "excerpt": "func (f *TextField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.text.clear",
+    "native": "clear a text value with its empty value",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 174,
+    "excerpt": "func (f *TextField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.text.refused-empty",
+    "native": "an empty text value in a required field",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 179,
+    "excerpt": "func (f *TextField) ValidateValue(ctx context.Context, app App, record *Record) error {"
+  },
+  {
+    "id": "field.editor.read",
+    "native": "read a stored editor value",
+    "repository": "pocketbase",
+    "path": "core/field_editor.go",
+    "line": 121,
+    "excerpt": "func (f *EditorField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.editor.set",
+    "native": "set a editor value",
+    "repository": "pocketbase",
+    "path": "core/field_editor.go",
+    "line": 121,
+    "excerpt": "func (f *EditorField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.editor.clear",
+    "native": "clear a editor value with its empty value",
+    "repository": "pocketbase",
+    "path": "core/field_editor.go",
+    "line": 121,
+    "excerpt": "func (f *EditorField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.editor.refused-empty",
+    "native": "an empty editor value in a required field",
+    "repository": "pocketbase",
+    "path": "core/field_editor.go",
+    "line": 126,
+    "excerpt": "func (f *EditorField) ValidateValue(ctx context.Context, app App, record *Record) error {"
+  },
+  {
+    "id": "field.email.read",
+    "native": "read a stored email value",
+    "repository": "pocketbase",
+    "path": "core/field_email.go",
+    "line": 117,
+    "excerpt": "func (f *EmailField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.email.set",
+    "native": "set a email value",
+    "repository": "pocketbase",
+    "path": "core/field_email.go",
+    "line": 117,
+    "excerpt": "func (f *EmailField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.email.clear",
+    "native": "clear a email value with its empty value",
+    "repository": "pocketbase",
+    "path": "core/field_email.go",
+    "line": 117,
+    "excerpt": "func (f *EmailField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.email.refused-empty",
+    "native": "an empty email value in a required field",
+    "repository": "pocketbase",
+    "path": "core/field_email.go",
+    "line": 122,
+    "excerpt": "func (f *EmailField) ValidateValue(ctx context.Context, app App, record *Record) error {"
+  },
+  {
+    "id": "field.url.read",
+    "native": "read a stored url value",
+    "repository": "pocketbase",
+    "path": "core/field_url.go",
+    "line": 117,
+    "excerpt": "func (f *URLField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.url.set",
+    "native": "set a url value",
+    "repository": "pocketbase",
+    "path": "core/field_url.go",
+    "line": 117,
+    "excerpt": "func (f *URLField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.url.clear",
+    "native": "clear a url value with its empty value",
+    "repository": "pocketbase",
+    "path": "core/field_url.go",
+    "line": 117,
+    "excerpt": "func (f *URLField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.url.refused-empty",
+    "native": "an empty url value in a required field",
+    "repository": "pocketbase",
+    "path": "core/field_url.go",
+    "line": 122,
+    "excerpt": "func (f *URLField) ValidateValue(ctx context.Context, app App, record *Record) error {"
+  },
+  {
+    "id": "field.number.read",
+    "native": "read a stored number value",
+    "repository": "pocketbase",
+    "path": "core/field_number.go",
+    "line": 134,
+    "excerpt": "func (f *NumberField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.number.set",
+    "native": "set a number value",
+    "repository": "pocketbase",
+    "path": "core/field_number.go",
+    "line": 134,
+    "excerpt": "func (f *NumberField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.number.clear",
+    "native": "clear a number value with its empty value",
+    "repository": "pocketbase",
+    "path": "core/field_number.go",
+    "line": 134,
+    "excerpt": "func (f *NumberField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.number.refused-empty",
+    "native": "an empty number value in a required field",
+    "repository": "pocketbase",
+    "path": "core/field_number.go",
+    "line": 139,
+    "excerpt": "func (f *NumberField) ValidateValue(ctx context.Context, app App, record *Record) error {"
+  },
+  {
+    "id": "field.bool.read",
+    "native": "read a stored bool value",
+    "repository": "pocketbase",
+    "path": "core/field_bool.go",
+    "line": 104,
+    "excerpt": "func (f *BoolField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.bool.set",
+    "native": "set a bool value",
+    "repository": "pocketbase",
+    "path": "core/field_bool.go",
+    "line": 104,
+    "excerpt": "func (f *BoolField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.bool.clear",
+    "native": "clear a bool value with its empty value",
+    "repository": "pocketbase",
+    "path": "core/field_bool.go",
+    "line": 104,
+    "excerpt": "func (f *BoolField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.bool.refused-empty",
+    "native": "an empty bool value in a required field",
+    "repository": "pocketbase",
+    "path": "core/field_bool.go",
+    "line": 109,
+    "excerpt": "func (f *BoolField) ValidateValue(ctx context.Context, app App, record *Record) error {"
+  },
+  {
+    "id": "field.date.read",
+    "native": "read a stored date value",
+    "repository": "pocketbase",
+    "path": "core/field_date.go",
+    "line": 114,
+    "excerpt": "func (f *DateField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.date.set",
+    "native": "set a date value",
+    "repository": "pocketbase",
+    "path": "core/field_date.go",
+    "line": 114,
+    "excerpt": "func (f *DateField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.date.clear",
+    "native": "clear a date value with its empty value",
+    "repository": "pocketbase",
+    "path": "core/field_date.go",
+    "line": 114,
+    "excerpt": "func (f *DateField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.date.refused-empty",
+    "native": "an empty date value in a required field",
+    "repository": "pocketbase",
+    "path": "core/field_date.go",
+    "line": 122,
+    "excerpt": "func (f *DateField) ValidateValue(ctx context.Context, app App, record *Record) error {"
+  },
+  {
+    "id": "field.json.read",
+    "native": "read a stored json value",
+    "repository": "pocketbase",
+    "path": "core/field_json.go",
+    "line": 121,
+    "excerpt": "func (f *JSONField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.json.set",
+    "native": "set a json value",
+    "repository": "pocketbase",
+    "path": "core/field_json.go",
+    "line": 121,
+    "excerpt": "func (f *JSONField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.json.clear",
+    "native": "clear a json value with its empty value",
+    "repository": "pocketbase",
+    "path": "core/field_json.go",
+    "line": 121,
+    "excerpt": "func (f *JSONField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.json.refused-empty",
+    "native": "an empty json value in a required field",
+    "repository": "pocketbase",
+    "path": "core/field_json.go",
+    "line": 157,
+    "excerpt": "func (f *JSONField) ValidateValue(ctx context.Context, app App, record *Record) error {"
+  },
+  {
+    "id": "field.geo-point.read",
+    "native": "read a stored geo-point value",
+    "repository": "pocketbase",
+    "path": "core/field_geo_point.go",
+    "line": 114,
+    "excerpt": "func (f *GeoPointField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.geo-point.set",
+    "native": "set a geo-point value",
+    "repository": "pocketbase",
+    "path": "core/field_geo_point.go",
+    "line": 114,
+    "excerpt": "func (f *GeoPointField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.geo-point.clear",
+    "native": "clear a geo-point value with its empty value",
+    "repository": "pocketbase",
+    "path": "core/field_geo_point.go",
+    "line": 114,
+    "excerpt": "func (f *GeoPointField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.geo-point.refused-empty",
+    "native": "an empty geo-point value in a required field",
+    "repository": "pocketbase",
+    "path": "core/field_geo_point.go",
+    "line": 121,
+    "excerpt": "func (f *GeoPointField) ValidateValue(ctx context.Context, app App, record *Record) error {"
+  },
+  {
+    "id": "field.select-single.read",
+    "native": "read a stored select-single value",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 152,
+    "excerpt": "func (f *SelectField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.select-single.set",
+    "native": "set a select-single value",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 152,
+    "excerpt": "func (f *SelectField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.select-single.clear",
+    "native": "clear a select-single value with its empty value",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 152,
+    "excerpt": "func (f *SelectField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.select-single.refused-empty",
+    "native": "an empty select-single value in a required field",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 185,
+    "excerpt": "func (f *SelectField) ValidateValue(ctx context.Context, app App, record *Record) error {"
+  },
+  {
+    "id": "field.select-multiple.read",
+    "native": "read a stored select-multiple value",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 152,
+    "excerpt": "func (f *SelectField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.select-multiple.set",
+    "native": "set a select-multiple value",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 152,
+    "excerpt": "func (f *SelectField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.select-multiple.clear",
+    "native": "clear a select-multiple value with its empty value",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 152,
+    "excerpt": "func (f *SelectField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.select-multiple.refused-empty",
+    "native": "an empty select-multiple value in a required field",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 185,
+    "excerpt": "func (f *SelectField) ValidateValue(ctx context.Context, app App, record *Record) error {"
+  },
+  {
+    "id": "field.relation-single.read",
+    "native": "read a stored relation-single value",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 165,
+    "excerpt": "func (f *RelationField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.relation-single.set",
+    "native": "set a relation-single value",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 165,
+    "excerpt": "func (f *RelationField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.relation-single.clear",
+    "native": "clear a relation-single value with its empty value",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 165,
+    "excerpt": "func (f *RelationField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.relation-single.refused-empty",
+    "native": "an empty relation-single value in a required field",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 198,
+    "excerpt": "func (f *RelationField) ValidateValue(ctx context.Context, app App, record *Record) error {"
+  },
+  {
+    "id": "field.relation-multiple.read",
+    "native": "read a stored relation-multiple value",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 165,
+    "excerpt": "func (f *RelationField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.relation-multiple.set",
+    "native": "set a relation-multiple value",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 165,
+    "excerpt": "func (f *RelationField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.relation-multiple.clear",
+    "native": "clear a relation-multiple value with its empty value",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 165,
+    "excerpt": "func (f *RelationField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.relation-multiple.refused-empty",
+    "native": "an empty relation-multiple value in a required field",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 198,
+    "excerpt": "func (f *RelationField) ValidateValue(ctx context.Context, app App, record *Record) error {"
+  },
+  {
+    "id": "field.file-single.read",
+    "native": "read a stored file-single value",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 202,
+    "excerpt": "func (f *FileField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.file-single.set",
+    "native": "set a file-single value",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 202,
+    "excerpt": "func (f *FileField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.file-single.clear",
+    "native": "clear a file-single value with its empty value",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 202,
+    "excerpt": "func (f *FileField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.file-single.refused-empty",
+    "native": "an empty file-single value in a required field",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 241,
+    "excerpt": "func (f *FileField) ValidateValue(ctx context.Context, app App, record *Record) error {"
+  },
+  {
+    "id": "field.file-multiple.read",
+    "native": "read a stored file-multiple value",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 202,
+    "excerpt": "func (f *FileField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.file-multiple.set",
+    "native": "set a file-multiple value",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 202,
+    "excerpt": "func (f *FileField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.file-multiple.clear",
+    "native": "clear a file-multiple value with its empty value",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 202,
+    "excerpt": "func (f *FileField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.file-multiple.refused-empty",
+    "native": "an empty file-multiple value in a required field",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 241,
+    "excerpt": "func (f *FileField) ValidateValue(ctx context.Context, app App, record *Record) error {"
+  },
+  {
+    "id": "field.password.set",
+    "native": "set a password",
+    "repository": "pocketbase",
+    "path": "core/field_password.go",
+    "line": 277,
+    "excerpt": "func (f *PasswordField) FindSetter(key string) SetterFunc {"
+  },
+  {
+    "id": "field.password.hash",
+    "native": "password:hash",
+    "repository": "pocketbase",
+    "path": "core/field_password.go",
+    "line": 267,
+    "excerpt": "case f.Name + \":hash\":"
+  },
+  {
+    "id": "field.autodate.read",
+    "native": "read an autodate value",
+    "repository": "pocketbase",
+    "path": "core/field_autodate.go",
+    "line": 113,
+    "excerpt": "func (f *AutodateField) PrepareValue(record *Record, raw any) (any, error) {"
+  },
+  {
+    "id": "field.autodate.set",
+    "native": "set() of an autodate field changes nothing",
+    "repository": "pocketbase",
+    "path": "core/field_autodate.go",
+    "line": 158,
+    "excerpt": "return noopSetter"
+  },
+  {
+    "id": "field.select.append",
+    "native": "field+",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 236,
+    "excerpt": "case f.Name + \"+\":"
+  },
+  {
+    "id": "field.select.prepend",
+    "native": "+field",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 234,
+    "excerpt": "case \"+\" + f.Name:"
+  },
+  {
+    "id": "field.select.remove",
+    "native": "field-",
+    "repository": "pocketbase",
+    "path": "core/field_select.go",
+    "line": 238,
+    "excerpt": "case f.Name + \"-\":"
+  },
+  {
+    "id": "field.relation.append",
+    "native": "field+",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 311,
+    "excerpt": "case f.Name + \"+\":"
+  },
+  {
+    "id": "field.relation.prepend",
+    "native": "+field",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 309,
+    "excerpt": "case \"+\" + f.Name:"
+  },
+  {
+    "id": "field.relation.remove",
+    "native": "field-",
+    "repository": "pocketbase",
+    "path": "core/field_relation.go",
+    "line": 313,
+    "excerpt": "case f.Name + \"-\":"
+  },
+  {
+    "id": "field.file.append",
+    "native": "field+",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 668,
+    "excerpt": "case f.Name + \"+\":"
+  },
+  {
+    "id": "field.file.prepend",
+    "native": "+field",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 666,
+    "excerpt": "case \"+\" + f.Name:"
+  },
+  {
+    "id": "field.file.remove",
+    "native": "field-",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 670,
+    "excerpt": "case f.Name + \"-\":"
+  },
+  {
+    "id": "field.number.add",
+    "native": "field+",
+    "repository": "pocketbase",
+    "path": "core/field_number.go",
+    "line": 216,
+    "excerpt": "case f.Name + \"+\":"
+  },
+  {
+    "id": "field.number.subtract",
+    "native": "field-",
+    "repository": "pocketbase",
+    "path": "core/field_number.go",
+    "line": 218,
+    "excerpt": "case f.Name + \"-\":"
+  },
+  {
+    "id": "field.text.autogenerate",
+    "native": "field:autogenerate",
+    "repository": "pocketbase",
+    "path": "core/field_text.go",
+    "line": 383,
+    "excerpt": "case f.Name + autogenerateModifier:"
+  },
+  {
+    "id": "field.file.unsaved",
+    "native": "field:unsaved",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 644,
+    "excerpt": "case f.Name + \":unsaved\":"
+  },
+  {
+    "id": "field.file.uploaded",
+    "native": "field:uploaded, deprecated",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 648,
+    "excerpt": "case f.Name + \":uploaded\":"
+  },
+  {
+    "id": "field.modifiers-combined",
+    "native": "a base key together with its modifiers",
+    "repository": "pocketbase",
+    "path": "core/record_model.go",
+    "line": 1366,
+    "excerpt": "// we would explicitly apply shorter keys first for a more consistent and reproducible behavior."
+  },
+  {
+    "id": "field.omitted-key",
+    "native": "a key the data omits keeps its value",
+    "repository": "pocketbase",
+    "path": "core/record_model.go",
+    "line": 943,
+    "excerpt": "func (m *Record) Load(data map[string]any) {"
+  },
+  {
+    "id": "field.unknown-key",
+    "native": "a key without a field is custom data",
+    "repository": "pocketbase",
+    "path": "core/record_model.go",
+    "line": 853,
+    "excerpt": "func (m *Record) SetRaw(key string, value any) {"
+  },
+  {
+    "id": "record.shape.collection-id",
+    "native": "collectionId in every response",
+    "repository": "pocketbase",
+    "path": "core/field.go",
+    "line": 21,
+    "excerpt": "FieldNameCollectionId    = \"collectionId\""
+  },
+  {
+    "id": "record.shape.collection-name",
+    "native": "collectionName in every response",
+    "repository": "pocketbase",
+    "path": "core/field.go",
+    "line": 22,
+    "excerpt": "FieldNameCollectionName  = \"collectionName\""
+  },
+  {
+    "id": "record.shape.expand",
+    "native": "expand in a response",
+    "repository": "pocketbase",
+    "path": "core/record_model.go",
+    "line": 1324,
+    "excerpt": "export[FieldNameExpand] = record.expand.GetAll()"
+  },
+  {
+    "id": "record.shape.hidden",
+    "native": "hidden fields are absent from responses",
+    "repository": "pocketbase",
+    "path": "core/record_model.go",
+    "line": 1267,
+    "excerpt": "func (record *Record) PublicExport() map[string]any {"
+  },
+  {
+    "id": "record.shape.email-visibility",
+    "native": "email is absent without emailVisibility",
+    "repository": "pocketbase",
+    "path": "core/record_model.go",
+    "line": 830,
+    "excerpt": "func (m *Record) IgnoreEmailVisibility(state bool) *Record {"
+  },
+  {
+    "id": "record.shape.unchanged-columns",
+    "native": "save of a column subset marked with ignoreUnchangedFields(true) writes the changed columns only",
+    "repository": "pocketbase",
+    "path": "core/record_model.go",
+    "line": 844,
+    "excerpt": "func (m *Record) IgnoreUnchangedFields(state bool) *Record {"
+  },
+  {
+    "id": "jsvm.collection-argument.name",
+    "native": "a collection name",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 202,
+    "excerpt": "return app.FindCachedCollectionByNameOrId(c)"
+  },
+  {
+    "id": "jsvm.collection-argument.id",
+    "native": "a collection ID",
+    "repository": "pocketbase",
+    "path": "core/collection_query.go",
+    "line": 99,
+    "excerpt": "func (app *BaseApp) FindCachedCollectionByNameOrId(nameOrId string) (*Collection, error) {"
+  },
+  {
+    "id": "jsvm.collection-argument.model",
+    "native": "a Collection model",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 197,
+    "excerpt": "case *Collection:"
+  },
+  {
+    "id": "jsvm.findRecordById.filters",
+    "native": "optFilters of findRecordById",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 214,
+    "excerpt": "optFilters ...func(q *dbx.SelectQuery) error,"
+  },
+  {
+    "id": "jsvm.findRecordById.not-found",
+    "native": "findRecordById without a row",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 236,
+    "excerpt": "err = query.Limit(1).One(record)"
+  },
+  {
+    "id": "jsvm.findRecordsByIds.filters",
+    "native": "optFilters of findRecordsByIds",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 249,
+    "excerpt": "optFilters ...func(q *dbx.SelectQuery) error,"
+  },
+  {
+    "id": "jsvm.findRecordsByIds.order",
+    "native": "missing and repeated IDs of findRecordsByIds",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 259,
+    "excerpt": "list.ToInterfaceSlice(recordIds)...,"
+  },
+  {
+    "id": "jsvm.findAllRecords.expressions",
+    "native": "exprs of findAllRecords",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 296,
+    "excerpt": "func (app *BaseApp) FindAllRecords(collectionModelOrIdentifier any, exprs ...dbx.Expression) ([]*Record, error) {"
+  },
+  {
+    "id": "jsvm.findFirstRecordByData.refused-field",
+    "native": "findFirstRecordByData with an unknown field",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 324,
+    "excerpt": "return nil, errors.New(\"invalid or missing field \" + key)"
+  },
+  {
+    "id": "jsvm.findRecordsByFilter.sort",
+    "native": "sort of findRecordsByFilter",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 398,
+    "excerpt": "if sort != \"\" {"
+  },
+  {
+    "id": "jsvm.findRecordsByFilter.limit",
+    "native": "limit of findRecordsByFilter, none when <= 0",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 420,
+    "excerpt": "if limit > 0 {"
+  },
+  {
+    "id": "jsvm.findRecordsByFilter.offset",
+    "native": "offset of findRecordsByFilter",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 416,
+    "excerpt": "if offset > 0 {"
+  },
+  {
+    "id": "jsvm.findRecordsByFilter.params",
+    "native": "params of findRecordsByFilter",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 391,
+    "excerpt": "expr, err := search.FilterData(filter).BuildExpr(resolver, params...)"
+  },
+  {
+    "id": "jsvm.findRecordsByFilter.empty-filter",
+    "native": "an empty filter matches every record",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 390,
+    "excerpt": "if filter != \"\" {"
+  },
+  {
+    "id": "jsvm.findFirstRecordByFilter.not-found",
+    "native": "findFirstRecordByFilter without a row",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 454,
+    "excerpt": "return nil, sql.ErrNoRows"
+  },
+  {
+    "id": "jsvm.countRecords.expressions",
+    "native": "exprs of countRecords",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 464,
+    "excerpt": "q := app.RecordQuery(collectionModelOrIdentifier).Select(\"count(*)\")"
+  },
+  {
+    "id": "jsvm.recordQuery.one",
+    "native": "recordQuery(...).one(record)",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 26,
+    "excerpt": "func (app *BaseApp) RecordQuery(collectionModelOrIdentifier any) *dbx.SelectQuery {"
+  },
+  {
+    "id": "jsvm.recordQuery.all",
+    "native": "recordQuery(...).all(arrayOf(new Record()))",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 26,
+    "excerpt": "func (app *BaseApp) RecordQuery(collectionModelOrIdentifier any) *dbx.SelectQuery {"
+  },
+  {
+    "id": "jsvm.findAuthRecordByToken.auth",
+    "native": "valid type \"auth\"",
+    "repository": "pocketbase",
+    "path": "core/record_tokens.go",
+    "line": 13,
+    "excerpt": "TokenTypeAuth          = \"auth\""
+  },
+  {
+    "id": "jsvm.findAuthRecordByToken.file",
+    "native": "valid type \"file\"",
+    "repository": "pocketbase",
+    "path": "core/record_tokens.go",
+    "line": 14,
+    "excerpt": "TokenTypeFile          = \"file\""
+  },
+  {
+    "id": "jsvm.findAuthRecordByToken.verification",
+    "native": "valid type \"verification\"",
+    "repository": "pocketbase",
+    "path": "core/record_tokens.go",
+    "line": 15,
+    "excerpt": "TokenTypeVerification  = \"verification\""
+  },
+  {
+    "id": "jsvm.findAuthRecordByToken.passwordReset",
+    "native": "valid type \"passwordReset\"",
+    "repository": "pocketbase",
+    "path": "core/record_tokens.go",
+    "line": 16,
+    "excerpt": "TokenTypePasswordReset = \"passwordReset\""
+  },
+  {
+    "id": "jsvm.findAuthRecordByToken.emailChange",
+    "native": "valid type \"emailChange\"",
+    "repository": "pocketbase",
+    "path": "core/record_tokens.go",
+    "line": 17,
+    "excerpt": "TokenTypeEmailChange   = \"emailChange\""
+  },
+  {
+    "id": "jsvm.findAuthRecordByEmail.refused-base",
+    "native": "findAuthRecordByEmail on a base collection",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 555,
+    "excerpt": "return nil, fmt.Errorf(\"%q is not an auth collection\", collection.Name)"
+  },
+  {
+    "id": "jsvm.canAccessRecord.null",
+    "native": "canAccessRecord with a null rule",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 606,
+    "excerpt": "if accessRule == nil {"
+  },
+  {
+    "id": "jsvm.canAccessRecord.superuser",
+    "native": "canAccessRecord as a superuser",
+    "repository": "pocketbase",
+    "path": "core/record_query.go",
+    "line": 584,
+    "excerpt": "// Rule and db checks are ignored in case requestInfo.Auth is a superuser."
+  },
+  {
+    "id": "jsvm.expandRecords.fetch",
+    "native": "optFetchFunc of expandRecord and expandRecords",
+    "repository": "pocketbase",
+    "path": "core/record_query_expand.go",
+    "line": 16,
+    "excerpt": "type ExpandFetchFunc func(relCollection *Collection, relIds []string) ([]*Record, error)"
+  },
+  {
+    "id": "jsvm.expandRecords.failed",
+    "native": "the map of failed expand paths",
+    "repository": "pocketbase",
+    "path": "core/record_query_expand.go",
+    "line": 41,
+    "excerpt": "failed[expand] = err"
+  },
+  {
+    "id": "jsvm.runInTransaction.commit",
+    "native": "runInTransaction commits when the callback returns",
+    "repository": "pocketbase",
+    "path": "core/db_tx.go",
+    "line": 14,
+    "excerpt": "func (app *BaseApp) RunInTransaction(fn func(txApp App) error) error {"
+  },
+  {
+    "id": "jsvm.runInTransaction.nested",
+    "native": "runInTransaction inside a transaction",
+    "repository": "pocketbase",
+    "path": "core/db_tx.go",
+    "line": 25,
+    "excerpt": "func (app *BaseApp) runInTransaction(db dbx.Builder, fn func(txApp App) error, isForAuxDB bool) error {"
+  },
+  {
+    "id": "jsvm.runInTransaction.rollback",
+    "native": "runInTransaction rolls back when the callback throws",
+    "repository": "pocketbase",
+    "path": "core/db_tx.go",
+    "line": 32,
+    "excerpt": "txErr := txOrDB.Transactional(func(tx *dbx.Tx) error {"
+  },
+  {
+    "id": "jsvm.delete.refused-view",
+    "native": "delete of a view record",
+    "repository": "pocketbase",
+    "path": "core/record_model.go",
+    "line": 426,
+    "excerpt": "return errors.New(\"view records cannot be deleted\")"
+  },
+  {
+    "id": "sdk.request.auto-cancellation",
+    "native": "a new request cancels the pending one with the same key",
+    "repository": "js-sdk",
+    "path": "src/Client.ts",
+    "line": 579,
+    "excerpt": "if (this.enableAutoCancellation && options.requestKey !== null) {"
+  },
+  {
+    "id": "sdk.request.no-cancellation",
+    "native": "requestKey: null",
+    "repository": "js-sdk",
+    "path": "src/Client.ts",
+    "line": 535,
+    "excerpt": "options.requestKey = null;"
+  },
+  {
+    "id": "sdk.request.authorization",
+    "native": "the authStore token is sent as Authorization",
+    "repository": "js-sdk",
+    "path": "src/Client.ts",
+    "line": 574,
+    "excerpt": "Authorization: this.authStore.token,"
+  },
+  {
+    "id": "sdk.request.error",
+    "native": "a failed request rejects with ClientResponseError",
+    "repository": "js-sdk",
+    "path": "src/Client.ts",
+    "line": 503,
+    "excerpt": "throw new ClientResponseError(err);"
+  },
+  {
+    "id": "sdk.request.body-multipart",
+    "native": "a body with File or Blob values becomes FormData",
+    "repository": "js-sdk",
+    "path": "src/tools/formdata.ts",
+    "line": 55,
+    "excerpt": "export function convertToFormDataIfNeeded(body: any): any {"
+  },
+  {
+    "id": "sdk.request.body-form-data",
+    "native": "a FormData body",
+    "repository": "js-sdk",
+    "path": "src/tools/formdata.ts",
+    "line": 21,
+    "excerpt": "export function isFormData(body: any): boolean {"
+  },
+  {
+    "id": "sdk.getFullList.pages",
+    "native": "getFullList requests pages until a short one",
+    "repository": "js-sdk",
+    "path": "src/services/CrudService.ts",
+    "line": 254,
+    "excerpt": "return this.getList(page, batchSize || 1000, options).then((list) => {"
+  },
+  {
+    "id": "sdk.getFirstListItem.not-found",
+    "native": "getFirstListItem without a record rejects with 404",
+    "repository": "js-sdk",
+    "path": "src/services/CrudService.ts",
+    "line": 122,
+    "excerpt": "status: 404,"
+  },
+  {
+    "id": "sdk.getOne.empty-id",
+    "native": "getOne(\"\") rejects with 404 before a request",
+    "repository": "js-sdk",
+    "path": "src/services/CrudService.ts",
+    "line": 140,
+    "excerpt": "* If `id` is empty it will throw a 404 error."
+  },
+  {
+    "id": "sdk.auth-store.login",
+    "native": "an auth response is saved in the authStore",
+    "repository": "js-sdk",
+    "path": "src/services/RecordService.ts",
+    "line": 321,
+    "excerpt": "this.client.authStore.save(responseData?.token, record as any);"
+  },
+  {
+    "id": "sdk.auth-store.update",
+    "native": "updating the signed-in record updates the authStore",
+    "repository": "js-sdk",
+    "path": "src/services/RecordService.ts",
+    "line": 281,
+    "excerpt": "this.client.authStore.save(this.client.authStore.token, authRecord);"
+  },
+  {
+    "id": "sdk.auth-store.delete",
+    "native": "deleting the signed-in record clears the authStore",
+    "repository": "js-sdk",
+    "path": "src/services/RecordService.ts",
+    "line": 304,
+    "excerpt": "this.client.authStore.clear();"
+  },
+  {
+    "id": "sdk.auth-store.verification",
+    "native": "confirmVerification updates the authStore",
+    "repository": "js-sdk",
+    "path": "src/services/RecordService.ts",
+    "line": 937,
+    "excerpt": "this.client.authStore.save(this.client.authStore.token, model);"
+  },
+  {
+    "id": "sdk.auth-store.email-change",
+    "native": "confirmEmailChange clears the authStore",
+    "repository": "js-sdk",
+    "path": "src/services/RecordService.ts",
+    "line": 1037,
+    "excerpt": "this.client.authStore.clear();"
+  },
+  {
+    "id": "sdk.auth.oauth2-popup",
+    "native": "authWithOAuth2 without urlCallback opens a popup",
+    "repository": "js-sdk",
+    "path": "src/services/RecordService.ts",
+    "line": 574,
+    "excerpt": "eagerDefaultPopup = openBrowserPopup(undefined);"
+  },
+  {
+    "id": "sdk.auth.oauth2-realtime",
+    "native": "authWithOAuth2 waits for the @oauth2 realtime message",
+    "repository": "js-sdk",
+    "path": "src/services/RecordService.ts",
+    "line": 634,
+    "excerpt": "await realtime.subscribe(\"@oauth2\", async (e) => {"
+  },
+  {
+    "id": "sdk.auth.impersonate-client",
+    "native": "impersonate returns a separate client",
+    "repository": "js-sdk",
+    "path": "src/services/RecordService.ts",
+    "line": 1162,
+    "excerpt": "const client = new Client("
+  },
+  {
+    "id": "sdk.auth.mfa-id",
+    "native": "mfaId of the second MFA step",
+    "repository": "pocketbase",
+    "path": "apis/record_helpers.go",
+    "line": 203,
+    "excerpt": "mfaId := e.Request.URL.Query().Get(\"mfaId\")"
+  },
+  {
+    "id": "sdk.batch.create",
+    "native": "POST item",
+    "repository": "pocketbase",
+    "path": "apis/batch.go",
+    "line": 63,
+    "excerpt": "regexp.MustCompile(`^POST /api/collections/(?P<collection>[^\\/\\?]+)/records(\\?.*)?$`): func(app core.App, ir *core.InternalRequest, params map[string]string, next func(any) error) HandleFunc {"
+  },
+  {
+    "id": "sdk.batch.update",
+    "native": "PATCH item",
+    "repository": "pocketbase",
+    "path": "apis/batch.go",
+    "line": 66,
+    "excerpt": "regexp.MustCompile(`^PATCH /api/collections/(?P<collection>[^\\/\\?]+)/records/(?P<id>[^\\/\\?]+)(\\?.*)?$`): func(app core.App, ir *core.InternalRequest, params map[string]string, next func(any) error) HandleFunc {"
+  },
+  {
+    "id": "sdk.batch.delete",
+    "native": "DELETE item",
+    "repository": "pocketbase",
+    "path": "apis/batch.go",
+    "line": 69,
+    "excerpt": "regexp.MustCompile(`^DELETE /api/collections/(?P<collection>[^\\/\\?]+)/records/(?P<id>[^\\/\\?]+)(\\?.*)?$`): func(app core.App, ir *core.InternalRequest, params map[string]string, next func(any) error) HandleFunc {"
+  },
+  {
+    "id": "sdk.batch.upsert",
+    "native": "PUT item",
+    "repository": "pocketbase",
+    "path": "apis/batch.go",
+    "line": 40,
+    "excerpt": "regexp.MustCompile(`^PUT /api/collections/(?P<collection>[^\\/\\?]+)/records(?P<query>\\?.*)?$`): func(app core.App, ir *core.InternalRequest, params map[string]string, next func(any) error) HandleFunc {"
+  },
+  {
+    "id": "sdk.batch.refused-action",
+    "native": "a batch item that is no record create, update, delete or upsert",
+    "repository": "pocketbase",
+    "path": "apis/batch.go",
+    "line": 285,
+    "excerpt": "return nil, errors.New(\"unknown batch request action\")"
+  },
+  {
+    "id": "sdk.batch.rollback",
+    "native": "one failing item rolls back the batch",
+    "repository": "pocketbase",
+    "path": "apis/batch.go",
+    "line": 193,
+    "excerpt": "return p.app.RunInTransaction(func(txApp core.App) error {"
+  },
+  {
+    "id": "sdk.batch.item-query",
+    "native": "query options of an item",
+    "repository": "js-sdk",
+    "path": "src/services/BatchService.ts",
+    "line": 208,
+    "excerpt": "if (typeof options.query !== \"undefined\") {"
+  },
+  {
+    "id": "sdk.batch.item-headers",
+    "native": "headers of an item",
+    "repository": "js-sdk",
+    "path": "src/services/BatchService.ts",
+    "line": 202,
+    "excerpt": "request.headers = options.headers;"
+  },
+  {
+    "id": "sdk.batch.item-files",
+    "native": "files of an item",
+    "repository": "js-sdk",
+    "path": "src/services/BatchService.ts",
+    "line": 204,
+    "excerpt": "request.files = {};"
+  },
+  {
+    "id": "sdk.file.thumb-default",
+    "native": "thumb=100x100",
+    "repository": "pocketbase",
+    "path": "apis/file.go",
+    "line": 23,
+    "excerpt": "var defaultThumbSizes = []string{\"100x100\"}"
+  },
+  {
+    "id": "sdk.file.thumb-crop",
+    "native": "thumb=WxH, WxHt and WxHb",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 120,
+    "excerpt": "//   - WxH  (eg. 100x300) - crop to WxH viewbox (from center)"
+  },
+  {
+    "id": "sdk.file.thumb-fit",
+    "native": "thumb=WxHf",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 123,
+    "excerpt": "//   - WxHf (eg. 100x300f) - fit inside a WxH viewbox (without cropping)"
+  },
+  {
+    "id": "sdk.file.thumb-resize",
+    "native": "thumb=0xH and Wx0",
+    "repository": "pocketbase",
+    "path": "core/field_file.go",
+    "line": 124,
+    "excerpt": "//   - 0xH  (eg. 0x300)    - resize to H height preserving the aspect ratio"
+  },
+  {
+    "id": "sdk.file.token",
+    "native": "token of a protected file",
+    "repository": "pocketbase",
+    "path": "apis/file.go",
+    "line": 115,
+    "excerpt": "token := e.Request.URL.Query().Get(\"token\")"
+  },
+  {
+    "id": "sdk.file.download-false",
+    "native": "download: false is left out of the URL",
+    "repository": "js-sdk",
+    "path": "src/services/FileService.ts",
+    "line": 43,
+    "excerpt": "if (queryParams.download === false) {"
+  },
+  {
+    "id": "sdk.realtime.all",
+    "native": "subscribe(\"*\")",
+    "repository": "js-sdk",
+    "path": "src/services/RecordService.ts",
+    "line": 136,
+    "excerpt": "* If `topic` is the wildcard \"*\", then this method will subscribe to"
+  },
+  {
+    "id": "sdk.realtime.record",
+    "native": "subscribe(recordId)",
+    "repository": "js-sdk",
+    "path": "src/services/RecordService.ts",
+    "line": 139,
+    "excerpt": "* If `topic` is a record id, then this method will subscribe only"
+  },
+  {
+    "id": "sdk.realtime.reconnect",
+    "native": "subscriptions are sent again after a reconnect",
+    "repository": "js-sdk",
+    "path": "src/services/RealtimeService.ts",
+    "line": 331,
+    "excerpt": "private async sendSubscriptions(): Promise<void> {"
+  },
+  {
+    "id": "sdk.realtime.access",
+    "native": "events follow the list and view rules of the subscriber",
+    "repository": "pocketbase",
+    "path": "apis/realtime.go",
+    "line": 856,
+    "excerpt": "func realtimeCanAccessRecord("
+  },
+  {
+    "id": "sdk.realtime.action.create",
+    "native": "action \"create\"",
+    "repository": "pocketbase",
+    "path": "apis/realtime.go",
+    "line": 423,
+    "excerpt": "err := realtimeBroadcastRecord(e.App, \"create\", record, false)"
+  },
+  {
+    "id": "sdk.realtime.action.update",
+    "native": "action \"update\"",
+    "repository": "pocketbase",
+    "path": "apis/realtime.go",
+    "line": 443,
+    "excerpt": "err := realtimeBroadcastRecord(e.App, \"update\", record, false)"
+  },
+  {
+    "id": "sdk.realtime.action.delete",
+    "native": "action \"delete\"",
+    "repository": "pocketbase",
+    "path": "apis/realtime.go",
+    "line": 467,
+    "excerpt": "err := realtimeBroadcastRecord(e.App, \"delete\", record, true, app)"
+  },
+  {
+    "id": "jsvm.lint.layer-boundaries",
+    "native": "layer-boundaries over every pb-query/jsvm entry",
+    "repository": "pb-query",
+    "path": "packages/pb-eslint/src/rules/layer-boundaries.ts"
+  },
+  {
+    "id": "jsvm.lint.no-global-app-in-transaction",
+    "native": "no-global-app-in-transaction over every pb-query/jsvm entry",
+    "repository": "pb-query",
+    "path": "packages/pb-eslint/src/rules/no-global-app-in-transaction.ts"
+  },
+  {
+    "id": "jsvm.lint.no-hook-outer-scope",
+    "native": "no-hook-outer-scope over every pb-query/jsvm entry",
+    "repository": "pb-query",
+    "path": "packages/pb-eslint/src/rules/no-hook-outer-scope.ts"
+  },
+  {
+    "id": "jsvm.lint.no-node-in-jsvm",
+    "native": "no-node-in-jsvm over every pb-query/jsvm entry",
+    "repository": "pb-query",
+    "path": "packages/pb-eslint/src/rules/no-node-in-jsvm.ts"
+  },
+  {
+    "id": "jsvm.lint.no-query-in-loop",
+    "native": "no-query-in-loop over every pb-query/jsvm entry",
+    "repository": "pb-query",
+    "path": "packages/pb-eslint/src/rules/no-query-in-loop.ts"
+  },
+  {
+    "id": "jsvm.lint.no-unbounded-query",
+    "native": "no-unbounded-query over every pb-query/jsvm entry",
+    "repository": "pb-query",
+    "path": "packages/pb-eslint/src/rules/no-unbounded-query.ts"
+  },
+  {
+    "id": "jsvm.lint.no-unsafe-query-interpolation",
+    "native": "no-unsafe-query-interpolation over every pb-query/jsvm entry",
+    "repository": "pb-query",
+    "path": "packages/pb-eslint/src/rules/no-unsafe-query-interpolation.ts"
+  },
+  {
+    "id": "jsvm.lint.prefer-query-builder",
+    "native": "prefer-query-builder over every pb-query/jsvm entry",
+    "repository": "pb-query",
+    "path": "packages/pb-eslint/src/rules/prefer-query-builder.ts"
+  },
+  {
+    "id": "jsvm.lint.prefer-typed-fields",
+    "native": "prefer-typed-fields over every pb-query/jsvm entry",
+    "repository": "pb-query",
+    "path": "packages/pb-eslint/src/rules/prefer-typed-fields.ts"
+  },
+  {
+    "id": "sdk.lint.layer-boundaries",
+    "native": "layer-boundaries over every pb-query/sdk entry",
+    "repository": "pb-query",
+    "path": "packages/pb-eslint/src/rules/layer-boundaries.ts"
+  },
+  {
+    "id": "sdk.lint.no-query-in-loop",
+    "native": "no-query-in-loop over every pb-query/sdk entry",
+    "repository": "pb-query",
+    "path": "packages/pb-eslint/src/rules/no-query-in-loop.ts"
+  },
+  {
+    "id": "sdk.lint.no-unbounded-query",
+    "native": "no-unbounded-query over every pb-query/sdk entry",
+    "repository": "pb-query",
+    "path": "packages/pb-eslint/src/rules/no-unbounded-query.ts"
+  },
+  {
+    "id": "sdk.lint.no-unsafe-query-interpolation",
+    "native": "no-unsafe-query-interpolation over every pb-query/sdk entry",
+    "repository": "pb-query",
+    "path": "packages/pb-eslint/src/rules/no-unsafe-query-interpolation.ts"
+  },
+  {
+    "id": "sdk.lint.prefer-query-builder",
+    "native": "prefer-query-builder over every pb-query/sdk entry",
+    "repository": "pb-query",
+    "path": "packages/pb-eslint/src/rules/prefer-query-builder.ts"
+  },
+  {
+    "id": "jsvm.lint.event-app-assignment",
+    "native": "e.app = txApp; e.next() inside runInTransaction",
+    "repository": "pb-query",
+    "path": "packages/pb-eslint/src/rules/no-global-app-in-transaction.ts"
+  },
+  {
+    "id": "sdk.lint.batch-send-in-loop",
+    "native": "send() of a batch in a loop, and queueing items in one",
+    "repository": "pb-query",
+    "path": "packages/pb-eslint/src/rules/no-query-in-loop.ts"
+  }
+]

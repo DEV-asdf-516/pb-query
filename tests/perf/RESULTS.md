@@ -2929,3 +2929,120 @@ Non-equivalent: none.
 Within trial noise (the p50 change does not exceed the larger trial range of the two cells): small record-sql-1-global worktree against record-sql-1 worktree; small record-sql-1-global vanilla-native against record-sql-1 vanilla-native; small record-sql-1-global vanilla-plain against record-sql-1 vanilla-plain; large record-sql-1-global worktree against record-sql-1 worktree; large record-sql-1-global vanilla-native against record-sql-1 vanilla-native; large record-sql-1-global vanilla-plain against record-sql-1 vanilla-plain.
 
 <!-- feature-006-report:end -->
+
+## data-api-reviewed (PocketBase data API work, after pb-query 0.6.0)
+
+The reviewed source of the data API work against 0.6.0, and the first times of the calls that 0.6.0 does not have.
+
+- Command: `npm run perf -- --name data-api-reviewed --variants baseline=git:be0611d,again=git:be0611d,worktree,vanilla-native,vanilla-plain
+  --fixtures <97 ids> --sample-ms 5 --max-load 5 --cold-fixtures pk`, then `npm run sdk-cost -w tests/perf -- --name data-api-reviewed`. Both
+  scales, 5 paired trials of 200 samples and 200 individual executions, timing protocol 2, created 2026-12-20T16:24Z.
+- `baseline` and `again` are the same source, the release commit of 0.6.0. The largest difference of one of their trials is the noise of a
+  fixture; a change counts only beyond it.
+- Fixtures: the Record, per-request context and porting fixtures, `schema-declare`, `adapter-records`, every `data-*` fixture and the SQL controls
+  `pk`, `views-20`, `rows-100-wide`, `in-100`, `bulk-insert-bind` and `json-rows-insert-7`.
+- One-minute load average 1.6 to 3.4, limit 5. Discarded trials: none.
+- The raw files (12 MB and 0.7 MB) are not in the repository, so the spec does not check the tables below; the commands above reproduce them.
+- Memory was not measured.
+
+### Against 0.6.0
+
+58 fixtures at two scales give 116 comparisons of p50: 32 slower, 9 faster, 75 within the noise. No SQL control is slower.
+
+| fixture (small / large) | 0.6.0 p50 ms | p50 ms | change | noise |
+|---|---:|---:|---:|---:|
+| `record-save` | 0.049 / 0.050 | 0.051 / 0.052 | +3.5 % / +2.7 % (noise) | 1.1 % / 5.2 % |
+| `record-save-native` | 0.034 / 0.035 | 0.035 / 0.036 | +5.1 % / +3.5 % (noise) | 5.0 % / 7.3 % |
+| `record-save-none` | 0.034 / 0.035 | 0.035 / 0.036 | +2.9 % (noise) / +6.9 % (noise) | 9.7 % / 7.4 % |
+| `record-save-wide` | 0.156 / 0.159 | 0.162 / 0.164 | +4.0 % / +3.1 % | 1.1 % / 1.6 % |
+| `record-save-wide-none` | 0.099 / 0.094 | 0.098 / 0.099 | -1.3 % (noise) / +5.4 % (noise) | 9.4 % / 12.9 % |
+| `record-update-native` | 0.057 / 0.057 | 0.057 / 0.058 | +0.1 % (noise) / +0.2 % (noise) | 2.0 % / 15.1 % |
+| `record-update-wide-none` | 0.125 / 0.127 | 0.129 / 0.133 | +3.3 % / +4.0 % | 0.5 % / 0.6 % |
+| `record-create-native` | 0.041 / 0.040 | 0.041 / 0.039 | -0.5 % (noise) / -1.1 % (noise) | 7.3 % / 1.7 % |
+| `record-find-1` | 0.066 / 0.066 | 0.067 / 0.067 | +1.8 % / +1.9 % | 1.7 % / 0.2 % |
+| `context-tx-per-call` | 0.275 / 0.277 | 0.277 / 0.281 | +0.8 % / +1.2 % (noise) | 0.4 % / 1.3 % |
+| `record-find-100` | 0.774 / 0.777 | 0.751 / 0.752 | -2.7 % / -3.3 % | 0.9 % / 1.1 % |
+| `record-find-100-select` | 0.804 / 0.793 | 0.774 / 0.772 | -3.5 % / -3.2 % (noise) | 2.5 % / 5.2 % |
+| `record-tx-wide-none` | 0.142 / 0.140 | 0.145 / 0.146 | +2.5 % (noise) / +3.4 % | 13.8 % / 1.1 % |
+| `schema-declare` | 0.199 / 0.201 | 0.177 / 0.176 | -11.0 % / -11.6 % | 2.2 % / 3.9 % |
+| `adapter-records` | 0.003 / 0.003 | 0.002 / 0.002 | -10.9 % / -13.6 % | 0.8 % / 1.0 % |
+
+- What is slower costs at most 6.0 us per operation and at most 5.1 %. "(noise)" marks a change within the noise of its fixture.
+- **Saving a loaded Record** takes 1.5 to 6.0 us longer (3.1 to 5.1 %) in the fixtures where the change exceeds the noise. Before a save became a
+  plain `app.save`, an earlier run of this work had measured 4 to 5 us (8 to 16 %) for a Record of the narrow schema.
+- No fixture misses a budget that it met in 0.6.0. `record-find-100`, `record-find-100-wide`, `views-20` and `in-100` miss the p50 budget as they did
+  in 0.6.0, `record-find-100-wide` the p95 budget too.
+- The other SQL fixtures were timed on 2026-12-20, before the last changes to the Record adapter and the field declarations. No
+  slowdown beyond the noise was larger than 1 % there, and the SQL builders and their compiler did not change afterwards.
+
+### Calls added after 0.6.0
+
+Overhead over `vanilla-plain`, the same native calls by hand. Every fixture meets both budgets: the p50 overhead is at most 0.163 ms
+(limit 0.200 ms or 10 %), the p95 overhead at most 0.219 ms (limit 0.500 ms or 10 %).
+
+| fixture (small / large) | p50 ms | `vanilla-plain` p50 ms | overhead p50 ms | overhead p95 ms |
+|---|---:|---:|---:|---:|
+| `data-find-id` | 0.036 / 0.036 | 0.028 / 0.028 | 0.008 / 0.008 | 0.011 / 0.011 |
+| `data-find-id-filter` | 0.067 / 0.067 | 0.040 / 0.040 | 0.027 / 0.026 | 0.037 / 0.039 |
+| `data-find-ids-20` | 0.162 / 0.165 | 0.153 / 0.156 | 0.009 / 0.009 | 0.013 / 0.008 |
+| `data-find-ids-filter` | 0.139 / 0.143 | 0.117 / 0.120 | 0.022 / 0.022 | 0.035 / 0.035 |
+| `data-find-all` | 0.089 / 0.091 | 0.067 / 0.069 | 0.022 / 0.022 | 0.028 / 0.029 |
+| `data-find-by-data` | 0.037 / 0.038 | 0.028 / 0.028 | 0.009 / 0.010 | 0.012 / 0.013 |
+| `data-find-first-filter` | 0.075 / 0.075 | 0.034 / 0.035 | 0.041 / 0.040 | 0.056 / 0.054 |
+| `data-find-filter` | 0.165 / 0.164 | 0.131 / 0.131 | 0.034 / 0.034 | 0.047 / 0.046 |
+| `data-find-partial` | 0.043 / 0.043 | 0.022 / 0.023 | 0.021 / 0.021 | 0.029 / 0.026 |
+| `data-find-partial-20` | 0.178 / 0.180 | 0.132 / 0.135 | 0.046 / 0.045 | 0.057 / 0.056 |
+| `data-count` | 0.030 / 0.030 | 0.012 / 0.013 | 0.018 / 0.018 | 0.024 / 0.023 |
+| `data-find-view-file` | 0.086 / 0.086 | 0.077 / 0.077 | 0.009 / 0.009 | 0.012 / 0.013 |
+| `data-find-email` | 0.030 / 0.030 | 0.022 / 0.022 | 0.008 / 0.008 | 0.011 / 0.011 |
+| `data-find-token` | 0.031 / 0.031 | 0.021 / 0.021 | 0.010 / 0.010 | 0.014 / 0.014 |
+| `data-expand-1` | 0.149 / 0.155 | 0.095 / 0.098 | 0.054 / 0.057 | 0.078 / 0.115 |
+| `data-expand-20` | 0.686 / 0.719 | 0.619 / 0.656 | 0.067 / 0.064 | 0.080 / 0.108 |
+| `data-query-expand` | 0.436 / 0.394 | 0.273 / 0.231 | 0.163 / 0.163 | 0.199 / 0.219 |
+| `data-dynamic-select` | 0.225 / 0.227 | 0.157 / 0.158 | 0.068 / 0.069 | 0.091 / 0.090 |
+| `data-collection-get` | 0.408 / 0.401 | 0.366 / 0.370 | 0.043 / 0.031 | 0.041 / 0.064 |
+| `data-collection-rules` | 0.059 / 0.059 | 0.035 / 0.035 | 0.024 / 0.023 | 0.032 / 0.031 |
+| `data-access-rule` | 0.135 / 0.134 | 0.060 / 0.061 | 0.074 / 0.073 | 0.104 / 0.105 |
+| `data-filter-grammar` | 0.548 / 0.645 | 0.413 / 0.511 | 0.134 / 0.134 | 0.189 / 0.185 |
+| `data-filter-operands` | 0.334 / 2.141 | 0.212 / 2.012 | 0.122 / 0.129 | 0.170 / 0.173 |
+| `data-fields` | 0.059 / 0.059 | 0.036 / 0.037 | 0.023 / 0.022 | 0.031 / 0.030 |
+| `data-build-save` | 0.125 / 0.126 | 0.094 / 0.095 | 0.030 / 0.031 | 0.046 / 0.064 |
+| `data-load-save` | 0.135 / 0.139 | 0.093 / 0.096 | 0.042 / 0.043 | 0.065 / 0.081 |
+| `data-modifiers` | 0.115 / 0.122 | 0.107 / 0.115 | 0.007 / 0.008 | 0.006 / 0.054 |
+| `data-delete-id` | 0.054 / 0.085 | 0.050 / 0.082 | 0.004 / 0.003 | 0.005 / 0.005 |
+| `data-delete-record` | 0.038 / 0.038 | 0.032 / 0.033 | 0.006 / 0.005 | 0.008 / 0.009 |
+| `data-unsafe-save` | 0.070 / 0.064 | 0.060 / 0.054 | 0.010 / 0.010 | 0.015 / 0.019 |
+| `data-unsafe-read` | 0.055 / 0.055 | 0.031 / 0.032 | 0.024 / 0.024 | 0.031 / 0.031 |
+| `data-truncate` | 0.055 / 0.051 | 0.044 / 0.042 | 0.011 / 0.010 | 0.013 / 0.013 |
+| `data-auth-linked-record` | 0.106 / 0.106 | 0.084 / 0.084 | 0.023 / 0.023 | 0.027 / 0.028 |
+| `data-auth-linked-collection` | 0.094 / 0.094 | 0.082 / 0.082 | 0.012 / 0.012 | 0.015 / 0.018 |
+| `data-auth-linked-one` | 0.117 / 0.117 | 0.086 / 0.086 | 0.031 / 0.031 | 0.042 / 0.042 |
+| `data-auth-linked-delete` | 0.422 / 0.424 | 0.402 / 0.403 | 0.020 / 0.022 | 0.036 / 0.033 |
+
+Compiling alone: `data-filter-grammar~compile` 0.119 / 0.120 ms, `data-filter-operands~compile` 0.112 / 0.112 ms, `data-access-rule~compile` 0.044 / 0.044 ms.
+
+### SDK adapters
+
+Microseconds per call in Node on a stub client, without network, server or the SDK itself.
+
+| case | pb-query p50 | by hand p50 | overhead p50 | overhead p95 |
+|---|---:|---:|---:|---:|
+| `records-fetch-page` | 1.54 | 0.17 | 1.36 | 1.38 |
+| `records-fetch-first` | 0.76 | 0.14 | 0.62 | 0.65 |
+| `records-fetch-all-expand` | 1.17 | 0.02 | 1.15 | 1.18 |
+| `records-get-one` | 0.60 | 0.02 | 0.58 | 0.59 |
+| `records-create` | 0.11 | 0.02 | 0.09 | 0.09 |
+| `records-update` | 0.12 | 0.02 | 0.10 | 0.11 |
+| `records-delete` | 0.07 | 0.04 | 0.03 | 0.03 |
+| `auth-with-password` | 0.02 | 0.02 | 0.00 | 0.00 |
+| `auth-refresh` | 0.02 | 0.02 | 0.00 | 0.00 |
+| `auth-request-password-reset` | 0.02 | 0.02 | 0.00 | 0.00 |
+| `batch-each-method` | 1.59 | 0.02 | 1.57 | 2.04 |
+| `batch-create-20` | 3.60 | 0.04 | 3.57 | 3.71 |
+| `files-url` | 0.02 | 0.01 | 0.00 | 0.00 |
+| `files-token` | 0.03 | 0.02 | 0.01 | 0.01 |
+| `realtime-subscribe` | 1.13 | 0.08 | 1.05 | 1.14 |
+| `realtime-unsubscribe` | 0.02 | 0.02 | 0.00 | 0.00 |
+| `collections-get` | 0.21 | 0.14 | 0.08 | 0.08 |
+| `collections-rules` | 0.12 | 0.05 | 0.07 | 0.07 |
+| `collections-fetch-page` | 0.30 | 0.16 | 0.13 | 0.14 |

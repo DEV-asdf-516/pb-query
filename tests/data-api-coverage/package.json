@@ -1,0 +1,11 @@
+{
+  "name": "pb-query-data-api-coverage",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:unit": "vitest run",
+    "report": "node --import ../perf/src/register-ts.mjs src/write-report.ts",
+    "snapshot": "node --import ../perf/src/register-ts.mjs src/write-snapshots.ts"
+  }
+}

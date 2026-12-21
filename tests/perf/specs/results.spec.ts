@@ -88,9 +88,56 @@ const ADDED_FOR_FEATURE_006 = [
   "port-rename-tx",
   "record-sql-1-global",
 ];
+/** Added for the JSVM data API, which no earlier run measured. */
+const ADDED_FOR_DATA_API = [
+  "data-find-id",
+  "data-find-id-filter",
+  "data-find-ids-20",
+  "data-find-ids-filter",
+  "data-find-all",
+  "data-find-by-data",
+  "data-find-first-filter",
+  "data-find-filter",
+  "data-find-partial",
+  "data-find-partial-20",
+  "data-count",
+  "data-find-view-file",
+  "data-find-email",
+  "data-find-token",
+  "data-expand-1",
+  "data-expand-20",
+  "data-query-expand",
+  "data-dynamic-select",
+  "data-collection-get",
+  "data-collection-rules",
+  "data-access-rule",
+  "data-filter-grammar",
+  "data-filter-operands",
+  "data-fields",
+  "data-build-save",
+  "data-load-save",
+  "data-modifiers",
+  "data-delete-id",
+  "data-delete-record",
+  "data-unsafe-save",
+  "data-unsafe-read",
+  "data-truncate",
+  "data-auth-linked-record",
+  "data-auth-linked-collection",
+  "data-auth-linked-one",
+  "data-auth-linked-delete",
+  "data-filter-grammar~compile",
+  "data-filter-operands~compile",
+  "data-access-rule~compile",
+];
 /** Not read from select-final.json: a fixture missing there must fail the checks below. */
 const SELECT_FIXTURES = FIXTURE_IDS.filter(
-  (fixture) => !ADDED_FOR_RECORDS.includes(fixture) && !ADDED_FOR_SQLITE_SYNTAX.includes(fixture) && !ADDED_FOR_PREPARED.includes(fixture) && !ADDED_FOR_FEATURE_006.includes(fixture),
+  (fixture) =>
+    !ADDED_FOR_RECORDS.includes(fixture) &&
+    !ADDED_FOR_SQLITE_SYNTAX.includes(fixture) &&
+    !ADDED_FOR_PREPARED.includes(fixture) &&
+    !ADDED_FOR_FEATURE_006.includes(fixture) &&
+    !ADDED_FOR_DATA_API.includes(fixture),
 );
 const FINAL_V2_FIXTURES = SELECT_FIXTURES.filter((fixture) => !ADDED_AFTER_FINAL_V2.includes(fixture) && !ADDED_FOR_SELECT.includes(fixture));
 const FINAL_FIXTURES = FINAL_V2_FIXTURES.filter((fixture) => !ADDED_FOR_PROTOCOL_2.includes(fixture));

@@ -23,6 +23,17 @@ export type SharedCondition<S extends string = string> = Condition<Target, S>;
 export type RecordCondition<S extends string = string> = Condition<"record", S>;
 export type SqlCondition<S extends string = string> = Condition<"sql", S>;
 
+declare const CONTEXT: unique symbol;
+
+// Where a Record condition may run. Each target is a subtype of "record", so a plain RecordCondition runs in all of them, and
+// and() and or() of two contexts give a condition for what both allow.
+/** Takes @collection references: JSVM queries and rules. */
+export type CollectionTarget = "record" & { readonly [CONTEXT]: { readonly collection: true } };
+/** Also takes @request operands: rules. */
+export type RequestTarget = "record" & { readonly [CONTEXT]: { readonly collection: true; readonly request: true } };
+/** Takes what superuserFilter() marked: SDK queries. */
+export type SuperuserTarget = "record" & { readonly [CONTEXT]: { readonly superuser: true } };
+
 /**
  * A prototype whose methods are getters that bind the method to the object they are read from: building an object over
  * it allocates no closures, a method taken off the object (destructured or passed as a callback) still works, and reading

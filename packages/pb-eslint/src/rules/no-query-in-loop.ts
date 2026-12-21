@@ -1,5 +1,5 @@
 import { AST_NODE_TYPES, type TSESTree } from "@typescript-eslint/utils";
-import { identifyApiCall, isPbQueryWrite, PB_QUERY_READS, unwrap, type ApiCall } from "../api/index.js";
+import { identifyApiCall, isPbQueryRead, isPbQueryWrite, unwrap, type ApiCall } from "../api/index.js";
 import { createRule } from "./create-rule.js";
 
 type Options = [{ includeWrites?: boolean }];
@@ -26,7 +26,7 @@ const ITERATION_METHODS = new Set([
 function isRead(call: ApiCall): boolean {
   if (call.kind === "sdk") return SDK_READS.has(call.method);
   if (call.kind === "app") return call.method.startsWith("find");
-  if (call.kind === "pbQuery") return PB_QUERY_READS.has(call.method);
+  if (call.kind === "pbQuery") return isPbQueryRead(call);
   return call.kind === "db" && DB_READS.has(call.method);
 }
 
@@ -81,7 +81,7 @@ function inLoop(node: TSESTree.Node): boolean {
   return false;
 }
 
-export default createRule<Options, "queryInLoop" | "writeInLoop">({
+export default createRule<Options, "queryInLoop" | "writeInLoop" | "sendInLoop">({
   name: "no-query-in-loop",
   meta: {
     type: "suggestion",
@@ -96,6 +96,7 @@ export default createRule<Options, "queryInLoop" | "writeInLoop">({
     messages: {
       queryInLoop: "'{{method}}' runs one query per iteration. Fetch the rows once (for example with an in/any-of filter or a join) before the loop.",
       writeInLoop: "'{{method}}' runs one write per iteration.",
+      sendInLoop: "'send' sends one batch request per iteration. Queue the items in the loop and send the batch once after it.",
     },
   },
   defaultOptions: [{ includeWrites: false }],
@@ -104,7 +105,8 @@ export default createRule<Options, "queryInLoop" | "writeInLoop">({
       CallExpression(node) {
         const call = identifyApiCall(node, context);
         if (call === undefined) return;
-        const messageId = isRead(call) ? "queryInLoop" : includeWrites && isWrite(call) ? "writeInLoop" : undefined;
+        const sendsBatch = call.kind === "pbQuery" && call.adapter === "sdkBatch" && isWrite(call);
+        const messageId = sendsBatch ? "sendInLoop" : isRead(call) ? "queryInLoop" : includeWrites && isWrite(call) ? "writeInLoop" : undefined;
         if (messageId === undefined || !inLoop(node)) return;
         context.report({ node, messageId, data: { method: call.method } });
       },

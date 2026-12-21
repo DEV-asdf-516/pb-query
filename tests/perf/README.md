@@ -14,6 +14,7 @@ FTS5 table `pf_entries_fts` from `pb_migrations/1800000100_perf_sqlite_syntax.js
 | `npm run report -w tests/perf -- final-v2` | Renders the tables of a protocol 2 run, which holds its own `post-d1` variant, between the paired-report markers of `RESULTS.md`; checked by the spec like the row below. |
 | `npm run report -w tests/perf -- <final run> <post-d1 run>` | Renders the budget, post-D1 regression and cold tables from `results/<final run>.json` and `results/<post-d1 run>.json` and writes them between the report markers of `RESULTS.md`. The spec re-renders them and fails when `RESULTS.md` differs, so the tables are never edited by hand. |
 | `npm run report -w tests/perf -- select-final` | Renders the final tables of the select work (budget verdict, regression check, every fixture, stages, allocation) from `results/select-final.json`, `diagnostics/select-final.json` and `results/select-baseline.json` between the select-report markers of `RESULTS.md`; checked by the spec in the same way. |
+| `npm run sdk-cost -w tests/perf -- --name <run>` | Cost of the `pb-query/sdk` factories over the same client calls written by hand, in Node on a stub client (see SDK adapter cost). Writes `sdk-results/<run>.json`, or the file of `--out`. |
 | `npm run gc -w tests/perf -- --name <run>` | GC diagnostic: collections and allocated bytes per operation from the Go GC log. Writes `diagnostics/<run>.json`; it times nothing. |
 | `npm run candidate -w tests/perf -- select-<candidate> --targets <fixtures> [--metric p50\|p95\|bytes]` | Applies the adoption rule of the select work (below) to `results/select-<candidate>.json`. |
 | `npm run fts-budget -w tests/perf -- <run> [--gc <diagnostics run>]` | Computes the FTS budget rows and the break-even reuse count from `results/<run>.json` and `diagnostics/<run>.json` (or `--gc`); see "FTS Record budget". It measures nothing. |
@@ -89,7 +90,8 @@ FTS5 table `pf_entries_fts` from `pb_migrations/1800000100_perf_sqlite_syntax.js
 - `counters` in the deterministic pass count `DynamicModel`/`arrayOf`/`null*` constructions and calls on the app, `$dbx` and native
   query builders (JSVM-to-Go boundary calls), and for Records the `set` calls (`recordSets`), other method calls (`recordReads`) and calls on the
   collection's field list (`fieldReads`). Calls on a transaction app inside `runInTransaction` are counted since the Record work; files
-  recorded before `records-baseline.json` leave them out, and they also leave out calls of a chain built in `prepare`.
+  recorded before `records-baseline.json` leave them out, and they also leave out calls of a chain built in `prepare`. The committed files
+  also leave out the Records of finders other than `findRecordById` and `findRecordsByFilter`, the global `$dbx` and `recordQuery()` builders.
 - Statuses: `ok`; `unsupported` (the variant's bundle has no such fixture, for example the post-0.1.0 API fixtures in 0.1.0 or vanilla stage cells);
   `differing` (rows differ from vanilla, for example pre-D1 nullable scans that return native values). Differing cells are
   timed but never compared as equal.
@@ -394,6 +396,67 @@ extends `hooks/pb-query-prepared.ts` with these fixtures, so every earlier fixtu
 of an existing fixture, so both vanilla variants now bundle `hooks/vanilla-feature.ts`. It reuses those vanilla fixtures under the
 new ids (`VANILLA_PLAIN` picks the native or plain form), and the equivalence spec compares them like every other fixture. Older records (`records-final`, `records-cache-3`, `review-r2-fts`) are not measurements of these
 comparisons.
+
+## Calls beyond the hand-written code
+
+The check pass counts every call on the app, `$dbx`, query builders (those a finder hands to its callbacks included), constructors, and
+the Records of every finder and expand with their collection's field list. The counts by object and method, such as `record.collection`
+or `txApp.isTransactional`, are the `calls` of a check cell. They are for the specs and are not stored; results keep the totals in `counters`.
+`specs/equivalence.spec.ts` and `specs/data-api.spec.ts` need pb-query to make exactly the calls of the hand-written fixture plus the
+ones they list for it. A call too many fails, also when another one is missing and the total stays the same. `ALLOWED` in
+`src/harness.ts` holds the only cases:
+
+| Case | Calls | Why |
+| --- | --- | --- |
+| 1 | `collection()` of a Record that a call checks | Refuses a Record of another collection; `findByToken()` checks the one it finds |
+| 2 | One `isNew()` for `update` and `delete` of a Record | Refuses a Record that is not saved yet |
+| 3 | `collection()`, `fields`, `getByName()` and `isMultiple()`, once per query and expand step | Whether the relation is a list |
+| 4 | The live field list with `getHidden()`, `getName()`, `type()` and `isMultiple()`, once per query and collection of a whole read | Leaves out fields that are hidden now, as 0.6.0 does |
+| 5 | The live declaration of a selected `dynamicCollection()` field, once per query and field, and once per `getField()` call | The declaration does not say how to read it |
+
+The number of SQL statements is always equal. `createDbx()` runs a compiled select with one `newQuery()` and one `bind()` where the hand-written
+fixtures chain the query builder; that is never more calls, and the equivalence spec compares it as such.
+
+## JSVM data API
+
+The `data-*` fixtures run the JSVM calls added after 0.6.0 next to the native calls written by hand: the finders, `expand`, `canAccess`,
+live metadata, filters with the whole grammar, `getField`/`setField`, `build`, `load`, `validate`, `save`, `delete`, `createAuthRecords` and
+`createUnsafeRecords`. Sources whose `src/jsvm.ts` exports `createUnsafeRecords` bundle `hooks/pb-query-data-api.ts`, which extends
+`hooks/pb-query-feature.ts`; others, be0611d included, report the new ids as unsupported. `hooks/vanilla-data-api.ts` holds the native side, which
+`hooks/vanilla.ts` registers, and the `prepare`, `reset` and `verify` both sides use.
+
+- `specs/data-api.spec.ts` compares rows, SQL text, plans and call counts. Times that PocketBase generates are masked.
+- Like pb-query, the native side saves with a plain `app.save`. Which other calls pb-query may make is under "Calls beyond the
+  hand-written code".
+- `dbExport` has no fixture, because the counted app cannot be passed to it.
+- Reading live metadata and compiling a filter run no SQL. The metadata fixtures therefore read one record too, and
+  `data-filter-grammar~compile`, `data-filter-operands~compile` and `data-access-rule~compile` hold the compile alone.
+- `pf_files`, its view `pf_file_views` and the linked auth data of the test superuser are created by the first fixture that needs them.
+
+`RESULTS.md` has the first times (`data-api-reviewed`). To time them again on an idle machine, with the protocol 2 defaults:
+
+```sh
+npm run perf -- --name data-api --variants worktree,vanilla-native,vanilla-plain --fixtures <every data-* id> --max-load 2 --cold-fixtures pk
+npm run perf -- --name data-api-main --variants be0611d=git:be0611d,worktree,vanilla-native,vanilla-plain --fixtures <the ids be0611d supports> --max-load 2 --cold-fixtures pk
+```
+
+## SDK adapter cost
+
+`npm run sdk-cost -w tests/perf -- --name <run>` measures `createRecords`, `createAuth`, `createBatch`, `createFiles`, `createRealtime` and
+`createCollections` of `pb-query/sdk`. The SDK runs in browsers and Node, so this is a Node program of its own: `src/sdk-cost.ts` holds every
+case, the JSVM harness none, and its files are no results of `npm run perf`.
+
+- It builds and packs `packages/pb-query` and loads the packed files. A case calls a factory method on a stub client; its counterpart makes the
+  same client calls by hand, with a hand-written filter and options. `specs/sdk-cost.spec.ts` checks that both make the same calls with equal
+  arguments and settle to equal results, and that a small run writes its report. It asserts no time.
+- Options: `--trials` [5, at least 5], `--samples` [200 per side and trial], `--sample-ms` [5], `--warmup-ms` [200], `--out <file>`.
+- Both sides are warmed up and use the same number of operations per sample. The side that runs first alternates by trial and by sample, and
+  asynchronous methods are awaited.
+- The file holds the milliseconds of every sample, p50 and p95 per trial and their medians in microseconds per operation, the medians of the
+  paired differences (`overhead`), the versions and the commit, tree, source, package and program hashes.
+- The figure covers building and compiling the query, copying options and picking metadata. It does not cover the SDK itself, JSON, the network
+  or the server: the stub answers with settled promises. The adapter is created once, outside the timed call, except for `createBatch`,
+  which a batch starts with. HTTP and SSE counts are compared against a real server by the SDK specs of `tests/integration`.
 
 ## Results
 

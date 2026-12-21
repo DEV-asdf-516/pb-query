@@ -10,8 +10,21 @@ export type RuleContext = Readonly<TSESLint.RuleContext<string, readonly unknown
 
 export type QueryTarget = "filter" | "sql";
 
-/** pb-query adapters: createDbx, createRecords, createRecordSql, createSchemaSql and the two of createContext of pb-query/jsvm, and createRecords of pb-query/sdk. */
-export type PbQueryAdapter = "dbx" | "jsvmRecords" | "recordSql" | "schemaSql" | "sdkRecords";
+/** pb-query adapters: what the factories of pb-query/jsvm (the two of createContext included) and of pb-query/sdk create. */
+export type PbQueryAdapter =
+  | "dbx"
+  | "jsvmRecords"
+  | "recordSql"
+  | "schemaSql"
+  | "authRecords"
+  | "jsvmCollections"
+  | "unsafeRecords"
+  | "sdkRecords"
+  | "sdkAuth"
+  | "sdkBatch"
+  | "sdkFiles"
+  | "sdkRealtime"
+  | "sdkCollections";
 
 export type ApiCall =
   | { kind: "sdk"; method: string; node: TSESTree.CallExpression }
@@ -37,7 +50,7 @@ type ReceiverRole = "app" | "dbx" | "db";
 
 /** pb-query/jsvm type names per receiver role, matched only when declared inside a pb-query package directory. */
 const PB_QUERY_TYPES: Record<ReceiverRole, readonly string[]> = {
-  app: ["JsvmApp", "JsvmDbApp", "JsvmRecordsApp", "JsvmRecordSqlApp"],
+  app: ["JsvmApp", "JsvmDbApp", "JsvmRecordsApp", "JsvmRecordSqlApp", "JsvmAuthRecordsApp", "JsvmCollectionsApp", "JsvmUnsafeRecordsApp"],
   dbx: ["JsvmDbx"],
   db: ["JsvmDb"],
 };
@@ -46,15 +59,99 @@ const PB_QUERY_DECLARATION = /[\\/]pb-query[\\/](?:dist|src)[\\/]/;
 /** Declaration files of the pb-query adapters, which tell createRecords of pb-query/jsvm and of pb-query/sdk apart. */
 const PB_QUERY_ADAPTER_DECLARATION = /[\\/]pb-query[\\/](?:dist|src)[\\/](?:adapters[\\/])?(jsvm|sdk)[\\/.]/;
 const PB_QUERY_FACTORIES: Record<string, Record<string, PbQueryAdapter>> = {
-  "pb-query/jsvm": { createDbx: "dbx", createRecords: "jsvmRecords", createRecordSql: "recordSql", createSchemaSql: "schemaSql" },
-  "pb-query/sdk": { createRecords: "sdkRecords" },
+  "pb-query/jsvm": {
+    createDbx: "dbx",
+    createRecords: "jsvmRecords",
+    createRecordSql: "recordSql",
+    createSchemaSql: "schemaSql",
+    createAuthRecords: "authRecords",
+    createCollections: "jsvmCollections",
+    createUnsafeRecords: "unsafeRecords",
+  },
+  "pb-query/sdk": {
+    createRecords: "sdkRecords",
+    createAuth: "sdkAuth",
+    createBatch: "sdkBatch",
+    createFiles: "sdkFiles",
+    createRealtime: "sdkRealtime",
+    createCollections: "sdkCollections",
+  },
 };
+/** The adapters that talk to the Record API instead of an app. */
+const SDK_ADAPTERS: ReadonlySet<PbQueryAdapter> = new Set(Object.values(PB_QUERY_FACTORIES["pb-query/sdk"] ?? {}));
 
 /** pb-query adapter terminals that read rows: select, values, compound and RETURNING fetches, records and record SQL reads, createSchemaSql fetch. */
-export const PB_QUERY_READS: ReadonlySet<string> = new Set(["fetch", "fetchFirst", "fetchOne", "fetchAll", "fetchPage", "getOne"]);
+const PB_QUERY_READS: ReadonlySet<string> = new Set(["fetch", "fetchFirst", "fetchOne", "fetchAll", "fetchPage", "getOne"]);
+/** The finders of createRecords of pb-query/jsvm, on the adapter or after select(). */
+const PB_QUERY_FINDERS = [
+  "findById",
+  "findByIds",
+  "findAll",
+  "findFirstByData",
+  "findFirstByFilter",
+  "findByFilter",
+  "count",
+  "findByViewFile",
+  "findByEmail",
+  "findByToken",
+] as const;
 /** The terminals that run a pb-query query on the app it was built from; building on it, compile() and .query do not. */
-export const PB_QUERY_RUNS: ReadonlySet<string> = new Set(["fetch", "fetchFirst", "fetchOne", "fetchAll", "fetchPage", "execute"]);
-const PB_QUERY_RECORD_WRITES = new Set(["create", "update", "delete"]);
+export const PB_QUERY_RUNS: ReadonlySet<string> = new Set(["fetch", "fetchFirst", "fetchOne", "fetchAll", "fetchPage", "execute", ...PB_QUERY_FINDERS]);
+
+const RECORD_WRITES = ["create", "update", "delete"];
+/** The other reads and writes of each adapter. A method in neither list runs nothing or only changes the Record it is given. */
+const PB_QUERY_TERMINALS: Record<PbQueryAdapter, { reads: ReadonlySet<string>; writes: ReadonlySet<string> }> = {
+  dbx: { reads: new Set(), writes: new Set(["execute"]) },
+  jsvmRecords: { reads: new Set([...PB_QUERY_FINDERS, "canAccess"]), writes: new Set([...RECORD_WRITES, "save"]) },
+  recordSql: { reads: new Set(), writes: new Set(RECORD_WRITES) },
+  schemaSql: { reads: new Set(), writes: new Set(["execute"]) },
+  authRecords: {
+    reads: new Set([
+      ...["ExternalAuths", "MFAs", "OTPs", "AuthOrigins"].flatMap((model) => [`findAll${model}ByRecord`, `findAll${model}ByCollection`]),
+      "findFirstExternalAuthByExpr",
+      "findMFAById",
+      "findOTPById",
+      "findAuthOriginById",
+      "findAuthOriginByRecordAndFingerprint",
+    ]),
+    writes: new Set([
+      "deleteAllExternalAuthsByRecord",
+      "deleteAllMFAsByRecord",
+      "deleteAllOTPsByRecord",
+      "deleteAllAuthOriginsByRecord",
+      "deleteExpiredMFAs",
+      "deleteExpiredOTPs",
+    ]),
+  },
+  jsvmCollections: { reads: new Set(["get", "rules"]), writes: new Set() },
+  unsafeRecords: { reads: new Set(), writes: new Set(["saveNoValidate", "truncate"]) },
+  sdkRecords: { reads: new Set(["getFirstListItem"]), writes: new Set([...RECORD_WRITES, "deleteWithResult"]) },
+  sdkAuth: {
+    reads: new Set(["listAuthMethods", "listExternalAuths"]),
+    writes: new Set([
+      "authWithPassword",
+      "authWithOTP",
+      "authWithOAuth2",
+      "authWithOAuth2Code",
+      "authRefresh",
+      "requestOTP",
+      "requestPasswordReset",
+      "confirmPasswordReset",
+      "requestVerification",
+      "confirmVerification",
+      "requestEmailChange",
+      "confirmEmailChange",
+      "unlinkExternalAuth",
+      "impersonate",
+    ]),
+  },
+  // Its create, update, upsert and delete only queue an item.
+  sdkBatch: { reads: new Set(), writes: new Set(["send"]) },
+  sdkFiles: { reads: new Set(["token"]), writes: new Set() },
+  sdkRealtime: { reads: new Set(["subscribe"]), writes: new Set(["unsubscribe"]) },
+  sdkCollections: { reads: new Set(["get", "rules", "getFirstListItem"]), writes: new Set() },
+};
+
 
 /** Global functions whose callback arguments PocketBase runs as isolated handlers. */
 const HANDLER_REGISTRARS = new Set(["routerAdd", "routerUse", "cronAdd"]);
@@ -77,9 +174,12 @@ function unwrap(node: TSESTree.Node): TSESTree.Node {
   return current;
 }
 
-function propertyName(member: TSESTree.MemberExpression): string | undefined {
-  if (!member.computed && member.property.type === AST_NODE_TYPES.Identifier) return member.property.name;
-  if (member.property.type === AST_NODE_TYPES.Literal && typeof member.property.value === "string") return member.property.value;
+/** The static name of a member: a.b, a["b"] or a[`b`]. */
+export function propertyName(member: TSESTree.MemberExpression): string | undefined {
+  const { property } = member;
+  if (!member.computed && property.type === AST_NODE_TYPES.Identifier) return property.name;
+  if (property.type === AST_NODE_TYPES.Literal && typeof property.value === "string") return property.value;
+  if (property.type === AST_NODE_TYPES.TemplateLiteral && property.expressions.length === 0) return property.quasis[0]?.value.cooked ?? undefined;
   return undefined;
 }
 
@@ -517,7 +617,27 @@ function adapterObject(context: RuleContext, node: TSESTree.Node, depth = 0): Pb
 export function isPbQueryJsvmObject(context: RuleContext, node: TSESTree.Node): boolean {
   if (isPbQueryContext(context, node)) return true;
   const adapter = adapterObject(context, node);
-  return adapter !== undefined && adapter !== "sdkRecords";
+  return adapter !== undefined && !SDK_ADAPTERS.has(adapter);
+}
+
+/**
+ * A `let` that only ever holds a batch: every value is a createBatch() call or the binding itself, with any steps after it.
+ * A batch that is filled in a loop needs such a binding, because each step returns a new batch.
+ */
+function isBatchBinding(context: RuleContext, identifier: TSESTree.Identifier): boolean {
+  const variable = variableOf(context, identifier);
+  const def = variable?.defs[0];
+  if (variable === null || variable.defs.length !== 1 || def?.type !== "Variable" || def.node.parent.kind !== "let") return false;
+  if (def.node.id.type !== AST_NODE_TYPES.Identifier || def.node.init === null) return false;
+  const holdsBatch = (value: TSESTree.Node): boolean => {
+    const expression = unwrap(value);
+    if (expression.type === AST_NODE_TYPES.Identifier) return variableOf(context, expression) === variable;
+    if (expression.type !== AST_NODE_TYPES.CallExpression) return false;
+    if (adapterFactory(context, expression) === "sdkBatch") return true;
+    const callee = unwrap(expression.callee);
+    return callee.type === AST_NODE_TYPES.MemberExpression && holdsBatch(callee.object);
+  };
+  return variable.references.every((reference) => !reference.isWrite() || (reference.writeExpr != null && holdsBatch(reference.writeExpr)));
 }
 
 /** The adapter behind an adapter object, a method chain on it, or a const alias of either. */
@@ -531,7 +651,9 @@ function pbQueryAdapter(context: RuleContext, node: TSESTree.Node, depth = 0): P
     if (callee.type === AST_NODE_TYPES.MemberExpression) return pbQueryAdapter(context, callee.object, depth + 1);
   }
   const init = expression.type === AST_NODE_TYPES.Identifier ? constInit(context, expression) : undefined;
-  return init === undefined ? adapterObject(context, expression) : pbQueryAdapter(context, init, depth + 1);
+  if (init !== undefined) return pbQueryAdapter(context, init, depth + 1);
+  if (expression.type === AST_NODE_TYPES.Identifier && isBatchBinding(context, expression)) return "sdkBatch";
+  return adapterObject(context, expression);
 }
 
 /** The app a value runs on, relative to the innermost runInTransaction callback around it. */
@@ -942,7 +1064,7 @@ function traceCall(trace: Trace, call: TSESTree.CallExpression, bindings: Bindin
   const factory = adapterFactory(trace.context, call);
   const callee = importedCallee(trace.context, call);
   const isContext = callee?.source === "pb-query/jsvm" && callee.name === "createContext";
-  if (factory === "sdkRecords") return UNKNOWN;
+  if (factory !== undefined && SDK_ADAPTERS.has(factory)) return UNKNOWN;
   if (factory !== undefined || isContext) {
     const app = call.arguments[0];
     return app === undefined ? UNKNOWN : { ...traceValue(trace, app, bindings), kind: "adapter" };
@@ -1076,6 +1198,13 @@ export function queryTextArguments(call: ApiCall): { node: TSESTree.Node; target
       if (DB_TEXT_METHODS.has(call.method)) found.push({ node: args[0], target: "sql" });
       if (DB_IDENTIFIER_METHODS.has(call.method)) found.push(...args.map((node) => ({ node, target: "sql" as const, identifier: true })));
       break;
+    case "pbQuery":
+      if (call.adapter === "jsvmRecords" && call.method === "canAccess") found.push({ node: args[2], target: "filter" });
+      if (call.adapter !== "sdkCollections") break;
+      if (call.method === "getFirstListItem") found.push({ node: args[0], target: "filter" });
+      if (call.method === "fetchPage") found.push({ node: optionsFilter(args[2]), target: "filter" });
+      if (call.method === "fetchAll") found.push({ node: optionsFilter(args[0]), target: "filter" }, { node: optionsFilter(args[1]), target: "filter" });
+      break;
   }
   return found.flatMap(({ node, target, identifier = false }) => (node === undefined ? [] : [{ node, target, identifier }]));
 }
@@ -1088,10 +1217,18 @@ export function isSdkFilterCall(context: RuleContext, node: TSESTree.Node): bool
   return call?.kind === "sdk" && call.method === "filter";
 }
 
-/** Does this pb-query terminal write: execute() of createDbx and createSchemaSql, and the record writes of the other adapters? */
-export function isPbQueryWrite(call: Extract<ApiCall, { kind: "pbQuery" }>): boolean {
-  if (call.adapter === "dbx" || call.adapter === "schemaSql") return call.method === "execute";
-  return PB_QUERY_RECORD_WRITES.has(call.method);
+type PbQueryCall = Extract<ApiCall, { kind: "pbQuery" }>;
+
+/** Does this pb-query terminal read rows, or send a request that reads? */
+export function isPbQueryRead(call: PbQueryCall): boolean {
+  // expand(collection, records, relations) runs queries; expand(relation, options) only builds one.
+  if (call.adapter === "jsvmRecords" && call.method === "expand") return call.node.arguments.length > 2;
+  return PB_QUERY_READS.has(call.method) || PB_QUERY_TERMINALS[call.adapter].reads.has(call.method);
+}
+
+/** Does this pb-query terminal write, or send a request that changes something? */
+export function isPbQueryWrite(call: PbQueryCall): boolean {
+  return PB_QUERY_TERMINALS[call.adapter].writes.has(call.method);
 }
 
 export { constInit, unwrap };

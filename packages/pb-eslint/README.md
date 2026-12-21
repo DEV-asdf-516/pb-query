@@ -76,8 +76,8 @@ export default [
 | [migration-isolation](docs/rules/migration-isolation.md) | migrations | `import`/`require` in the files it is enabled for, except allowed specifiers |
 | [prefer-typed-fields](docs/rules/prefer-typed-fields.md) | strict | String-literal collection and table names in SDK, JSVM and dbx calls |
 | [prefer-query-builder](docs/rules/prefer-query-builder.md) | strict | Raw `newQuery()` SQL the dbx builder could express (UNION, WITH, MATCH, PRAGMA, EXPLAIN allowed by default) |
-| [no-query-in-loop](docs/rules/no-query-in-loop.md) | strict | Reads inside loops and array iteration callbacks; writes only with `includeWrites` |
-| [no-unbounded-query](docs/rules/no-unbounded-query.md) | strict | `getFullList()` without a filter, `findRecordsByFilter` with limit `0` or less, dbx selects ending in `all()` without a positive `limit()`, pb-query selects without a final bound, negative pb-query `limit()`, record adapters' `fetchAll()`, `fetchPage(p, 0)` and `createRecordSql` `fetch()` without `limit()` |
+| [no-query-in-loop](docs/rules/no-query-in-loop.md) | strict | Reads and batch `send()` inside loops and array iteration callbacks; writes only with `includeWrites` |
+| [no-unbounded-query](docs/rules/no-unbounded-query.md) | strict | `getFullList()` without a filter, `findRecordsByFilter` with limit `0` or less, dbx selects ending in `all()` without a positive `limit()`, pb-query selects without a final bound, negative pb-query `limit()`, record adapters' `fetchAll()`, `fetchPage(p, 0)`, `findAll()`, `findByFilter()` without a `limit` and `createRecordSql` `fetch()` without `limit()` |
 | [no-unsafe-bulk-write](docs/rules/no-unsafe-bulk-write.md) | strict | dbx/raw `UPDATE`/`DELETE` with an empty, missing or non-constant condition |
 | [layer-boundaries](docs/rules/layer-boundaries.md) | none | Imports between your configured layers and database access outside allowed layers |
 
@@ -97,17 +97,20 @@ objects are not reported. Every rule takes its receivers from the same shared an
   are tracked from `app.db()` and `app.recordQuery()`.
 - Function parameters are app, `$dbx` or `app.db()` receivers when:
   - with type information (typescript-eslint parser services), their declared type is a pb-query/jsvm type declared
-    inside a pb-query package (`JsvmApp`, `JsvmDbApp`, `JsvmRecordsApp`, `JsvmRecordSqlApp` for apps, `JsvmDbx` for `$dbx`, `JsvmDb`
+    inside a pb-query package (`JsvmApp`, `JsvmDbApp`, `JsvmRecordsApp`, `JsvmRecordSqlApp`, `JsvmAuthRecordsApp`,
+    `JsvmCollectionsApp`, `JsvmUnsafeRecordsApp` for apps, `JsvmDbx` for `$dbx`, `JsvmDb`
     for `app.db()`) or a type named in the settings below;
   - without type information, their name is listed in the settings, or their type annotation names a type listed there.
 - pb-query adapters are recognised from `pb-query/jsvm` (`createDbx`, `createRecords`, `createRecordSql`,
-  `createSchemaSql`, and `db` and `records` of a `createContext` result, through `const` aliases and destructuring)
-  and `pb-query/sdk` (`createRecords`), and with type information from function parameters typed `JsvmContext`
+  `createSchemaSql`, `createAuthRecords`, `createCollections`, `createUnsafeRecords`, and `db` and `records` of a
+  `createContext` result, through `const` aliases and destructuring) and `pb-query/sdk` (`createRecords`, `createAuth`,
+  `createBatch`, `createFiles`, `createRealtime`, `createCollections`), and with type information from function parameters typed `JsvmContext`
   (`(ctx: JsvmContext)` and `({ db }: JsvmContext)`), so their terminals (`fetch`, `fetchFirst`, `fetchOne`, `fetchAll`,
   `fetchPage`, `getOne`, `execute`, `create`, `update`, `delete`; the `fetch*` of `values`, `withCtes` and
-  `returning(...)` queries and of `createSchemaSql` included) count as reads and writes in `no-query-in-loop`,
-  `no-unbounded-query`, `layer-boundaries` and `no-global-app-in-transaction`. `createRecords` of `pb-query/sdk` talks
-  to the Record API and never gets the JSVM transaction rule.
+  `returning(...)` queries and of `createSchemaSql` included, and the reads, writes and `send()` that
+  [no-query-in-loop](docs/rules/no-query-in-loop.md) lists for the other adapters) count as reads and writes in `no-query-in-loop`,
+  `no-unbounded-query`, `layer-boundaries` and `no-global-app-in-transaction`. The adapters of `pb-query/sdk` talk
+  to the Record API and never get the JSVM transaction rule.
 - A factory is found the same way through every form of loading it: named, renamed and namespace imports
   (`import * as pbq from "pb-query/jsvm"`), `const { createContext: make } = require("pb-query/jsvm")`, a `const` alias of
   `require("pb-query/jsvm")` (`const q = require(...); const alias = q; alias.createDbx(app)`), `require("pb-query/jsvm").createContext(app)`
@@ -152,6 +155,7 @@ a receiver, and an unrelated object with the same name is not one either.
 
 ## Limits
 
+- A `createBatch` batch is the one value followed through a `let` binding, when every value of the binding is a batch.
 - Tracking is syntactic and file-local. Values passed through other functions, mutable variables or other modules
   are not followed; the analysis is not complete data-flow analysis.
 - Provenance is lost, and nothing is reported, at a shadowed `require`, a local function or module that only shares a

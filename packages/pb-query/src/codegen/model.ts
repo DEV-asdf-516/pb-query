@@ -1,4 +1,4 @@
-import type { FieldKind } from "../schema/fields.js";
+import type { FieldKind, FieldSettings } from "../schema/fields.js";
 import { assertIdentifier } from "../schema/identifiers.js";
 import type { CollectionKind } from "../schema/tables.js";
 
@@ -6,6 +6,9 @@ export interface Diagnostic {
   readonly path: string;
   readonly message: string;
 }
+
+/** The settings the schema file gives a value, zero values included, in the order of the allow-list. */
+export type SettingsModel = FieldSettings & { readonly collectionId?: string };
 
 export interface FieldModel {
   readonly name: string;
@@ -18,9 +21,12 @@ export interface FieldModel {
   readonly target: string;
   /** A relation with a single-column UNIQUE index: its back-relation expands to one record. */
   readonly unique: boolean;
+  readonly settings: SettingsModel;
 }
 
 export interface CollectionModel {
+  readonly id: string;
+  readonly system: boolean;
   readonly name: string;
   readonly kind: CollectionKind;
   readonly exportName: string;
@@ -34,6 +40,29 @@ const FIELD_KINDS: readonly FieldKind[] = [
 ];
 const COLLECTION_KINDS: readonly CollectionKind[] = ["base", "auth", "view"];
 const MULTI_KINDS: readonly FieldKind[] = ["select", "relation", "file"];
+
+type SettingType = "boolean" | "number" | "string" | "strings";
+
+const COMMON_SETTINGS = { system: "boolean", presentable: "boolean" } as const;
+const DOMAIN_SETTINGS = { ...COMMON_SETTINGS, exceptDomains: "strings", onlyDomains: "strings" } as const;
+
+/** The only field settings copied from a schema file; every other property is ignored. */
+const FIELD_SETTINGS: Readonly<Record<FieldKind, Readonly<Record<string, SettingType>>>> = {
+  text: { ...COMMON_SETTINGS, primaryKey: "boolean", min: "number", max: "number", pattern: "string", autogeneratePattern: "string" },
+  editor: { ...COMMON_SETTINGS, maxSize: "number", convertURLs: "boolean" },
+  email: DOMAIN_SETTINGS,
+  url: DOMAIN_SETTINGS,
+  number: { ...COMMON_SETTINGS, min: "number", max: "number", onlyInt: "boolean" },
+  bool: COMMON_SETTINGS,
+  date: { ...COMMON_SETTINGS, min: "string", max: "string" },
+  autodate: { ...COMMON_SETTINGS, onCreate: "boolean", onUpdate: "boolean" },
+  select: { ...COMMON_SETTINGS, maxSelect: "number" },
+  relation: { ...COMMON_SETTINGS, collectionId: "string", cascadeDelete: "boolean", minSelect: "number", maxSelect: "number" },
+  file: { ...COMMON_SETTINGS, maxSelect: "number", maxSize: "number", mimeTypes: "strings", thumbs: "strings", protected: "boolean" },
+  json: { ...COMMON_SETTINGS, maxSize: "number" },
+  geoPoint: COMMON_SETTINGS,
+  password: { ...COMMON_SETTINGS, min: "number", max: "number", pattern: "string", cost: "number" },
+};
 
 const RESERVED = new Set([
   "abstract", "arguments", "await", "boolean", "break", "byte", "case", "catch", "char", "class", "const", "continue",
@@ -69,6 +98,20 @@ function optionalBoolean(field: Json, key: string): boolean | undefined {
   return value === undefined || typeof value === "boolean" ? value === true : undefined;
 }
 
+function hasType(value: unknown, type: SettingType): boolean {
+  return type === "strings" ? Array.isArray(value) && value.every((item) => typeof item === "string") : typeof value === type;
+}
+
+/**
+ * The allowed settings of a field as the file has them, without those that are null, which PocketBase writes for a limit that is not
+ * set; undefined when one has another type than PocketBase gives it.
+ */
+function parseSettings(field: Json, kind: FieldKind): SettingsModel | undefined {
+  const given = Object.entries(FIELD_SETTINGS[kind]).filter(([key]) => field[key] !== undefined && field[key] !== null);
+  if (!given.every(([key, type]) => hasType(field[key], type))) return undefined;
+  return Object.fromEntries(given.map(([key]) => [key, field[key]]));
+}
+
 interface RawField {
   readonly name: string;
   readonly kind: FieldKind;
@@ -78,6 +121,7 @@ interface RawField {
   readonly multi: boolean;
   readonly values: readonly string[];
   readonly targetId: string;
+  readonly settings: SettingsModel;
 }
 
 function parseField(raw: unknown, path: string, diagnostics: Diagnostic[]): RawField | undefined {
@@ -102,11 +146,13 @@ function parseField(raw: unknown, path: string, diagnostics: Diagnostic[]): RawF
   }
   const required = optionalBoolean(raw, "required");
   const hidden = optionalBoolean(raw, "hidden");
+  const settings = parseSettings(raw, kind);
   const maxSelect = raw.maxSelect;
   const values = raw.values;
   const shapeOk =
     required !== undefined &&
     hidden !== undefined &&
+    settings !== undefined &&
     (!MULTI_KINDS.includes(kind) || typeof maxSelect === "number") &&
     (kind !== "select" || (Array.isArray(values) && values.length > 0 && values.every((v) => typeof v === "string"))) &&
     (kind !== "relation" || typeof raw.collectionId === "string");
@@ -123,6 +169,7 @@ function parseField(raw: unknown, path: string, diagnostics: Diagnostic[]): RawF
     multi: MULTI_KINDS.includes(kind) && (maxSelect as number) > 1,
     values: kind === "select" ? (values as string[]) : [],
     targetId: kind === "relation" ? (raw.collectionId as string) : "",
+    settings,
   };
 }
 
@@ -147,7 +194,7 @@ export function buildModel(
     return { collections: [], diagnostics: [{ path: "<schema>", message: "malformed input: expected a JSON array of collection objects" }] };
   }
 
-  const parsed: { id: string; name: string; kind: CollectionKind; fields: RawField[]; uniqueColumns: Set<string> }[] = [];
+  const parsed: { id: string; system: boolean; name: string; kind: CollectionKind; fields: RawField[]; uniqueColumns: Set<string> }[] = [];
   schema.forEach((raw: unknown, index) => {
     const path = `collections[${index}]`;
     if (!isObject(raw) || typeof raw.name !== "string" || !Array.isArray(raw.fields) || typeof raw.id !== "string") {
@@ -162,7 +209,7 @@ export function buildModel(
       .map((field: unknown, j) => parseField(field, `${raw.name}.fields[${j}]`, diagnostics))
       .filter((field): field is RawField => field !== undefined);
     const indexes = Array.isArray(raw.indexes) ? raw.indexes.filter((index): index is string => typeof index === "string") : [];
-    parsed.push({ id: raw.id, name: raw.name, kind: raw.type as CollectionKind, fields, uniqueColumns: uniqueColumns(indexes) });
+    parsed.push({ id: raw.id, system: raw.system === true, name: raw.name, kind: raw.type as CollectionKind, fields, uniqueColumns: uniqueColumns(indexes) });
   });
 
   const namesById = new Map(parsed.map((c) => [c.id, c.name]));
@@ -205,9 +252,10 @@ export function buildModel(
         values: field.values,
         target,
         unique: field.kind === "relation" && c.uniqueColumns.has(field.name),
+        settings: field.settings,
       });
     }
-    collections.push({ name: c.name, kind: c.kind, exportName, typeBase, fields });
+    collections.push({ id: c.id, system: c.system, name: c.name, kind: c.kind, exportName, typeBase, fields });
   }
   return { collections, diagnostics };
 }

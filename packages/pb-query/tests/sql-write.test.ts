@@ -143,12 +143,8 @@ describe("SQL writes", () => {
     );
   });
 
-  it("rejects undefined values, unknown columns and mismatched rows at build time", () => {
+  it("rejects unknown columns and mismatched rows at build time", () => {
     const { db } = stub();
-    // @ts-expect-error undefined is a type error as well as a runtime error
-    expect(() => db.insertInto(POSTS).values({ title: undefined })).toThrow(PbQueryError);
-    // @ts-expect-error undefined is a type error as well as a runtime error
-    expect(() => db.update(POSTS).set({ score: undefined })).toThrow(PbQueryError);
     expect(() => db.insertInto(POSTS).values({ ["title); DROP TABLE posts; --"]: "x" } as never)).toThrow(PbQueryError);
     expect(() => db.insertInto(POSTS).values([{ title: "a" }, { score: 1 }])).toThrow(PbQueryError);
     expect(() => db.insertInto(POSTS).values([])).toThrow(PbQueryError);

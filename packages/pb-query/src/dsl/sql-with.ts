@@ -38,23 +38,23 @@ type Simplify<T> = { [K in keyof T]: T[K] } & {};
 export interface CteQuery<R, C> {
   readonly node: SqlQueryNode;
   readonly row?: R;
-  readonly columns?: C;
-  readonly outer?: never;
+  readonly columns?: { readonly types: C };
+  readonly outer?: { readonly tables: never };
 }
 
 /** The anchor of a recursive CTE: a select whose column types by position (C) the recursive member must fit. */
 export interface CteAnchor<R, C> {
   readonly node: SqlSelectNode;
   readonly row?: R;
-  readonly columns?: C;
-  readonly outer?: never;
+  readonly columns?: { readonly types: C };
+  readonly outer?: { readonly tables: never };
 }
 
 /** The recursive member: a select over the CTE itself whose column types by position fit the anchor's. */
 export interface CteMember<C> {
   readonly node: SqlSelectNode;
-  readonly columns?: C;
-  readonly outer?: never;
+  readonly columns?: { readonly types: C };
+  readonly outer?: { readonly tables: never };
 }
 
 export interface CteOptions<K extends readonly string[] = readonly string[]> {

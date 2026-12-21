@@ -5,6 +5,10 @@ import { COMMENTS, DAILY_TOTALS, MEMBERS, POSTS, TEAMS, type MemberRecord, type 
 
 declare const pb: SdkClient;
 
+type Origin = { collectionId: string; collectionName: string };
+/** R as a response has it when no select() narrows it. */
+type OfResponse<R> = { [K in keyof (R & Origin)]: (R & Origin)[K] };
+
 describe("Record query types", () => {
   it("infers selected fields and requested expands", () => {
     // Type-only: never executed.
@@ -23,7 +27,7 @@ describe("Record query types", () => {
         tags: ("news" | "guide")[];
         editors: string[];
         meta: { views: number } | null;
-        expand?: { author?: MemberRecord; editors?: { nickname: string }[] };
+        expand?: { author?: OfResponse<MemberRecord>; editors?: { nickname: string }[] };
       }>();
       expectTypeOf(page.totalItems).toEqualTypeOf<number>();
     };
@@ -34,7 +38,7 @@ describe("Record query types", () => {
     // Type-only: never executed.
     const check = async () => {
       const first = await createRecords(pb).from(MEMBERS).fetchFirst();
-      expectTypeOf(first).toEqualTypeOf<{ id: string; email?: string; nickname: string; team: string } | null>();
+      expectTypeOf(first).toEqualTypeOf<{ collectionId: string; collectionName: string; id: string; email?: string; nickname: string; team: string } | null>();
       const one = await createRecords(pb).select(POSTS.id).from(POSTS).fetchOne();
       expectTypeOf(one).toEqualTypeOf<{ id: string }>();
     };
@@ -45,9 +49,23 @@ describe("Record query types", () => {
     // Type-only: never executed.
     const check = () => {
       const q = recordQuery().select(POSTS.id).from(POSTS).expand(path(POSTS.author, MEMBERS.team));
-      expectTypeOf(q.item!).toEqualTypeOf<{ id: string; expand?: { author?: MemberRecord & { expand?: { team?: TeamRecord } } } }>();
+      expectTypeOf(q.item!).toEqualTypeOf<{ id: string; expand?: { author?: OfResponse<MemberRecord> & { expand?: { team?: OfResponse<TeamRecord> } } } }>();
       const narrowed = recordQuery().from(POSTS).expand(path(POSTS.author, MEMBERS.team), { select: [TEAMS.title] });
       expectTypeOf(narrowed.item!.expand).toEqualTypeOf<{ author?: { expand?: { team?: { title: string } } } } | undefined>();
+    };
+    void check;
+  });
+
+  it("keeps every step of a composed relation path in expand, however the path is grouped", () => {
+    // Type-only: never executed.
+    const check = () => {
+      const left = recordQuery().select(COMMENTS.id).from(COMMENTS).expand(path(path(COMMENTS.post, POSTS.author), MEMBERS.team), { select: [TEAMS.title] });
+      const right = recordQuery().select(COMMENTS.id).from(COMMENTS).expand(path(COMMENTS.post, path(POSTS.author, MEMBERS.team)), { select: [TEAMS.title] });
+      type Nested = { post?: { expand?: { author?: { expand?: { team?: { title: string } } } } } } | undefined;
+      expectTypeOf(left.item!.expand).toEqualTypeOf<Nested>();
+      expectTypeOf(right.item!.expand).toEqualTypeOf<Nested>();
+      // @ts-expect-error PocketBase nests each step, so no key names the whole path
+      void left.item!.expand?.["post.author"];
     };
     void check;
   });

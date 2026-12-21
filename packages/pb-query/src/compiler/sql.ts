@@ -744,6 +744,9 @@ class Renderer {
       case "isEmpty":
       case "element":
         throw new PbQueryError(`${condition.kind} conditions are Record API filters; SQL queries use isNull/isNotNull and IN`);
+      default:
+        // Record-only nodes only reach here through a cast.
+        throw new PbQueryError(`${(condition as { kind: string }).kind} conditions are Record API filters and cannot be used in SQL`);
     }
   }
 

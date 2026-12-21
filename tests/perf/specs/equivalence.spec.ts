@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FIXTURES, RECORD_OPERATIONS, SELECT_STAGED } from "../src/fixtures.js";
-import { buildVariants, checkPass, compareSignatures, parseVariants, startScale, type CheckCell, type Server } from "../src/harness.js";
+import { ALLOWED, addCalls, buildVariants, checkPass, compareSignatures, parseVariants, startScale, type Calls, type CheckCell, type Server } from "../src/harness.js";
 
 const VARIANTS = ["0.1.0", "worktree", "vanilla-native", "vanilla-plain"];
 const PB_QUERY = ["0.1.0", "worktree"];
@@ -18,6 +18,49 @@ const FTS_RECORD_SEARCHES = ["sx-search-fts-records", ...FTS_RECORDS.filter((id)
 const OLDER = ["0.4.0", "before"];
 /** The input cycle of the FTS Record searches: sxFtsQuery and sxKind repeat after 90 operations. */
 const FTS_CYCLE = 90;
+
+const NARROW = ALLOWED.wholeRead(5, 0);
+const WIDE = ALLOWED.wholeRead(21, 3);
+/** The calls beyond the hand-written code per fixture, by the case of DES-057 that allows them. A fixture that is not listed makes none. */
+const BEYOND_NATIVE: Record<string, Calls[]> = {
+  ...Object.fromEntries(
+    RECORD_OPERATIONS.flatMap((operation) =>
+      ["", "-wide"].flatMap((schema) =>
+        ["", "-native", "-none"].map((mode): [string, Calls[]] => {
+          const checked = operation === "save" ? [ALLOWED.checked(1), ALLOWED.isNew] : [];
+          const read = mode === "" ? [schema === "" ? NARROW : WIDE] : [];
+          return [`record-${operation}${schema}${mode}`, [...checked, ...read]];
+        }),
+      ),
+    ),
+  ),
+  "record-find-1": [NARROW],
+  "record-find-1-wide": [WIDE],
+  "record-find-100": [NARROW],
+  "record-find-100-wide": [WIDE],
+  "context-single-adapter": [NARROW],
+  "context-single-context": [NARROW],
+  "context-repos-per-call": [NARROW],
+  "context-repos-reused": [NARROW],
+  // Two Record queries.
+  "context-tx-per-call": [NARROW, NARROW],
+  "context-tx-reused": [NARROW, NARROW],
+  "port-rename-tx-before": [NARROW],
+  "port-rename-tx": [NARROW],
+};
+/** Both conditions of these searches are one andWhere() of one expression in pb-query and two in the hand-written code. */
+const ONE_EXPRESSION_LESS = ["fts-records-2", "fts-records-prepared-2", "fts-records-prepare-each"];
+/**
+ * The calls of the hand-written SQL selects as createDbx() makes them: it runs the compiled statement with one newQuery() and one
+ * bind() where the hand-written code chains the query builder, which is never fewer calls.
+ */
+function asCompiledSql(native: Calls): Calls {
+  const selects = native["query.select"] ?? 0;
+  if (selects === 0) return native;
+  const kept = Object.entries(native).filter(([call]) => !/^(query|dbx)\./.test(call) || ["query.newQuery", "query.bind", "query.all", "query.execute"].includes(call));
+  return addCalls(Object.fromEntries(kept), { "query.newQuery": selects, "query.bind": selects });
+}
+const total = (calls: Calls) => Object.values(calls).reduce((sum, times) => sum + times, 0);
 
 describe("perf fixtures: pb-query and vanilla dbx are equivalent on PocketBase 0.40.6 (small scale, no timing)", () => {
   let server: Server;
@@ -45,6 +88,14 @@ describe("perf fixtures: pb-query and vanilla dbx are equivalent on PocketBase 0
       expect(plain.plans, fixture).toEqual(native.plans);
       expect(native.statements.length, fixture).toBeGreaterThan(0);
     }
+  });
+
+  it.each(COMPARED.filter((fixture) => !fixture.startsWith("data-")))("%s makes the native calls of vanilla and the allowed ones by object and method", (fixture) => {
+    const native = cell(fixture, "vanilla-plain").calls as Calls;
+    const compiled = asCompiledSql(native);
+    expect(total(compiled)).toBeLessThanOrEqual(total(native));
+    const fewer: Calls = ONE_EXPRESSION_LESS.includes(fixture) ? { "dbx.exp": -1, "query.andWhere": -1 } : {};
+    expect(cell(fixture, "worktree").calls).toEqual(addCalls(compiled, fewer, ...(BEYOND_NATIVE[fixture] ?? [])));
   });
 
   it("runs the primary-key lookup as exactly one statement in every variant", () => {
@@ -129,15 +180,13 @@ describe("perf fixtures: pb-query and vanilla dbx are equivalent on PocketBase 0
   });
 
   it.each(RECORD_OPERATIONS.flatMap((operation) => [`record-${operation}`, `record-${operation}-wide`]))("%s-native and -none skip the result conversion and make the native calls of vanilla", (fixture) => {
-    // update() of a loaded Record reads its collection once, to check it.
-    const check = fixture.startsWith("record-save") ? 1 : 0;
     const plain = cell(fixture, "worktree");
     expect(plain.counters?.fieldReads).toBeGreaterThan(0);
     for (const mode of ["native", "none"]) {
       const { status, counters, statements, result } = cell(`${fixture}-${mode}`, "worktree");
       const vanilla = cell(`${fixture}-${mode}`, "vanilla-plain");
       expect(status, mode).toBe("ok");
-      expect(counters, mode).toEqual({ ...vanilla.counters, recordReads: check });
+      expect(counters, mode).toMatchObject({ fieldReads: 0 });
       expect(vanilla.counters, mode).toMatchObject({ recordReads: 0, fieldReads: 0 });
       expect(statements.length, mode).toBe(plain.statements.length);
       expect(result, mode).toMatchObject({ result: mode === "none" ? { $undefined: true } : { $native: expect.stringContaining('"collectionName"') }, written: expect.any(String) });

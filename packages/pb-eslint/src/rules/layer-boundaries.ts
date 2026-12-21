@@ -1,6 +1,6 @@
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { AST_NODE_TYPES, type TSESTree } from "@typescript-eslint/utils";
-import { identifyApiCall, isGlobalReference, isPbQueryWrite, PB_QUERY_READS, type ApiCall } from "../api/index.js";
+import { identifyApiCall, isGlobalReference, isPbQueryRead, isPbQueryWrite, type ApiCall } from "../api/index.js";
 import { createRule } from "./create-rule.js";
 
 type Options = [{ layers: { name: string; files: string[] }[]; allow: { from: string; to: string[] }[]; dbAccess?: string[]; transactionControl?: string[] }];
@@ -28,9 +28,9 @@ function globToRegExp(glob: string): RegExp {
   return new RegExp(`^${source}$`);
 }
 
-/** pb-query adapter terminals that run a query or a write; building a query executes nothing. */
+/** pb-query adapter terminals that run a query, a write or a request; building a query or a batch executes nothing. */
 function isPbQueryDbAccess(call: Extract<ApiCall, { kind: "pbQuery" }>): boolean {
-  return PB_QUERY_READS.has(call.method) || isPbQueryWrite(call);
+  return isPbQueryRead(call) || isPbQueryWrite(call);
 }
 
 /**

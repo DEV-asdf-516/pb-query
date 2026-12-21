@@ -151,7 +151,7 @@ export interface CreateViewStart {
   ifNotExists(): CreateViewStart;
   columns(...names: [string, ...string[]]): CreateViewStart;
   /** The view's query; it cannot bind values, so values in it are literal(). */
-  as(query: { readonly node: SqlQueryNode; readonly outer?: never }): SchemaStatement;
+  as(query: { readonly node: SqlQueryNode; readonly outer?: { readonly tables: never } }): SchemaStatement;
 }
 
 declare const TRIGGER_WRITE: unique symbol;
@@ -317,7 +317,7 @@ export interface ExplainPlanRow {
 
 /** What EXPLAIN runs over: a query, a schema or administrative statement, or a write built from the given writes. */
 export type Explainable =
-  | { readonly node: SqlQueryNode; readonly outer?: never }
+  | { readonly node: SqlQueryNode; readonly outer?: { readonly tables: never } }
   | SchemaStatement
   | AdminStatement
   | ((writes: SqlWriteStart) => { compile(): CompiledSql });
